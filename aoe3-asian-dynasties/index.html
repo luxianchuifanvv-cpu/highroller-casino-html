@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>帝国时代3：亚洲王朝（J2ME 复刻）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#14100a; color:#efe6d0; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+  body { min-height:100vh; padding:10px 6px 0; }
+  .station-head { max-width:480px; margin:0 auto 10px; padding:0 4px; }
+  .station-head .t { font-size:19px; font-weight:700; letter-spacing:1px; color:#e8c268; }
+  .station-head .s { font-size:12px; color:#9a8c6d; margin-top:2px; }
+  .station-status { max-width:480px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#b8ab8d; display:flex; justify-content:space-between; }
+  .phone { max-width:448px; margin:0 auto; background:linear-gradient(180deg,#2b2118,#120d08); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+  .screen { position:relative; background:#0a0f06; border-radius:10px; overflow:hidden; aspect-ratio:480/470; }
+  canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#23351a; touch-action:none; }
+  .hud { position:absolute; left:0; right:0; top:0; display:none; padding:5px 7px; background:linear-gradient(180deg,rgba(10,8,4,.88),rgba(10,8,4,.55) 80%,transparent); font-size:12.5px; z-index:4; pointer-events:none; }
+  .hud.on { display:block; }
+  .hud .res { display:flex; gap:9px; flex-wrap:wrap; color:#f3e9c8; text-shadow:0 1px 2px #000; }
+  .hud .res b { color:#ffd964; font-weight:700; }
+  .hud .obj { margin-top:2px; color:#bfe3ff; font-size:11.5px; text-shadow:0 1px 2px #000; }
+  .hud .age { color:#ffb35c; }
+  #minimap { position:absolute; right:6px; top:52px; width:86px; height:86px; border:1px solid rgba(232,194,104,.65); border-radius:4px; z-index:4; display:none; background:#101408; }
+  #minimap.on { display:block; }
+  .cmdbar { position:absolute; left:0; right:0; bottom:0; z-index:5; display:none; background:linear-gradient(0deg,rgba(12,9,4,.96),rgba(12,9,4,.82)); border-top:1px solid #6b5322; padding:6px 7px 7px; }
+  .cmdbar.on { display:block; }
+  .cmdbar .selinfo { font-size:12px; color:#e8dcc0; margin-bottom:5px; min-height:16px; text-shadow:0 1px 1px #000; }
+  .cmdbar .selinfo .hp { color:#9fe08a; }
+  .btnrow { display:flex; flex-wrap:wrap; gap:5px; }
+  .cbtn { position:relative; background:#3a2c14; border:1px solid #8a6d2f; color:#f5ead0; border-radius:6px; padding:6px 8px 5px; font-size:12.5px; line-height:1.25; cursor:pointer; min-width:56px; text-align:center; }
+  .cbtn:active { background:#57451d; }
+  .cbtn.dis { opacity:.42; }
+  .cbtn .cost { display:block; font-size:10.5px; color:#ffd964; }
+  .cbtn .key, .mbtn .key, .sk .key { position:absolute; left:3px; top:2px; background:#2b6cb0; color:#fff; font-size:9px; border-radius:3px; padding:0 3px; line-height:1.5; }
+  .toast { position:absolute; left:50%; top:44px; transform:translateX(-50%); z-index:8; background:rgba(20,14,4,.92); border:1px solid #c9a227; color:#ffe9a8; font-size:13px; padding:5px 14px; border-radius:14px; display:none; white-space:nowrap; }
+  .toast.on { display:block; }
+  .ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; padding:16px 14px; z-index:6; overflow-y:auto; background:radial-gradient(ellipse at 50% 26%, #4a3418 0%, #241806 58%, #0d0903 100%); }
+  .ovl.on { display:flex; }
+  .ovl .logo { font-size:31px; font-weight:900; color:#ffe9a8; letter-spacing:2px; text-shadow:0 0 16px #c9862b, 0 3px 0 #4d3208; line-height:1.2; }
+  .ovl .sub { margin-top:3px; color:#e8c268; font-size:14px; letter-spacing:4px; }
+  .ovl .eng { margin-top:2px; color:#8b96a5; font-size:10.5px; letter-spacing:1.5px; }
+  .menulist { margin-top:15px; display:flex; flex-direction:column; gap:7px; width:86%; max-width:320px; }
+  .mbtn { position:relative; background:rgba(46,34,14,.92); border:1px solid #8a6d2f; color:#f5ead0; border-radius:8px; padding:9px 12px; font-size:15px; cursor:pointer; text-align:center; }
+  .mbtn:active { background:#57451d; }
+  .mbtn small { display:block; font-size:11px; color:#b8ab8d; margin-top:1px; }
+  .mbtn.lock { opacity:.45; }
+  .mbtn.sel { border-color:#ffd964; background:#57451d; }
+  .brief { width:92%; max-width:360px; background:rgba(0,0,0,.35); border:1px solid #6b5322; border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.65; text-align:left; color:#efe3c2; margin-top:10px; white-space:pre-wrap; }
+  .h2 { font-size:17px; color:#ffe9a8; font-weight:700; margin-top:2px; letter-spacing:1px; }
+  .note { font-size:11.5px; color:#9a8c6d; margin-top:8px; line-height:1.5; width:90%; }
+  .grid2 { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; width:94%; margin-top:8px; }
+  .grid2 .mbtn { width:31%; font-size:13px; padding:8px 4px; }
+  .softkeys { display:flex; justify-content:space-between; align-items:center; padding:7px 4px 2px; }
+  .sk { position:relative; flex:1; margin:0 5px; background:linear-gradient(180deg,#3d2f1a,#241a0d); border:1px solid #6b5322; color:#f0e3c0; border-radius:8px; padding:6px 4px; font-size:12.5px; text-align:center; cursor:pointer; }
+  .sk:active { background:#57451d; }
+  .sk.mid { flex:.62; }
+  .keypad { margin-top:6px; padding:5px 2px calc(env(safe-area-inset-bottom, 0px) + 56px); display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+  .kp { background:linear-gradient(180deg,#2e2416,#1a130a); border:1px solid #54431f; color:#d9cba6; border-radius:7px; padding:4px 0 3px; font-size:12px; text-align:center; cursor:pointer; line-height:1.15; }
+  .kp small { display:block; font-size:8px; color:#8d7c55; letter-spacing:1px; }
+  .kp:active { background:#57451d; }
+  .below { max-width:448px; margin:10px auto 0; padding:0 4px calc(env(safe-area-inset-bottom, 0px) + 8px); font-size:12px; color:#9a8c6d; line-height:1.6; }
+  .below code { color:#e8c268; }
+  textarea#codebox { width:100%; height:52px; margin-top:6px; background:#1a1409; color:#efe6d0; border:1px solid #6b5322; border-radius:6px; font-size:11px; padding:5px; }
+  .rowbtns { display:flex; gap:6px; margin-top:6px; }
+  .rowbtns button { flex:1; background:#3a2c14; border:1px solid #8a6d2f; color:#f5ead0; border-radius:6px; padding:7px 0; font-size:13px; cursor:pointer; }
+</style>
+</head>
+<body>
+  <div class="station-head">
+    <div class="t">帝国时代3：亚洲王朝</div>
+    <div class="s">Age of Empires III: The Asian Dynasties · Glu Mobile 2009 · J2ME 复刻 · 壬辰倭乱战役</div>
+  </div>
+  <div class="station-status"><span id="stLeft">J2ME · 240×320 · 中文版</span><span id="stRight">进度自动保存</span></div>
+  <div class="phone">
+    <div class="screen" id="screen">
+      <canvas id="stage" width="480" height="470"></canvas>
+      <div class="hud" id="hud">
+        <div class="res" id="resbar"></div>
+        <div class="obj" id="objbar"></div>
+      </div>
+      <canvas id="minimap" width="86" height="86"></canvas>
+      <div class="toast" id="toast"></div>
+      <div class="cmdbar" id="cmdbar"><div class="selinfo" id="selinfo"></div><div class="btnrow" id="btnrow"></div></div>
+      <div class="ovl" id="ovl"></div>
+    </div>
+    <div class="softkeys">
+      <div class="sk" id="skL"><span class="key">左</span><span id="skLtxt">建造</span></div>
+      <div class="sk mid" id="skM">确认</div>
+      <div class="sk" id="skR"><span class="key">右</span><span id="skRtxt">菜单</span></div>
+    </div>
+    <div class="keypad" id="keypad"></div>
+  </div>
+  <div class="below">
+    操作：点按选择单位/建筑（双击选同类、三击选全部同类），选单位后点地面移动、点资源采集、点敌人攻击。
+    键盘：方向键/2/4/6/8 移光标，5 选择，0 回最近事件点，* 暂停，# 回城镇中心。进度码前缀 <code>AOE3:</code>。
+    <textarea id="codebox" placeholder="进度码导出/导入区"></textarea>
+    <div class="rowbtns"><button id="btnExport">导出进度码</button><button id="btnImport">导入进度码</button></div>
+  </div>
+<script>
+'use strict';
+/* ================= 数据（考古实证见 ARCHAEOLOGY.md） ================= */
+const CIVS = {
+  jp:{name:'日本', color:'#e2483d', dark:'#7d1f18'},
+  cn:{name:'中国', color:'#3d7de2', dark:'#173a6e'},
+  in:{name:'印度', color:'#e29a3d', dark:'#7d5218'},
+  kr:{name:'朝鲜', color:'#39b56a', dark:'#14532e'}
+};
+// 单位: name 名称 civ归属(all=共有) bld生产建筑 age纪元 cost[F,W,C] hp atk rng(格) spd(像素/秒) pop train秒 sight lvlAtk成长
+const UNITS = {
+  villager:{name:'村民',civ:'all',bld:'tc',age:1,cost:[50,0,0],hp:80,atk:3,rng:0,spd:52,pop:1,train:8,sight:5,worker:true},
+  explorer:{name:'探险家',civ:'all',bld:null,age:1,cost:[0,0,0],hp:320,atk:16,rng:4,spd:60,pop:0,train:0,sight:7,hero:true},
+  regent:{name:'摄政者',civ:'all',bld:null,age:1,cost:[0,0,0],hp:420,atk:14,rng:0,spd:46,pop:0,train:0,sight:6,hero:true},
+  pikeman:{name:'长枪兵',civ:'all',bld:'barracks',age:1,cost:[40,30,0],hp:120,atk:10,rng:0,spd:50,pop:1,train:9,sight:5,antiCav:2.2},
+  arquebus:{name:'火绳铳兵',civ:'all',bld:'barracks',age:2,cost:[50,0,40],hp:85,atk:12,rng:5,spd:48,pop:1,train:11,sight:6},
+  mortar:{name:'迫击炮',civ:'all',bld:'academy',age:3,cost:[0,100,200],hp:120,atk:16,rng:8,spd:26,pop:3,train:20,sight:9,siege:3.2},
+  qiang:{name:'中国长枪兵',civ:'cn',bld:'barracks',age:1,cost:[45,20,0],hp:165,atk:11,rng:0,spd:50,pop:1,train:9,sight:5,antiCav:2.4},
+  changdao:{name:'长刀兵',civ:'cn',bld:'barracks',age:2,cost:[55,0,45],hp:170,atk:17,rng:0,spd:60,pop:1,train:11,sight:5},
+  steppe:{name:'草原骑兵',civ:'cn',bld:'stable',age:2,cost:[65,0,55],hp:205,atk:12,rng:0,spd:92,pop:2,train:13,sight:6,cav:true},
+  keshik:{name:'怯薛',civ:'cn',bld:'stable',age:3,cost:[60,0,65],hp:175,atk:13,rng:3,spd:94,pop:2,train:12,sight:6,cav:true},
+  flycrow:{name:'神火飞鸦',civ:'cn',bld:'academy',age:4,cost:[0,120,200],hp:90,atk:18,rng:8,spd:28,pop:3,train:22,sight:8,siege:3.6},
+  ashigaru:{name:'铁炮足轻',civ:'jp',bld:'barracks',age:1,cost:[55,0,30],hp:92,atk:10,rng:5,spd:49,pop:1,train:10,sight:6},
+  samurai:{name:'日本武士',civ:'jp',bld:'barracks',age:2,cost:[60,0,50],hp:165,atk:17,rng:0,spd:54,pop:1,train:12,sight:5},
+  yumi:{name:'和弓兵',civ:'jp',bld:'barracks',age:1,cost:[50,40,0],hp:82,atk:10,rng:5,spd:50,pop:1,train:10,sight:6},
+  naginata:{name:'薙刀骑兵',civ:'jp',bld:'stable',age:2,cost:[70,0,60],hp:195,atk:14,rng:0,spd:95,pop:2,train:13,sight:6,cav:true,antiCav:1.6},
+  yabusame:{name:'流镝马',civ:'jp',bld:'stable',age:3,cost:[80,0,70],hp:145,atk:13,rng:4,spd:96,pop:2,train:14,sight:7,cav:true},
+  morutaru:{name:'日本迫击炮',civ:'jp',bld:'academy',age:3,cost:[0,110,190],hp:125,atk:17,rng:8,spd:26,pop:3,train:20,sight:9,siege:3.4},
+  ishibiya:{name:'石火矢',civ:'jp',bld:'academy',age:4,cost:[0,150,250],hp:105,atk:20,rng:8,spd:27,pop:3,train:23,sight:8,siege:3.8},
+  gurkha:{name:'踞喀兵',civ:'in',bld:'barracks',age:2,cost:[55,0,45],hp:102,atk:15,rng:5,spd:52,pop:1,train:11,sight:6},
+  rajput:{name:'煞帝利拳剑兵',civ:'in',bld:'barracks',age:2,cost:[60,0,40],hp:165,atk:16,rng:0,spd:60,pop:1,train:11,sight:5},
+  mahout:{name:'象夫骑枪骑兵',civ:'in',bld:'stable',age:3,cost:[120,0,100],hp:390,atk:17,rng:0,spd:62,pop:3,train:18,sight:6,cav:true,big:true},
+  howdah:{name:'象轿',civ:'in',bld:'stable',age:3,cost:[140,0,120],hp:430,atk:15,rng:4,spd:58,pop:3,train:19,sight:7,big:true},
+  flail:{name:'连枷象',civ:'in',bld:'stable',age:4,cost:[160,0,140],hp:460,atk:30,rng:0,spd:60,pop:3,train:21,sight:6,big:true,splash:true},
+  siegeele:{name:'攻城大象',civ:'in',bld:'academy',age:4,cost:[200,0,200],hp:520,atk:22,rng:1,spd:44,pop:4,train:24,sight:6,big:true,siege:2.6}
+};
+// 建筑: name 名称 age纪元 cost hp size(格) atk rng pop+ sight 说明
+const BLDS = {
+  tc:{name:'城镇中心',age:1,cost:[0,400,0],hp:2400,size:3,atk:16,rng:6,pop:10,sight:8}, // 城镇中心驻军火力(原作惯例)
+  house:{name:'房屋',age:1,cost:[0,50,0],hp:450,size:1,atk:0,rng:0,pop:10,sight:3},
+  outpost:{name:'哨站',age:1,cost:[0,100,0],hp:800,size:1,atk:13,rng:6,pop:0,sight:8},
+  barracks:{name:'兵营',age:1,cost:[0,150,0],hp:1100,size:2,atk:0,rng:0,pop:0,sight:5},
+  stable:{name:'马厩',age:2,cost:[0,200,0],hp:1100,size:2,atk:0,rng:0,pop:0,sight:5},
+  market:{name:'市场',age:1,cost:[0,100,0],hp:700,size:2,atk:0,rng:0,pop:0,sight:4},
+  paddy:{name:'稻田',age:1,cost:[0,50,0],hp:350,size:2,atk:0,rng:0,pop:0,sight:3},
+  academy:{name:'军事学院',age:3,cost:[0,250,0],hp:1300,size:2,atk:0,rng:0,pop:0,sight:5},
+  castle:{name:'城堡',age:3,cost:[0,300,100],hp:2300,size:3,atk:22,rng:7,pop:0,sight:9},
+  caravanserai:{name:'商队旅馆',age:2,cost:[0,180,0],hp:1000,size:2,atk:0,rng:0,pop:0,sight:5,heal:true},
+  fort:{name:'要塞',age:3,cost:[0,400,200],hp:3400,size:3,atk:28,rng:8,pop:0,sight:10},
+  w_buddha:{name:'镰仓大佛',age:2,cost:[600,0,300],hp:1800,size:2,atk:0,rng:0,pop:0,sight:6,wonder:'jp',fx:'heal'},
+  w_shogun:{name:'幕府',age:3,cost:[800,0,400],hp:1800,size:2,atk:0,rng:0,pop:0,sight:6,wonder:'jp',fx:'discount'},
+  w_torii:{name:'鸟居',age:2,cost:[500,0,200],hp:1500,size:2,atk:0,rng:0,pop:0,sight:6,wonder:'jp',fx:'coin'},
+  w_confu:{name:'曲阜孔庙',age:2,cost:[600,0,300],hp:1800,size:2,atk:0,rng:0,pop:0,sight:6,wonder:'cn',fx:'gather'},
+  w_porcelain:{name:'大报恩寺',age:3,cost:[800,0,400],hp:1800,size:2,atk:0,rng:0,pop:0,sight:6,wonder:'cn',fx:'food'},
+  w_agra:{name:'阿格拉堡垒',age:2,cost:[700,0,300],hp:2800,size:3,atk:20,rng:7,pop:0,sight:9,wonder:'in',fx:'fort'},
+  w_taj:{name:'泰姬玛哈陵',age:3,cost:[900,0,500],hp:2000,size:2,atk:0,rng:0,pop:0,sight:6,wonder:'in',fx:'rich'}
+};
+const AGES = ['探索时代','殖民时代','要塞时代','工业时代'];
+const AGE_COST = [null,[800,0,0],[1000,0,1000],[2000,0,2000]]; // 进入II/III/IV纪元
+const MAPS = [
+  {id:'coast',name:'海岸线',theme:'coast'},{id:'rivers',name:'河流',theme:'rivers'},
+  {id:'woods',name:'伍兹',theme:'forest'},{id:'valley',name:'山谷',theme:'valley'},
+  {id:'korea',name:'朝鲜',theme:'plains'},{id:'hokkaido',name:'北海道',theme:'snow'},
+  {id:'africa',name:'非洲',theme:'savanna'},{id:'clover1',name:'苜蓿 I',theme:'clover'},
+  {id:'clover2',name:'苜蓿 II',theme:'clover'},{id:'archi',name:'群岛',theme:'islands'},
+  {id:'ziggurat',name:'通灵塔',theme:'hill'},{id:'vortex',name:'旋风',theme:'vortex'},
+  {id:'sacheon',name:'泗川',theme:'coast'},{id:'namwon',name:'南原',theme:'plains'},
+  {id:'jiksan',name:'稷山',theme:'valley'}
+];
+const STORY_INTRO = '1592年，日本大举侵入朝鲜，爆发了壬辰倭乱。丰臣秀吉撕毁和约，派遣141,000人组成的军队，驾驶200艘战船横跨对马海峡抵达朝鲜南岸。1597年1月，日本对朝鲜的第二次侵略开始了，史上称为丁酉再乱。朝鲜保留了30,000人的军队，中国派遣55,000人援助盟友。整个朝鲜半岛被战争阴影笼罩——而现在，朝鲜民族的命运将由您来决定。';
+// 战役: camp jp/cn, 顺序即解锁链; obj: destroy/destroyCastle/defend/killhero; theme 地图题材; eStr 敌军强度
+const MISSIONS = [
+  {camp:'jp',name:'釜山',theme:'coast',obj:'destroy',brief:'攻占釜山港是建立与日本本土补给线的关键。登陆后摧毁朝鲜军的城镇中心，站稳脚跟。',eCiv:'kr',eStr:0.7},
+  {camp:'jp',name:'渗透',theme:'plains',obj:'killhero',hero:'魏林',brief:'明军将领魏林坐镇前线。率精锐潜入敌后，击杀魏林，瓦解联军指挥。',eCiv:'cn',eStr:0.75},
+  {camp:'jp',name:'城堡',theme:'hill',obj:'destroyCastle',brief:'前方的山城扼守要道。集中炮火，夷平敌方城堡。',eCiv:'kr',eStr:0.65},
+  {camp:'jp',name:'瑞山 (日本)',theme:'plains',obj:'destroy',brief:'岛津义弘挥军西进，横扫忠清道。摧毁沿途一切抵抗据点。',eCiv:'kr',eStr:0.85},
+  {camp:'jp',name:'南原 (围城)',theme:'plains',obj:'destroyCastle',brief:'1597年8月，日军55,000人围攻由4,000守军扼守的南原城。攻破城堡与城镇中心，夺取全罗道门户。',eCiv:'kr',eStr:0.75},
+  {camp:'jp',name:'黄石山',theme:'valley',obj:'killhero',hero:'沈阳明',brief:'加藤清正围攻黄石山山城。击杀守将沈阳明，拔除这颗钉子。',eCiv:'kr',eStr:0.9},
+  {camp:'jp',name:'稷山 (日本)',theme:'valley',obj:'defend',time:300,brief:'在稷山附近，日军遭遇中朝联军主力的顽强抵抗，被迫转入防御。守住城镇中心，撑到援军抵达。',eCiv:'cn',eStr:1.05},
+  {camp:'jp',name:'庆州',theme:'plains',obj:'destroy',brief:'加藤清正得知鸣梁海战败讯后，下令焚毁朝鲜古都庆州。摧毁城中全部军事建筑。',eCiv:'kr',eStr:0.9},
+  {camp:'jp',name:'蔚山',theme:'hill',obj:'defend',time:360,brief:'1598年1月，26,000明军与15,000朝鲜军围攻蔚山倭城，守军仅7,000人。守住城堡，坚持到援军解围。',eCiv:'cn',eStr:1.15,keep:'castle'},
+  {camp:'cn',name:'南原 (防守)',theme:'plains',obj:'defend',time:300,brief:'日军大军压境，南原孤城只有4,000守军。依托城防坚守，等待杨元援军。',eCiv:'jp',eStr:0.8},
+  {camp:'cn',name:'稷山 (中国)',theme:'valley',obj:'destroy',brief:'中朝联军在稷山合流，将数量占优的日军逼入守势。乘势反击，摧毁日军城镇中心。',eCiv:'jp',eStr:0.75},
+  {camp:'cn',name:'丽水',theme:'coast',obj:'destroy',brief:'李舜臣水师扼守丽水海口。拔除日军在沿海的补给据点，切断其退路。',eCiv:'jp',eStr:0.85},
+  {camp:'cn',name:'木浦',theme:'coast',obj:'destroy',brief:'沿海南下木浦，清剿日军残存据点，收复全罗道。',eCiv:'jp',eStr:0.85},
+  {camp:'cn',name:'泗州 (中国)',theme:'plains',obj:'destroyCastle',brief:'34,000明军与2,000朝鲜军围攻岛津氏经营的泗川城。攻破敌方城堡。',eCiv:'jp',eStr:0.8},
+  {camp:'cn',name:'泗州要塞',theme:'hill',obj:'killhero',hero:'岛津义弘',brief:'岛津义弘纠集残部反扑。在泗川要塞前击杀岛津义弘，终结其抵抗。',eCiv:'jp',eStr:0.8},
+  {camp:'cn',name:'南海倭城',theme:'coast',obj:'destroyCastle',brief:'日军龟缩于南海倭城负隅顽抗。夷平这座海上要塞。',eCiv:'jp',eStr:0.8},
+  {camp:'cn',name:'顺川',theme:'coast',obj:'killhero',hero:'加藤清正',brief:'1598年12月，李舜臣封锁顺川退路。击杀加藤清正，摧毁日军城镇中心，为这场战争画上句号。',eCiv:'jp',eStr:0.85,alsoDestroy:true}
+];
+</script>
+<script>
+/* ================= 引擎 ================= */
+const TILE=16, MW=46, MH=46; // 地图格数(原版地图约30-76格,取46)
+const cv=document.getElementById('stage'), ctx=cv.getContext('2d');
+const mm=document.getElementById('minimap'), mmx=mm.getContext('2d');
+const $=id=>document.getElementById(id);
+let G=null; // 游戏状态
+let settings={sound:true,cursorMode:0};
+let progress={jp:0,cn:0,finished:false}; // 已通关数
+function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+function hashStr(s){let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function inB(x,y){return x>=0&&y>=0&&x<MW&&y<MH}
+function dist2(ax,ay,bx,by){const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy}
+/* 地形: 0草 1水 2林(木) 3果(食) 4矿(金) 5沙 6丘(不可通行) */
+function genMap(theme,seed){
+  const R=rng(seed), t=new Array(MW*MH).fill(0), res=new Array(MW*MH).fill(0);
+  const blob=(cx,cy,r,type)=>{for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const d=Math.sqrt(dist2(x,y,cx,cy))+R()*1.6;if(d<r)t[y*MW+x]=type}};
+  if(theme==='coast'){for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(x<6+Math.sin(y*.35)*2)t[y*MW+x]=1;}
+  if(theme==='islands'){blob(10,10,7,1);blob(36,36,7,1);blob(36,10,5,1);blob(10,36,5,1);blob(23,23,4,1);}
+  if(theme==='rivers'){for(let y=0;y<MH;y++){const cx=23+Math.round(Math.sin(y*.3)*3);for(let k=-1;k<=1;k++)if(inB(cx+k,y))t[y*MW+cx+k]=1;}}
+  if(theme==='valley'||theme==='hill'||theme==='vortex'){blob(23,4,7,6);blob(23,41,7,6);if(theme!=='vortex'){blob(4,23,5,6);blob(41,23,5,6);}if(theme==='hill')blob(23,23,4,5);}
+  if(theme==='savanna'){for(let i=0;i<26;i++)t[(R()*MH|0)*MW+(R()*MW|0)]=5;}
+  if(theme==='snow'){for(let i=0;i<20;i++)t[(R()*MH|0)*MW+(R()*MW|0)]=5;}
+  if(theme==='clover'){blob(13,13,6,3);blob(32,32,6,3);blob(32,13,5,4);blob(13,32,5,4);}
+  // 资源簇: 林(可采木,亦是地形2) 果丛3 矿4
+  const scatter=(type,n,amt)=>{for(let i=0;i<n;i++){const x=2+(R()*(MW-4)|0),y=2+(R()*(MH-4)|0);if(t[y*MW+x]===0){t[y*MW+x]=type;res[y*MW+x]=amt}}}
+  scatter(2,90,0); scatter(3,12,1000); scatter(4,8,1200);
+  for(let i=0;i<160;i++){const x=R()*MW|0,y=R()*MH|0;if(t[y*MW+x]===0&&R()<.5)t[y*MW+x]=2}
+  return {t,res};
+}
+function tilePass(g,x,y,forBld){
+  if(!inB(x,y))return false; const tt=g.map.t[y*MW+x];
+  if(tt===1||tt===6)return false;
+  if(forBld&&(tt===2||tt===3||tt===4))return false;
+  return g.occ[y*MW+x]===0;
+}
+/* ---------- 存档 ---------- */
+const LS_KEY='aoe3_remake_v1';
+function saveAll(){
+  try{const data={progress,settings,game:null};
+    if(G&&!G.over){data.game=serializeGame()}
+    localStorage.setItem(LS_KEY,JSON.stringify(data));
+    $('stRight').textContent='进度自动保存 · '+new Date().toLocaleTimeString();
+  }catch(e){}
+}
+function loadAll(){
+  try{const d=JSON.parse(localStorage.getItem(LS_KEY));if(!d)return null;
+    if(d.progress)progress=d.progress; if(d.settings)settings=d.settings; return d;
+  }catch(e){return null}
+}
+function exportCode(){
+  const payload={p:progress,s:settings};
+  const code='AOE3:'+btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  $('codebox').value=code; toast('进度码已导出');
+}
+function importCode(){
+  const v=$('codebox').value.trim();
+  if(!v.startsWith('AOE3:')){toast('进度码无效：前缀错误');return}
+  try{const d=JSON.parse(decodeURIComponent(escape(atob(v.slice(5)))));
+    if(!d.p||typeof d.p.jp!=='number'||typeof d.p.cn!=='number')throw 0;
+    progress=d.p; if(d.s)settings=d.s; saveAll(); toast('导入成功'); showTitle();
+  }catch(e){toast('进度码无效：已拒绝')}
+}
+/* ---------- 游戏状态 ---------- */
+let UID=1;
+function newSide(civ,isPlayer){
+  return {civ,isPlayer,res:{f:600,w:400,c:200},age:1,pop:0,popCap:0,units:[],blds:[],
+    lvl:{barracks:1,stable:1,academy:1,tc:1,castle:1},builtWonders:{},ageTimer:0,aiT:0,waveT:0,dead:false};
+}
+function startGame(cfg){
+  // cfg: {mode:'mission'|'skirmish', mission, mapTheme, seed, pCiv, eCiv, skirmishMode, diff}
+  const map=genMap(cfg.mapTheme,cfg.seed);
+  G={cfg,time:0,speed:1,over:false,won:false,map,occ:new Int16Array(MW*MH),
+     units:[],blds:[],projs:[],parts:[],sel:[],selBld:null,cam:{x:0,y:0},placeMode:null,
+     lastEvent:null,eventT:0,hudT:0,driver:false,driverWin:null,kothT:0,paused:false,
+     sides:[newSide(cfg.pCiv,true),newSide(cfg.eCiv,false)],msg:''};
+  const P=G.sides[0],E=G.sides[1];
+  if(cfg.mode==='mission'){const m=MISSIONS[cfg.mission];E.res={f:500*m.eStr+300,w:400*m.eStr+200,c:200*m.eStr};
+    P.res={f:750,w:550,c:280};
+    if(m.obj==='defend'){P.res={f:900,w:650,c:350}}}
+  // 出生点: 玩家左下, 敌方右上
+  setupBase(P,7,38,cfg); setupBase(E,38,7,cfg,true);
+  if(cfg.skirmishMode==='hill'||cfg.mapTheme==='hill'&&cfg.mode==='skirmish'){placeHillCastle()}
+  if(cfg.skirmishMode==='regicide'||cfg.mode==='mission'&&MISSIONS[cfg.mission].obj==='killhero'){
+    // 弑君: 双方摄政者; 斩首任务: 敌方英雄
+  }
+  if(cfg.skirmishMode==='regicide'){addUnit(P,'regent',9,36);addUnit(E,'regent',36,9)}
+  if(cfg.mode==='mission'){const m=MISSIONS[cfg.mission];
+    if(m.obj==='destroyCastle'){addBld(E,'castle',33,10,true);addBld(E,'outpost',35,4,true);
+      // 攻城关: 玩家自带炮队
+      const sg=P.civ==='jp'?'morutaru':'mortar';
+      addUnit(P,sg,10,35);addUnit(P,sg,11,36);addUnit(P,sg,10,37);addUnit(P,sg,11,35);addUnit(P,sg,10,36);P.res.c+=400}
+    if(m.obj==='defend'){for(let i=0;i<4;i++)addUnit(P,'pikeman',10,34+i);addUnit(P,'arquebus',9,35);addUnit(P,'arquebus',9,37)}
+    if(m.obj==='killhero'){const h=addUnit(E,'explorer',36,9);h.heroName=m.hero;h.hp=h.maxhp=700;h.atk=20}
+    if(m.keep==='castle'){addBld(P,'castle',12,33,true)}
+    if(m.alsoDestroy){/* 顺川: 杀英雄+毁TC 双条件 */}
+  }
+  addUnit(P,'explorer',8,37);
+  G.cam.x=0;G.cam.y=MH*16-470;
+  showGameUI(); refreshCmd(); saveAll();
+  objText();
+}
+function setupBase(S,cx,cy,cfg,enemy){
+  for(let y=cy-5;y<=cy+5;y++)for(let x=cx-5;x<=cx+5;x++)if(inB(x,y)&&(G.map.t[y*MW+x]===1||G.map.t[y*MW+x]===6))G.map.t[y*MW+x]=0;
+  const tc=addBld(S,'tc',cx-1,cy-1,true);
+  addBld(S,'house',cx+3,cy,true); addBld(S,'house',cx-3,cy+2,true);
+  addBld(S,'barracks',cx+2,cy+3,true);
+  for(let i=0;i<5;i++)addUnit(S,'villager',cx-2+i,cy+3);
+  for(let i=0;i<3;i++)addUnit(S,'pikeman',cx+1,cy-3+i);
+  // 出生点附近保证资源
+  const R=rng(cx*7+cy);
+  for(let i=0;i<14;i++){const x=cx-6+(R()*13|0),y=cy-6+(R()*13|0);if(inB(x,y)&&G.map.t[y*MW+x]===0)G.map.t[y*MW+x]=2}
+  for(let i=0;i<3;i++){const x=cx-5+(R()*11|0),y=cy-5+(R()*11|0);if(inB(x,y)&&G.map.t[y*MW+x]===0){G.map.t[y*MW+x]=3;G.map.res[y*MW+x]=800}}
+  const mx=cx+(enemy?-6:6),my=cy+(enemy?6:-6);
+  if(inB(mx,my)){G.map.t[my*MW+mx]=4;G.map.res[my*MW+mx]=1500}
+  S.tc=tc;
+}
+function placeHillCastle(){
+  const c=addBld(null,'castle',22,22,true); c.neutral=true; c.side=null; G.hill=c;
+}
+function findSpot(cx,cy,size){
+  for(let r=0;r<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+    const x=cx+dx,y=cy+dy;let ok=true;
+    for(let j=0;j<size&&ok;j++)for(let i=0;i<size&&ok;i++)if(!tilePass(G,x+i,y+j,true))ok=false;
+    if(ok)return[x,y];
+  }return null;
+}
+function bldPop(S,type){const p=BLDS[type].pop||0;return (type==='house'&&S&&S.civ==='cn')?20:p} // 中国村落式房屋人口加成(PC版标定)
+function addBld(S,type,x,y,instant){
+  const d=BLDS[type]; const b={id:UID++,kind:'bld',type,side:S,x,y,size:d.size,
+    hp:instant?d.hp:Math.floor(d.hp*.15),maxhp:d.hp,built:!!instant,prog:instant?1:0,
+    queue:[],rally:null,atkCd:0,paddyMode:'f',neutral:false};
+  for(let j=0;j<d.size;j++)for(let i=0;i<d.size;i++)G.occ[(y+j)*MW+x+i]=b.id;
+  G.blds.push(b); if(S)S.blds.push(b);
+  if(S&&d.pop){S.popCap+=bldPop(S,type)}
+  return b;
+}
+function addUnit(S,type,x,y){
+  const d=UNITS[type];
+  // 找可站立点
+  let px=x,py=y;
+  if(!unitTileFree(px,py)){outer:for(let r=1;r<6;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(unitTileFree(x+dx,y+dy)){px=x+dx;py=y+dy;break outer}}}
+  const u={id:UID++,kind:'unit',type,side:S,x:px*16+8,y:py*16+8,tx:px,ty:py,
+    hp:d.hp,maxhp:d.hp,lvl:(S&&d.bld)?(S.lvl[d.bld]||1):1,path:[],pathI:0,order:null,
+    atkCd:0,target:null,gatherT:0,state:'idle',heroName:null,regen:0};
+  if(u.lvl>1){const m=1+.25*(u.lvl-1);u.hp=u.maxhp=Math.round(d.hp*m);u.atkMul=m}else u.atkMul=1;
+  G.units.push(u); if(S){S.units.push(u);S.pop+=d.pop}
+  return u;
+}
+function unitTileFree(x,y){
+  if(!inB(x,y))return false;const tt=G.map.t[y*MW+x];if(tt===1||tt===6)return false;
+  if(G.occ[y*MW+x]!==0)return false;return true;
+}
+function serializeGame(){
+  const s=G;
+  return {cfg:s.cfg,time:s.time,
+    sides:s.sides.map(S=>({civ:S.civ,res:S.res,age:S.age,lvl:S.lvl,builtWonders:S.builtWonders})),
+    units:s.units.map(u=>({t:u.type,s:s.sides.indexOf(u.side),x:u.x,y:u.y,hp:u.hp,lvl:u.lvl,hn:u.heroName})),
+    blds:s.blds.map(b=>({t:b.type,s:b.side?s.sides.indexOf(b.side):-1,x:b.x,y:b.y,hp:b.hp,built:b.built,pm:b.paddyMode})),
+    mapT:Array.from(s.map.t),mapR:Array.from(s.map.res)};
+}
+function restoreGame(d){
+  const map={t:Int32Array.from(d.mapT),res:Int32Array.from(d.mapR)};
+  G={cfg:d.cfg,time:d.time,speed:1,over:false,won:false,map,occ:new Int16Array(MW*MH),
+    units:[],blds:[],projs:[],parts:[],sel:[],selBld:null,cam:{x:0,y:MH*16-470},placeMode:null,
+    lastEvent:null,eventT:0,hudT:0,driver:false,driverWin:null,kothT:0,paused:false,
+    sides:d.sides.map((sd,i)=>{const S=newSide(sd.civ,i===0);S.res=sd.res;S.age=sd.age;S.lvl=sd.lvl;S.builtWonders=sd.builtWonders||{};return S}),msg:''};
+  for(const bd of d.blds){const S=bd.s>=0?G.sides[bd.s]:null;const b=addBld(S,bd.t,bd.x,bd.y,bd.built);b.hp=bd.hp;b.paddyMode=bd.pm||'f';if(bd.t==='tc'&&S)S.tc=b}
+  G.hill=G.blds.find(b=>!b.side&&b.type==='castle')||null;if(G.hill)G.hill.neutral=true;
+  for(const ud of d.units){const S=G.sides[ud.s];const u=addUnit(S,ud.t,Math.round(ud.x/16),Math.round(ud.y/16));u.x=ud.x;u.y=ud.y;u.hp=ud.hp;u.heroName=ud.hn}
+  for(const S of G.sides){S.popCap=0;S.pop=0;for(const b of S.blds)S.popCap+=bldPop(S,b.type);for(const u of S.units)S.pop+=UNITS[u.type].pop}
+  showGameUI(); refreshCmd(); objText();
+}
+/* ---------- 寻路 A* ---------- */
+function passForUnit(x,y,selfId){
+  if(!inB(x,y))return false;const tt=G.map.t[y*MW+x];if(tt===1||tt===6)return false;
+  const o=G.occ[y*MW+x];return o===0||o===selfId;
+}
+function findPath(sx,sy,tx,ty,selfId){
+  if(!inB(tx,ty))return[];
+  if(!passForUnit(tx,ty,selfId)){let f=null;for(const[dx,dy]of DIRS){if(passForUnit(tx+dx,ty+dy,selfId)){f=[tx+dx,ty+dy];break}}if(!f)return[];[tx,ty]=f}
+  const key=(x,y)=>y*MW+x, open=new Map(), came=new Map(), gs=new Map();
+  const h=(x,y)=>Math.abs(x-tx)+Math.abs(y-ty);
+  open.set(key(sx,sy),h(sx,sy)); gs.set(key(sx,sy),0);
+  let iter=0;
+  while(open.size&&iter++<2600){
+    let bk=null,bv=1e18;for(const[k,v]of open)if(v<bv){bv=v;bk=k}
+    const cx=bk%MW,cy=bk/MW|0; open.delete(bk);
+    if(cx===tx&&cy===ty){const path=[];let k=bk;while(came.has(k)){path.push([k%MW,k/MW|0]);k=came.get(k)}return path.reverse()}
+    for(const[dx,dy]of DIRS){
+      const nx=cx+dx,ny=cy+dy;if(!passForUnit(nx,ny,selfId))continue;
+      if(dx&&dy&&(!passForUnit(cx+dx,cy,selfId)||!passForUnit(cx,cy+dy,selfId)))continue;
+      const nk=key(nx,ny),ng=gs.get(bk)+(dx&&dy?1.41:1);
+      if(ng<(gs.get(nk)??1e18)){gs.set(nk,ng);came.set(nk,bk);open.set(nk,ng+h(nx,ny))}
+    }
+  }
+  return [];
+}
+/* ---------- 指令 ---------- */
+function orderMove(u,tx,ty,order){
+  u.path=findPath(u.tx,u.ty,tx,ty,u.id);u.pathI=0;u.order=order||{type:'move'};u.state='move';u.target=null;
+}
+function orderGather(u,tx,ty){
+  const tt=G.map.t[ty*MW+tx];
+  const resType=tt===2?'w':tt===3?'f':tt===4?'c':null;
+  if(!resType)return;
+  u.order={type:'gather',tx,ty,resType};u.state='toRes';u.target=null;
+  u.path=findPath(u.tx,u.ty,tx,ty,u.id);u.pathI=0;
+}
+function orderWorkPaddy(u,b){
+  u.order={type:'paddy',bld:b};u.state='toPaddy';u.target=null;
+  u.path=findPath(u.tx,u.ty,b.x,b.y,u.id);u.pathI=0;
+}
+function orderAttack(u,tgt){
+  u.order={type:'attack',tgt};u.state='chase';u.target=tgt;
+}
+function nearestOf(u,list,maxD){
+  let best=null,bd=maxD*maxD;
+  for(const e of list){const d=dist2(u.x,u.y,e.kind==='bld'?(e.x+e.size/2)*16:(e.x),e.kind==='bld'?(e.y+e.size/2)*16:e.y);if(d<bd){bd=d;best=e}}
+  return best;
+}
+function entPos(e){return e.kind==='bld'?[(e.x+e.size/2)*16,(e.y+e.size/2)*16]:[e.x,e.y]}
+function entDist(u,e){ // u 为像素坐标单位; 对建筑取点到矩形的真实边缘距离(近战才能贴边命中)
+  if(e.kind!=='bld')return Math.max(0,Math.hypot(u.x-e.x,u.y-e.y)-6);
+  const x0=e.x*16,x1=(e.x+e.size)*16,y0=e.y*16,y1=(e.y+e.size)*16;
+  const dx=Math.max(x0-u.x,0,u.x-x1),dy=Math.max(y0-u.y,0,u.y-y1);
+  return Math.hypot(dx,dy);
+}
+/* ---------- 伤害/死亡 ---------- */
+function dealDamage(src,tgt,amount){
+  if(tgt.hp<=0)return;
+  let dmg=amount;
+  if(src.kind==='unit'){const d=UNITS[src.type];
+    if(tgt.kind==='bld'&&d.siege)dmg*=d.siege;
+    if(tgt.kind==='unit'&&UNITS[tgt.type].cav&&d.antiCav)dmg*=d.antiCav;
+  }
+  tgt.hp-=dmg;
+  if(tgt.kind==='unit'){tgt.lastAttacker=src;tgt.aggroT=3}
+  if(tgt.kind==='unit'&&tgt.side&&tgt.side.isPlayer){G.lastEvent={x:tgt.x,y:tgt.y};G.eventT=G.time}
+  if(tgt.kind==='bld'&&tgt.side&&tgt.side.isPlayer){G.lastEvent={x:(tgt.x+1)*16,y:(tgt.y+1)*16};G.eventT=G.time}
+  spawnHit(tgt);
+  if(tgt.hp<=0)killEnt(tgt,src);
+}
+function killEnt(e,killer){
+  e.dead=true;
+  if(e.kind==='unit'){const S=e.side;if(S){S.pop-=UNITS[e.type].pop;const i=S.units.indexOf(e);if(i>=0)S.units.splice(i,1)}
+    const i=G.units.indexOf(e);if(i>=0)G.units.splice(i,1);
+    if(G.sel.includes(e))G.sel=G.sel.filter(s=>s!==e);
+  }else{const S=e.side;if(S){if(BLDS[e.type].pop)S.popCap-=bldPop(S,e.type);const i=S.blds.indexOf(e);if(i>=0)S.blds.splice(i,1)}
+    for(let j=0;j<e.size;j++)for(let i=0;i<e.size;i++)if(G.occ[(e.y+j)*MW+e.x+i]===e.id)G.occ[(e.y+j)*MW+e.x+i]=0;
+    const i=G.blds.indexOf(e);if(i>=0)G.blds.splice(i,1);
+    if(G.selBld===e)G.selBld=null;
+    // 建筑被毁: 其队列单位取消
+    e.queue.length=0;
+  }
+  burst(e);
+  checkObjectives();
+}
+function spawnHit(e){const[x,y]=entPos(e);G.parts.push({x,y,t:0,kind:'hit'})}
+function burst(e){const[x,y]=entPos(e);for(let i=0;i<6;i++)G.parts.push({x:x+(Math.random()-.5)*14,y:y+(Math.random()-.5)*14,t:Math.random()*.2,kind:'boom'})}
+/* ---------- 生产/建造 ---------- */
+function canAfford(S,cost){return S.res.f>=cost[0]&&S.res.w>=cost[1]&&S.res.c>=cost[2]}
+function pay(S,cost){S.res.f-=cost[0];S.res.w-=cost[1];S.res.c-=cost[2]}
+function civUnitsFor(S,bldType){
+  return Object.keys(UNITS).filter(k=>{const d=UNITS[k];return d.bld===bldType&&(d.civ==='all'||d.civ===S.civ)&&d.age<=S.age});
+}
+function pendingPop(S){let p=0;for(const b of S.blds)for(const q of b.queue)p+=UNITS[q.type].pop;return p}
+function trainUnit(b,type){
+  const S=b.side,d=UNITS[type];if(!S)return false;
+  if(b.queue.length>=5)return false;
+  let cost=d.cost.slice();
+  if(S.builtWonders['w_shogun']&&d.bld!=='tc')cost=cost.map(v=>Math.round(v*.85));
+  if(!canAfford(S,cost))return false;
+  if(S.pop+pendingPop(S)+d.pop>S.popCap){if(S.isPlayer)toast('已达到单位上限');return false}
+  pay(S,cost);b.queue.push({type,t:0,need:d.train});return true;
+}
+function tryBuild(S,type,x,y){
+  const d=BLDS[type];if(!canAfford(S,d.cost))return null;
+  const spot=findSpot(x,y,d.size);if(!spot)return null;
+  pay(S,d.cost);const b=addBld(S,type,spot[0],spot[1],false);
+  if(d.wonder)S.builtWonders[type]=true;
+  return b;
+}
+function ageUp(S){
+  if(S.age>=4)return false;const cost=AGE_COST[S.age];if(!cost||!canAfford(S,cost))return false;
+  pay(S,cost);S.age++;if(S.isPlayer){toast('进入'+AGES[S.age-1]);snd('age')}
+  return true;
+}
+function upgradeUnits(S,bldType){
+  const cur=S.lvl[bldType]||1;if(cur>=3)return false;
+  const cost=[150*cur,100*cur,100*cur];if(!canAfford(S,cost))return false;
+  pay(S,cost);S.lvl[bldType]=cur+1;
+  for(const u of S.units)if(UNITS[u.type].bld===bldType&&u.lvl<cur+1){const d=UNITS[u.type],m=1+.25*cur;u.lvl=cur+1;u.atkMul=m;u.maxhp=Math.round(d.hp*m);u.hp+=Math.round(d.hp*.25)}
+  if(S.isPlayer)toast(BLDS[bldType].name+'单位升至 '+['','I','II','III'][cur+1]+' 级');
+  return true;
+}
+function marketTrade(S,kind){
+  // kind: sellF sellW buyF buyW (100单位/笔, 价格随交易量浮动简化为固定)
+  const R=S.res;
+  if(kind==='sellF'&&R.f>=100){R.f-=100;R.c+=70;return true}
+  if(kind==='sellW'&&R.w>=100){R.w-=100;R.c+=70;return true}
+  if(kind==='buyF'&&R.c>=140){R.c-=140;R.f+=100;return true}
+  if(kind==='buyW'&&R.c>=140){R.c-=140;R.w+=100;return true}
+  return false;
+}
+/* ---------- 单位行为 ---------- */
+function unitTick(u,dt){
+  const d=UNITS[u.type],S=u.side;
+  u.atkCd-=dt;
+  if(u.regen>0){}
+  // 治疗光环(商队旅馆/大佛)
+  // 目标失效检查
+  if(u.target&&(u.target.dead||u.target.hp<=0)){u.target=null;if(u.state==='chase'||u.state==='fight')u.state='idle'}
+  switch(u.state){
+    case 'move': case 'toRes': case 'toPaddy': {
+      if(followPath(u,dt)){ // 到达
+        if(u.state==='toRes'){u.state='harvest';u.gatherT=0}
+        else if(u.state==='toPaddy'){u.state='workPaddy'}
+        else u.state='idle';
+      }break}
+    case 'harvest': {
+      const o=u.order;if(!o||o.type!=='gather'){u.state='idle';break}
+      const idx=o.ty*MW+o.tx;
+      if(G.map.res[idx]<=0&&G.map.t[idx]===2){/*树木按株*/ }
+      u.gatherT+=dt;
+      const rate=(S.builtWonders['w_confu']?1.15:1)*(o.resType==='c'?0.55:0.9);
+      if(u.gatherT>=1){u.gatherT=0;const amt=Math.min(rate*8,G.map.res[idx]>0?G.map.res[idx]:8);
+        if(G.map.t[idx]===2){S.res.w+=amt}
+        else{S.res[o.resType]+=amt;G.map.res[idx]-=amt;if(G.map.res[idx]<=0){G.map.t[idx]=0;u.state='idle';u.order=null}}
+      }
+      break}
+    case 'workPaddy': {
+      const b=u.order&&u.order.bld;if(!b||b.dead){u.state='idle';break}
+      u.gatherT+=dt;if(u.gatherT>=1){u.gatherT=0;S.res[b.paddyMode]+=6}
+      break}
+    case 'chase': {
+      // 受击还手: 正在打建筑时被敌军攻击则转身迎战
+      if(u.aggroT>0){u.aggroT-=dt;const la=u.lastAttacker;
+        if(la&&!la.dead&&u.target&&u.target.kind==='bld'&&entDist(u,la)<8*16){u.target=la}}
+      const t=u.target;if(!t){u.state='idle';break}
+      const rng=d.rng*16+10;
+      if(entDist(u,t)<=rng){u.state='fight'}
+      else{
+        u.repathT=(u.repathT||0)-dt;
+        if(entDist(u,t)>44&&((!u.path||u.pathI>=u.path.length)||u.repathT<=0)){
+          const[ex,ey]=entPos(t);
+          u.path=findPath(u.tx,u.ty,Math.floor(ex/16),Math.floor(ey/16),u.id);u.pathI=0;u.repathT=1.5;
+        }
+        if(u.path&&u.pathI<u.path.length)followPath(u,dt);else moveToward(u,t,dt,d.spd);
+      }
+      break}
+    case 'fight': {
+      if(u.aggroT>0){u.aggroT-=dt;const la=u.lastAttacker;
+        if(la&&!la.dead&&u.target&&u.target.kind==='bld'&&entDist(u,la)<8*16){u.target=la;u.state='chase';break}}
+      const t=u.target;if(!t){u.state='idle';break}
+      const rng=d.rng*16+10;
+      if(entDist(u,t)>rng+6){u.state='chase';break}
+      if(u.atkCd<=0){u.atkCd=1.4;
+        if(d.rng>0){G.projs.push({x:u.x,y:u.y-4,tgt:t,spd:190,dmg:d.atk*u.atkMul,src:u,t:0})}
+        else dealDamage(u,t,d.atk*u.atkMul);
+        if(Math.random()<.3)snd('hit');
+      }
+      break}
+    default: { // idle: 自动迎敌
+      if(!d.worker){
+        const foes=[... (S===G.sides[0]?G.sides[1].units:G.sides[0].units), ...(S===G.sides[0]?G.sides[1].blds:G.sides[0].blds)];
+        const t=nearestOf(u,foes.filter(e=>!e.dead),d.sight*16);
+        if(t){u.target=t;u.state='chase'}
+      }
+    }
+  }
+  u.tx=Math.floor(u.x/16);u.ty=Math.floor(u.y/16);
+}
+function followPath(u,dt){
+  if(!u.path||u.pathI>=u.path.length)return true;
+  const[wx,wy]=u.path[u.pathI],cx=wx*16+8,cy=wy*16+8;
+  const dx=cx-u.x,dy=cy-u.y,dd=Math.hypot(dx,dy),step=UNITS[u.type].spd*dt;
+  if(dd<=Math.max(3,step)){u.x=cx;u.y=cy;u.pathI++;return u.pathI>=u.path.length}
+  u.x+=dx/dd*step;u.y+=dy/dd*step;return false;
+}
+function moveToward(u,t,dt,spd){
+  const[ex,ey]=entPos(t);const dx=ex-u.x,dy=ey-u.y,dd=Math.hypot(dx,dy)||1;
+  const step=spd*dt;u.x+=dx/dd*Math.min(step,dd);u.y+=dy/dd*Math.min(step,dd);
+  // 简单避障: 若走进建筑占用格则回退
+  const gx=Math.floor(u.x/16),gy=Math.floor(u.y/16);
+  if(inB(gx,gy)&&G.occ[gy*MW+gx]!==0){u.x-=dx/dd*step;u.y-=dy/dd*step;
+    if(!u.path||u.pathI>=(u.path||[]).length||Math.random()<.05){u.path=findPath(u.tx,u.ty,Math.floor(ex/16),Math.floor(ey/16),u.id);u.pathI=0}
+    followPath(u,Math.min(dt,.05));
+  }
+}
+/* ---------- 建筑行为 ---------- */
+function bldTick(b,dt){
+  const d=BLDS[b.type],S=b.side;
+  if(!b.built){b.prog+=dt/6;b.hp=Math.min(b.maxhp,b.hp+b.maxhp*dt/8);if(b.prog>=1){b.built=true;b.hp=b.maxhp}return}
+  if(!S||b.neutral){ // 中立城堡(KotH)不攻击
+    if(b.neutral)return;
+  }
+  if(S){
+    // 生产队列
+    if(b.queue.length){const q=b.queue[0];q.t+=dt;
+      if(q.t>=q.need){b.queue.shift();const spot=b.rally||{x:b.x+1,y:b.y+b.size+1};
+        const u=addUnit(S,q.type,spot.x,spot.y);
+        if(b.rally&&(b.type==='tc')&&u.type==='villager'){/* 村民出生后待命 */}
+      }}
+    // 防御攻击
+    if(d.atk>0){b.atkCd-=dt;
+      const foes=S===G.sides[0]?G.sides[1].units:G.sides[0].units;
+      const t=nearestOf({x:(b.x+b.size/2)*16,y:(b.y+b.size/2)*16,kind:'unit'},foes.filter(e=>!e.dead),d.rng*16);
+      if(t&&b.atkCd<=0){b.atkCd=1.5;G.projs.push({x:(b.x+b.size/2)*16,y:b.y*16,tgt:t,spd:210,dmg:d.atk,src:b,t:0})}
+    }
+    // 奇迹/旅馆效果
+    if(d.fx==='coin')S.res.c+=dt*1.2;
+    if(d.fx==='food')S.res.f+=dt*1.2;
+    if(d.fx==='rich'){S.res.c+=dt*1.0;S.res.f+=dt*0.6}
+    if(d.heal||d.fx==='heal'){for(const u of S.units)if(dist2(u.x,u.y,(b.x+1)*16,(b.y+1)*16)<(5*16)**2&&u.hp<u.maxhp)u.hp=Math.min(u.maxhp,u.hp+dt*4)}
+  }
+}
+/* ---------- AI ---------- */
+function aiTick(S,dt){
+  const foe=G.sides[S===G.sides[0]?1:0];
+  const str=G.cfg.mode==='mission'?MISSIONS[G.cfg.mission].eStr:(G.cfg.diff||1);
+  S.aiT-=dt;if(S.aiT>0)return;S.aiT=1.2;
+  const R=S.res, tc=S.tc&&!S.tc.dead?S.tc:null;
+  const vills=S.units.filter(u=>u.type==='villager');
+  const army=S.units.filter(u=>!UNITS[u.type].worker&&!UNITS[u.type].hero);
+  const has=(t)=>S.blds.some(b=>b.type===t&&b.built);
+  const wantBld=(t)=>{const cnt=S.blds.filter(b=>b.type===t).length;if(t==='house'?cnt>=6:(t==='paddy'?cnt>=2:cnt>=1))return false;const d=BLDS[t];if(canAfford(S,d.cost)&&tc){const spot=findSpot(tc.x+(Math.random()*10-5|0),tc.y+(Math.random()*10-5|0),d.size);if(spot){pay(S,d.cost);const b=addBld(S,t,spot[0],spot[1],false);if(d.wonder)S.builtWonders[t]=true;return true}}return false};
+  // 稻田优先上工(无限食物/货币来源)
+  const paddyB=S.blds.find(b=>b.type==='paddy'&&b.built);
+  if(paddyB){
+    paddyB.paddyMode=(R.c<100&&R.f>500)?'c':'f';
+    const want=R.f<400?4:2;
+    const onPaddy=vills.filter(v=>v.state==='workPaddy').length;
+    let need=want-onPaddy;
+    for(const v of vills){if(need<=0)break;if(v.state==='idle'){orderWorkPaddy(v,paddyB);need--}}
+  }
+  // 经济: 村民按最缺资源分配
+  for(const v of vills){if(v.state==='idle'){
+    const scarcest=(R.f<=R.w&&R.f<=R.c*1.6)?3:(R.c*1.6<=R.w?4:2);
+    let best=null,bd=1e9;
+    for(let i=0;i<50;i++){const x=Math.random()*MW|0,y=Math.random()*MH|0;if(G.map.t[y*MW+x]===scarcest){const dd=dist2(v.x,v.y,x*16,y*16);if(dd<bd){bd=dd;best=[x,y]}}}
+    if(!best)for(let i=0;i<50;i++){const x=Math.random()*MW|0,y=Math.random()*MH|0;if(G.map.t[y*MW+x]===2){const dd=dist2(v.x,v.y,x*16,y*16);if(dd<bd){bd=dd;best=[x,y]}}}
+    if(best)orderGather(v,best[0],best[1]);
+  }}
+  // 市场套利: 卖多余、补短缺
+  if(has('market')){
+    if(R.w>900&&R.c<150)marketTrade(S,'sellW');
+    else if(R.f>900&&R.c<150)marketTrade(S,'sellF');
+    if(R.c>320&&R.f<200)marketTrade(S,'buyF');
+    if(R.c>320&&R.w<200)marketTrade(S,'buyW');
+  }
+
+  // 建造顺序
+  if(S.popCap-S.pop-pendingPop(S)<3)wantBld('house');
+  if(!has('barracks'))wantBld('barracks');
+  else if(S.age>=2&&!has('stable'))wantBld('stable');
+  else if(!has('market'))wantBld('market');
+  else if(!has('paddy'))wantBld('paddy');
+  else if(S.age>=2&&!has('caravanserai'))wantBld('caravanserai');
+  else if(S.age>=3&&!has('academy'))wantBld('academy');
+  else if(S.age>=3&&!has('castle'))wantBld('castle');
+  else if(S.popCap-S.pop<4)wantBld('house');
+  // 训练
+  if(tc&&tc.built&&vills.length+tc.queue.length<10&&Math.random()<.7)trainUnit(tc,'villager');
+  for(const b of S.blds){if(!b.built)continue;
+    if(b.type==='barracks'||b.type==='stable'||b.type==='academy'){
+      const opts=civUnitsFor(S,b.type);if(opts.length&&army.length+pendingPop(S)<Math.round(18*str)+6&&Math.random()<.75){
+        // 敌方远程多时优先骑兵冲阵
+        const foeArmy=foe.units.filter(u=>!UNITS[u.type].worker);
+        const rangedShare=foeArmy.length?foeArmy.filter(u=>UNITS[u.type].rng>0).length/foeArmy.length:0;
+        const cavOpts=opts.filter(k=>UNITS[k].cav);
+        const pick=(rangedShare>.45&&cavOpts.length&&Math.random()<.6)?cavOpts[Math.random()*cavOpts.length|0]:opts[Math.random()*opts.length|0];
+        trainUnit(b,pick);}
+    }}
+  // 升级/时代
+  if(S.age<4&&R.f>AGE_COST[S.age][0]*1.15&&army.length>4)ageUp(S);
+  if(Math.random()<.2){const bt=['barracks','stable','academy'][Math.random()*3|0];if(has(bt))upgradeUnits(S,bt)}
+  // 进攻: 攒够兵力打一波
+  S.waveT-=1.2;
+  const isDefend=G.cfg.mode==='mission'&&MISSIONS[G.cfg.mission].obj==='defend';
+  const isSiege=G.cfg.mode==='mission'&&MISSIONS[G.cfg.mission].obj==='destroyCastle';
+  const threshold=isDefend?5:isSiege?Math.round(12*str)+4:Math.max(6,Math.round(11*str)+4-Math.floor(G.time/300));
+  if(!(isDefend&&S.isPlayer)&&army.length>=threshold&&S.waveT<=0){S.waveT=isDefend?26:32;
+    const targets=foe.blds.filter(b=>b.built);
+    let tgt=targets.find(b=>b.type==='tc')||targets[0];
+    if(G.cfg.skirmishMode==='regicide'){const rg=foe.units.find(u=>u.type==='regent');if(rg)tgt=rg}
+    if(G.cfg.mode==='mission'&&MISSIONS[G.cfg.mission].obj==='killhero'){const hu=foe.units.find(u=>u.heroName);if(hu)tgt=hu}
+    if(G.cfg.mode==='mission'&&MISSIONS[G.cfg.mission].obj==='destroyCastle'){const cb=targets.find(b=>b.type==='castle'||b.type==='fort');if(cb)tgt=cb}
+    // 留守军: 离家最近的若干步兵不随队出征, 防偷家; 攻城单位必须随队
+    const home=S.tc?{x:(S.tc.x+1)*16,y:(S.tc.y+1)*16}:{x:0,y:0};
+    const foot=army.filter(u=>!UNITS[u.type].siege).sort((a,b)=>dist2(a.x,a.y,home.x,home.y)-dist2(b.x,b.y,home.x,home.y));
+    const keepN=Math.min(4,Math.floor(army.length*.25)), sendSet=new Set([...army.filter(u=>UNITS[u.type].siege),...foot.slice(keepN)]);
+    for(const u of army){if(!sendSet.has(u))continue;if(u.state==='idle'||u.state==='move'){if(tgt)orderAttack(u,tgt);else{const fu=foe.units[0];if(fu)orderAttack(u,fu)}}}
+  }
+  // 防守: 家附近有敌人则迎击
+  if(tc){const near=S.units.filter(u=>!UNITS[u.type].worker);
+    for(const u of near){if(u.state==='idle'){const t=nearestOf(u,foe.units.filter(e=>!e.dead),9*16);if(t){u.target=t;u.state='chase'}}}
+    // 回防: 敌军压境(≥4)时召回出征部队
+    const tcx=(tc.x+1)*16,tcy=(tc.y+1)*16;
+    const foesNearTC=foe.units.filter(e=>!e.dead&&dist2(e.x,e.y,tcx,tcy)<(10*16)**2);
+    if(foesNearTC.length>=4)for(const u of S.units){
+      if(UNITS[u.type].worker||UNITS[u.type].hero)continue;
+      if(u.state==='chase'||u.state==='fight'){const t=nearestOf(u,foesNearTC,1e12);if(t){u.target=t;u.state='chase';u.path=null}}
+    }
+  }
+}
+/* ---------- 胜负 ---------- */
+function sideAlive(S){return S.blds.some(b=>b.type==='tc'&&!b.dead)||S.units.length>0}
+function checkObjectives(){
+  if(!G||G.over)return;
+  const P=G.sides[0],E=G.sides[1],cfg=G.cfg;
+  const eTC=E.blds.find(b=>b.type==='tc'), pTC=P.blds.find(b=>b.type==='tc');
+  let win=null,why='';
+  if(cfg.mode==='mission'){const m=MISSIONS[cfg.mission];
+    if(m.obj==='destroy'){if(!eTC||eTC.dead){win=true;why='敌方城镇中心已被摧毁'}}
+    if(m.obj==='destroyCastle'){const c=E.blds.find(b=>b.type==='castle'||b.type==='fort');if(!c||c.dead){win=true;why='敌方城堡已被夷平'}}
+    if(m.obj==='killhero'){const h=G.units.find(u=>u.heroName===m.hero);if(!h){win=true;why=m.hero+' 已被击杀'}
+      if(win&&m.alsoDestroy&&eTC&&!eTC.dead)win=null;
+    }
+    if(m.obj==='defend'){if(G.time>=m.time){win=true;why='坚守成功，援军抵达'}}
+    if(!pTC||pTC.dead){win=false;why='我方城镇中心陷落'}
+    if(m.keep==='castle'){const c=P.blds.find(b=>b.type==='castle');if(c&&c.dead){win=false;why='城堡陷落'}}
+  }else{
+    const mode=cfg.skirmishMode||'classic';
+    if(mode==='regicide'){const er=E.units.find(u=>u.type==='regent'),pr=P.units.find(u=>u.type==='regent');
+      if(er&&er.dead){win=true;why='敌方摄政者已被击杀'} if(pr&&pr.dead){win=false;why='我方摄政者阵亡'}
+      const prod=['tc','barracks','stable','academy','castle','fort'];
+      if(win===null&&!E.blds.some(b=>prod.includes(b.type)&&!b.dead)){win=true;why='敌方巢穴尽毁，摄政者无所遁形'}
+      if(win===null&&!P.blds.some(b=>prod.includes(b.type)&&!b.dead)){win=false;why='我方巢穴尽毁，摄政者无所遁形'}}
+    if(mode==='hill'){/* 计时在 tick 中 */}
+    if(win===null){if(!eTC||eTC.dead){if(mode==='classic'||mode==='hill'){win=true;why='敌方城镇中心已被摧毁'}}
+      if(mode!=='regicide'&&(!pTC||pTC.dead)){win=false;why='我方城镇中心陷落'}}
+  }
+  if(win!==null)endGame(win,why);
+}
+function endGame(win,why){
+  if(G.over)return;G.over=true;G.won=win;G.msg=why;
+  snd(win?'win':'lose');
+  if(win&&G.cfg.mode==='mission'){const m=MISSIONS[G.cfg.mission];
+    const camp=m.camp,idx=MISSIONS.filter(x=>x.camp===camp).indexOf(m);
+    if(progress[camp]<=idx)progress[camp]=idx+1;
+    const totalJ=MISSIONS.filter(x=>x.camp==='jp').length,totalC=MISSIONS.filter(x=>x.camp==='cn').length;
+    if(progress.jp>=totalJ&&progress.cn>=totalC)progress.finished=true;
+  }
+  saveAll(); setTimeout(()=>showEnd(win,why),600);
+}
+/* ---------- 主循环 ---------- */
+let lastTs=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;
+  if(!G||G.paused||G.over&&false){render();return}
+  if(G&&!G.over&&!G.paused){
+    const steps=G.driver?6:1;
+    for(let s=0;s<steps;s++){
+      const d=dt*G.speed;
+      G.time+=d;
+      for(const u of [...G.units])unitTick(u,d);
+      for(const b of [...G.blds])bldTick(b,d);
+      aiTick(G.sides[1],d);
+      if(G.driver)aiTick(G.sides[0],d);
+      // 投射物
+      for(const p of [...G.projs]){p.t+=d;const t=p.tgt;
+        if(!t||t.dead||t.hp<=0){G.projs.splice(G.projs.indexOf(p),1);continue}
+        const[ex,ey]=entPos(t),dx=ex-p.x,dy=ey-p.y,dd=Math.hypot(dx,dy),mv=p.spd*d;
+        if(dd<=mv+4){dealDamage(p.src,t,p.dmg);G.projs.splice(G.projs.indexOf(p),1)}
+        else{p.x+=dx/dd*mv;p.y+=dy/dd*mv}
+      }
+      for(const pt of G.parts)pt.t+=d;
+      G.parts=G.parts.filter(p=>p.t<.4);
+      // 山丘之王计时
+      if(G.cfg.skirmishMode==='hill'&&G.hill){
+        const near=G.sides[0].units.some(u=>dist2(u.x,u.y,23*16,23*16)<(4*16)**2);
+        const eNear=G.sides[1].units.some(u=>dist2(u.x,u.y,23*16,23*16)<(4*16)**2);
+        if(near&&!eNear){G.kothT+=d;if(G.kothT>=120)endGame(true,'已占领并守护中央城堡')}
+        else if(!near)G.kothT=Math.max(0,G.kothT-d*.5);
+      }
+      if(G.cfg.mode==='mission'&&MISSIONS[G.cfg.mission].obj==='defend')checkObjectives();
+      if(G.driver&&G.time>2400){G.driverWin=false;G.over=true}
+    }
+    G.hudT-=dt;if(G.hudT<=0){G.hudT=.25;updateHUD();drawMinimap()}
+    if(G.time%5<dt)saveAll();
+  }
+  render();
+}
+requestAnimationFrame(loop);
+/* ---------- 渲染 ---------- */
+const TERRAIN_C={0:'#4a7031',1:'#2b5ea8',2:'#3d6128',3:'#567d33',4:'#6d7a3a',5:'#c2b280',6:'#7a6a55'};
+const TERRAIN_C2={snow:'#dfe8ee',savanna:'#a8a04c'};
+function render(){
+  ctx.clearRect(0,0,480,470);
+  if(!G){ctx.fillStyle='#1c2a12';ctx.fillRect(0,0,480,470);return}
+  const cam=G.cam;
+  const x0=Math.max(0,Math.floor(cam.x/16)),y0=Math.max(0,Math.floor(cam.y/16));
+  const x1=Math.min(MW,x0+31),y1=Math.min(MH,y0+30);
+  const snow=G.cfg.mapTheme==='snow',sav=G.cfg.mapTheme==='savanna';
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const tt=G.map.t[y*MW+x];let c=TERRAIN_C[tt];
+    if(tt===0&&(snow||sav))c=TERRAIN_C2[snow?'snow':'savanna'];
+    if(tt===5&&snow)c='#eef4f8';
+    ctx.fillStyle=c;ctx.fillRect(x*16-cam.x,y*16-cam.y,17,17);
+    if(tt===2){ctx.fillStyle='#2c4d1e';ctx.fillRect(x*16-cam.x+3,y*16-cam.y+2,10,12);ctx.fillStyle='#59391c';ctx.fillRect(x*16-cam.x+7,y*16-cam.y+10,3,5)}
+    if(tt===3){ctx.fillStyle='#c33';ctx.fillRect(x*16-cam.x+3,y*16-cam.y+4,3,3);ctx.fillRect(x*16-cam.x+10,y*16-cam.y+8,3,3);ctx.fillStyle='#d66';ctx.fillRect(x*16-cam.x+7,y*16-cam.y+11,3,3)}
+    if(tt===4){ctx.fillStyle='#e8c268';ctx.fillRect(x*16-cam.x+4,y*16-cam.y+6,8,5);ctx.fillStyle='#fff0b0';ctx.fillRect(x*16-cam.x+6,y*16-cam.y+7,3,2)}
+    if(tt===6){ctx.fillStyle='#8a7a63';ctx.beginPath();ctx.moveTo(x*16-cam.x+8,y*16-cam.y+2);ctx.lineTo(x*16-cam.x+15,y*16-cam.y+14);ctx.lineTo(x*16-cam.x+1,y*16-cam.y+14);ctx.fill()}
+  }
+  // 集结点
+  if(G.selBld&&G.selBld.rally){const r=G.selBld.rally;ctx.strokeStyle='#ffd964';ctx.beginPath();ctx.arc(r.x*16+8-cam.x,r.y*16+8-cam.y,6,0,7);ctx.stroke()}
+  // 建筑
+  for(const b of G.blds)drawBld(b,cam);
+  // 单位
+  const sorted=[...G.units].sort((a,b)=>a.y-b.y);
+  for(const u of sorted)drawUnit(u,cam);
+  // 投射物/粒子
+  ctx.fillStyle='#ffe9a8';
+  for(const p of G.projs)ctx.fillRect(p.x-cam.x-1.5,p.y-cam.y-1.5,3,3);
+  for(const pt of G.parts){ctx.fillStyle=pt.kind==='hit'?'rgba(255,220,120,'+(1-pt.t*2.5)+')':'rgba(255,120,40,'+(1-pt.t*2.5)+')';ctx.fillRect(pt.x-cam.x-2,pt.y-cam.y-2,4,4)}
+  // 放置模式幽灵
+  if(G.placeMode){const gx=G.hover.x,gy=G.hover.y,d=BLDS[G.placeMode];
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(gx*16-cam.x,gy*16-cam.y,d.size*16,d.size*16)}
+  // 光标(键盘模式)
+  if(G.cursor&&settings.cursorMode===1){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(G.cursor.x*16-cam.x+1,G.cursor.y*16-cam.y+1,14,14);ctx.lineWidth=1}
+}
+function drawBld(b,cam){
+  const d=BLDS[b.type],S=b.side;
+  const px=b.x*16-cam.x,py=b.y*16-cam.y,sz=b.size*16;
+  if(px+sz<-20||py+sz<-20||px>500||py>490)return;
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(px+2,py+sz-3,sz,4);
+  ctx.fillStyle=b.neutral?'#8d8578':(S?CIVS[S.civ].dark:'#555');
+  ctx.fillRect(px+1,py+5,sz-2,sz-5);
+  ctx.fillStyle=b.type==='tc'||b.type==='castle'||b.type==='fort'?'#a33f2a':'#b0873f';
+  ctx.beginPath();ctx.moveTo(px-1,py+7);ctx.lineTo(px+sz/2,py-4);ctx.lineTo(px+sz+1,py+7);ctx.fill();
+  ctx.fillStyle='#f0e3c0';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+  ctx.fillText(d.name.slice(0,2),px+sz/2,py+sz/2+8);
+  if(!b.built){ctx.fillStyle='rgba(255,217,100,.85)';ctx.fillRect(px,py+sz-6,sz*b.prog,3)}
+  if(b.queue.length){ctx.fillStyle='#7fd4ff';ctx.fillRect(px,py+sz-3,sz*Math.min(1,b.queue[0].t/b.queue[0].need),3)}
+  if(b.hp<b.maxhp)hpBar(px,py-6,sz,b.hp/b.maxhp);
+  if(G.selBld===b){ctx.strokeStyle='#ffd964';ctx.lineWidth=2;ctx.strokeRect(px-1,py-5,sz+2,sz+6);ctx.lineWidth=1}
+}
+function drawUnit(u,cam){
+  const d=UNITS[u.type],S=u.side;
+  const px=u.x-cam.x,py=u.y-cam.y;
+  if(px<-20||py<-20||px>500||py>490)return;
+  const r=d.big?9:6;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(px,py+r-1,r,r*.4,0,0,7);ctx.fill();
+  ctx.fillStyle=S?CIVS[S.civ].color:'#999';
+  ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill();
+  ctx.fillStyle='#f5e9d0';ctx.beginPath();ctx.arc(px,py-r-2,3,0,7);ctx.fill();
+  if(d.cav||d.big){ctx.fillStyle=S?CIVS[S.civ].dark:'#666';ctx.fillRect(px-r,py-2,r*2,4)}
+  if(u.heroName){ctx.fillStyle='#ffd964';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('★'+u.heroName,px,py-r-9)}
+  else if(d.hero){ctx.fillStyle='#ffd964';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('★',px,py-r-7)}
+  if(u.lvl>1){ctx.fillStyle='#bfe3ff';ctx.font='8px sans-serif';ctx.textAlign='center';ctx.fillText('Lv'+u.lvl,px+r+5,py+2)}
+  if(u.hp<u.maxhp)hpBar(px-9,py-r-7,18,u.hp/u.maxhp);
+  if(G.sel.includes(u)){ctx.strokeStyle='#ffd964';ctx.beginPath();ctx.arc(px,py,r+3,0,7);ctx.stroke()}
+}
+function hpBar(x,y,w,r){ctx.fillStyle='#400';ctx.fillRect(x,y,w,3);ctx.fillStyle=r>.35?'#6abe30':'#e2483d';ctx.fillRect(x,y,w*Math.max(0,r),3)}
+function drawMinimap(){
+  if(!G)return;
+  mmx.fillStyle='#101408';mmx.fillRect(0,0,86,86);
+  const s=86/MW;
+  for(let y=0;y<MH;y+=2)for(let x=0;x<MW;x+=2){const tt=G.map.t[y*MW+x];mmx.fillStyle=TERRAIN_C[tt];mmx.fillRect(x*s,y*s,2,2)}
+  for(const b of G.blds){mmx.fillStyle=b.neutral?'#ccc':CIVS[b.side.civ].color;mmx.fillRect(b.x*s,b.y*s,3,3)}
+  for(const u of G.units){mmx.fillStyle=CIVS[u.side.civ].color;mmx.fillRect(u.x/16*s,u.y/16*s,1.6,1.6)}
+  mmx.strokeStyle='#fff';mmx.strokeRect(G.cam.x/16*s,G.cam.y/16*s,480/16*s,470/16*s);
+}
+/* ---------- HUD/指令栏 ---------- */
+function fmt(n){return Math.floor(n)}
+function updateHUD(){
+  if(!G)return;const P=G.sides[0];
+  $('resbar').innerHTML=`🍚 <b>${fmt(P.res.f)}</b> 🪵 <b>${fmt(P.res.w)}</b> 🪙 <b>${fmt(P.res.c)}</b> 👥 <b>${P.pop}/${P.popCap}</b> <span class="age">${AGES[P.age-1]}</span>${G.cfg.mode==='mission'?' ⏱ '+Math.floor(G.time/60)+':'+String(Math.floor(G.time%60)).padStart(2,'0'):''}`;
+}
+function objText(){
+  if(!G)return;let t='';
+  if(G.cfg.mode==='mission'){const m=MISSIONS[G.cfg.mission];
+    t='目标：'+({destroy:'摧毁敌方城镇中心',destroyCastle:'夷平敌方城堡/要塞',killhero:'击杀 '+m.hero+(m.alsoDestroy?' 并摧毁城镇中心':''),defend:'坚守 '+Math.max(0,Math.ceil(m.time-G.time))+' 秒，保住城镇中心'})[m.obj];
+  }else{const mode=G.cfg.skirmishMode;
+    t='目标：'+({classic:'歼灭敌军（摧毁城镇中心）',hill:'占领中央城堡累计 120 秒（'+Math.floor(G.kothT)+'s）或摧毁敌方城镇中心',regicide:'击杀敌方摄政者，保护己方摄政者'})[mode];
+  }
+  $('objbar').textContent=t;
+  if(G.cfg.mode==='mission'&&MISSIONS[G.cfg.mission].obj==='defend'){const g=G;setTimeout(()=>{if(G===g&&!g.over)objText()},1000)}
+}
+let toastT=null;
+function toast(msg,ms){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)}
+function refreshCmd(){
+  const bar=$('cmdbar'),info=$('selinfo'),row=$('btnrow');
+  if(!G){bar.classList.remove('on');return}
+  bar.classList.add('on');row.innerHTML='';
+  const P=G.sides[0];
+  const addBtn=(label,cost,fn,dis,key)=>{const b=document.createElement('div');b.className='cbtn'+(dis?' dis':'');
+    b.innerHTML=(key?`<span class="key">${key}</span>`:'')+label+(cost?`<span class="cost">${cost}</span>`:'');
+    b.onclick=()=>{if(!dis){fn();refreshCmd();updateHUD()}};row.appendChild(b);return b};
+  G._btnFns=[];
+  const reg=(label,cost,fn,dis,key)=>{addBtn(label,cost,fn,dis,key);G._btnFns.push({fn,dis})};
+  if(G.placeMode){info.textContent='放置模式：点地图放下 '+BLDS[G.placeMode].name+'（右软键取消）';return}
+  if(G.selBld){const b=G.selBld,d=BLDS[b.type];
+    info.innerHTML=`${d.name} <span class="hp">${Math.ceil(b.hp)}/${b.maxhp}</span>${b.built?'':'（建造中 '+Math.floor(b.prog*100)+'%）'}${b.queue.length?' · 队列 '+b.queue.length:''}`;
+    if(b.side===P&&b.built){
+      for(const ut of civUnitsFor(P,b.type)){const ud=UNITS[ut];
+        reg('训练 '+ud.name,`🍚${ud.cost[0]} 🪵${ud.cost[1]} 🪙${ud.cost[2]}`,()=>{if(!trainUnit(b,ut))toast(canAfford(P,ud.cost)?'已达到单位上限':'资源不足')},false)}
+      if(b.type==='tc'&&P.age<4){const c=AGE_COST[P.age];reg('进入'+AGES[P.age],`🍚${c[0]} 🪙${c[2]}`,()=>{if(!ageUp(P))toast('资源不足')},false)}
+      if(['barracks','stable','academy'].includes(b.type)&&(P.lvl[b.type]||1)<3){const lv=P.lvl[b.type]||1;reg('单位升级 Lv'+(lv+1),`🍚${150*lv} 🪵${100*lv} 🪙${100*lv}`,()=>{if(!upgradeUnits(P,b.type))toast('资源不足')},false)}
+      if(b.type==='market'){reg('卖出食物','+70🪙',()=>{if(!marketTrade(P,'sellF'))toast('食物不足100')},false);
+        reg('卖出木材','+70🪙',()=>{if(!marketTrade(P,'sellW'))toast('木材不足100')},false);
+        reg('购买食物','-140🪙',()=>{if(!marketTrade(P,'buyF'))toast('货币不足')},false);
+        reg('购买木材','-140🪙',()=>{if(!marketTrade(P,'buyW'))toast('货币不足')},false)}
+      if(b.type==='paddy'){reg('产出：'+(b.paddyMode==='f'?'食物🍚':'货币🪙'),'点击切换',()=>{b.paddyMode=b.paddyMode==='f'?'c':'f'},false)}
+      reg('设集结点','',()=>{G.rallyMode=b;toast('点地图设置集结点')},false);
+      reg('夷平建筑','',()=>{if(confirm('确定夷平 '+d.name+'？')){killEnt(b,null);G.selBld=null}},false);
+    }
+    return;
+  }
+  if(G.sel.length){const u=G.sel[0],d=UNITS[u.type];
+    const names=G.sel.length>1?`${G.sel.length} 个单位`:`${d.name}${u.heroName?'（'+u.heroName+'）':''}`;
+    info.innerHTML=`${names} <span class="hp">${Math.ceil(u.hp)}/${u.maxhp}</span> 攻 ${Math.round(d.atk*u.atkMul)}${u.lvl>1?' Lv'+u.lvl:''}`;
+    if(u.side===P){
+      if(d.worker){let k=1;
+        for(const bt of ['house','barracks','stable','paddy','market','outpost','tc','caravanserai','academy','castle','fort']){const bd=BLDS[bt];
+          if(bd.age<=P.age)reg('建 '+bd.name,`🪵${bd.cost[1]}${bd.cost[2]?' 🪙'+bd.cost[2]:''}${bd.cost[0]?' 🍚'+bd.cost[0]:''}`,()=>startPlace(bt),false,k<=9?k++:null)}
+        for(const wt of Object.keys(BLDS)){const bd=BLDS[wt];if(bd.wonder===P.civ&&bd.age<=P.age&&!P.builtWonders[wt])
+          reg('建 '+bd.name,`🍚${bd.cost[0]} 🪙${bd.cost[2]}`,()=>startPlace(wt),false)}
+      }
+      reg('停下','',()=>{for(const s of G.sel){s.state='idle';s.order=null;s.path=[]}},false);
+    }
+    return;
+  }
+  info.textContent='未选择（左软键：建造菜单 · 右软键：暂停菜单）';
+}
+function startPlace(type){
+  if(!canAfford(G.sides[0],BLDS[type].cost)){toast('资源不足');return}
+  G.placeMode=type;G.hover={x:20,y:20};refreshCmd();
+}
+/* ---------- 界面切换 ---------- */
+function showGameUI(){$('hud').classList.add('on');$('minimap').classList.add('on');$('ovl').classList.remove('on');updateHUD();objText()}
+function hideGameUI(){$('hud').classList.remove('on');$('minimap').classList.remove('on');$('cmdbar').classList.remove('on')}
+function ovl(html){const o=$('ovl');o.innerHTML=html;o.classList.add('on');o.scrollTop=0}
+function menuBtns(list){return '<div class="menulist">'+list.map((b,i)=>`<div class="mbtn ${b.lock?'lock':''}" data-mi="${i}">${b.t}${b.s?`<small>${b.s}</small>`:''}</div>`).join('')+'</div>'}
+function bindMenu(list){document.querySelectorAll('[data-mi]').forEach(el=>{el.onclick=()=>{const b=list[+el.dataset.mi];if(!b.lock&&b.fn)b.fn()}})}
+function showTitle(){
+  hideGameUI();G=null;
+  const hasSave=(()=>{try{const d=JSON.parse(localStorage.getItem(LS_KEY));return d&&d.game}catch(e){return null}})();
+  const list=[
+    {t:'战役模式',s:'日本战役 / 中国战役 · 17 个任务',fn:showCampaigns},
+    {t:'遭遇战',s:'自定义对局 · 经典 / 山丘之王 / 弑君',fn:showSkirmish},
+    ...(hasSave?[{t:'继续游戏',s:'恢复自动存档的对局',fn:()=>{const d=loadAll();if(d&&d.game)restoreGame(d.game);else toast('无存档')}}]:[]),
+    {t:'设置',s:'声音 '+(settings.sound?'开':'关')+' · 光标模式',fn:showSettings},
+    {t:'关于 / 考古说明',s:'实证与待核逐项披露',fn:showAbout}
+  ];
+  ovl(`<div class="logo">帝国时代 III</div><div class="sub">亚 洲 王 朝</div><div class="eng">AGE OF EMPIRES III · THE ASIAN DYNASTIES · GLU 2009 复刻</div>
+  <div class="brief">${STORY_INTRO}\n\n选择指挥日本帝国军队去侵占朝鲜，还是派遣中国军队协助朝鲜对抗侵略者！一切，只在您的一念之间……</div>
+  ${menuBtns(list)}<div class="note">原版 © Microsoft / Glu Mobile · 本复刻为单机 HTML 还原</div>`);
+  bindMenu(list);
+}
+function showCampaigns(){
+  const list=[
+    {t:'日本战役',s:`进度 ${progress.jp} / ${MISSIONS.filter(m=>m.camp==='jp').length} · 指挥日军侵朝`,fn:()=>showMissionList('jp')},
+    {t:'中国战役',s:`进度 ${progress.cn} / ${MISSIONS.filter(m=>m.camp==='cn').length} · 援朝抗倭`,fn:()=>showMissionList('cn')},
+    {t:'返回',fn:showTitle}
+  ];
+  ovl(`<div class="h2">战役模式</div><div class="brief">这一系列任务基于 1597–1598 日本对朝鲜的侵略史。任务按顺序解锁，通关进度自动保存。</div>${menuBtns(list)}`);
+  bindMenu(list);
+}
+function showMissionList(camp){
+  const ms=MISSIONS.map((m,i)=>({...m,gi:i})).filter(m=>m.camp===camp);
+  const list=ms.map((m,k)=>({t:(k+1)+'. '+m.name,s:k<progress[camp]?'✔ 已通关':(k===progress[camp]?'当前任务':'未解锁'),lock:k>progress[camp],
+    fn:()=>showBriefing(m.gi)}));
+  list.push({t:'返回',fn:showCampaigns});
+  ovl(`<div class="h2">${camp==='jp'?'日本战役':'中国战役'}</div>${menuBtns(list)}`);
+  bindMenu(list);
+}
+function showBriefing(gi){
+  const m=MISSIONS[gi];
+  const objName={destroy:'摧毁敌方城镇中心',destroyCastle:'夷平敌方城堡/要塞',killhero:'击杀敌将 '+m.hero,defend:'坚守 '+m.time+' 秒'}[m.obj];
+  const list=[{t:'出战',s:'我方：'+CIVS[m.camp==='jp'?'jp':'cn'].name+' · 敌方：'+CIVS[m.eCiv].name,fn:()=>{
+    startGame({mode:'mission',mission:gi,mapTheme:m.theme,seed:hashStr(m.name+gi),
+      pCiv:m.camp==='jp'?'jp':'cn',eCiv:m.eCiv})}},
+    {t:'返回',fn:()=>showMissionList(m.camp)}];
+  ovl(`<div class="h2">${m.name}</div><div class="brief">${m.brief}\n\n【胜利条件】${objName}${m.alsoDestroy?'，并摧毁敌方城镇中心':''}\n【失败条件】我方城镇中心陷落${m.keep==='castle'?'或城堡陷落':''}</div>${menuBtns(list)}`);
+  bindMenu(list);
+}
+let skCfg={map:0,pCiv:'jp',eCiv:'cn',mode:'classic',diff:1};
+function showSkirmish(){
+  const modes={classic:'经典模式：歼灭所有敌军',hill:'山丘之王：占领并守护城堡，或者摧毁全部敌军',regicide:'弑君模式：击杀敌方君王并保护己方君王'};
+  const list=[
+    {t:'地图：'+MAPS[skCfg.map].name,s:'点击切换（共 '+MAPS.length+' 张）',fn:()=>{skCfg.map=(skCfg.map+1)%MAPS.length;showSkirmish()}},
+    {t:'我方文明：'+CIVS[skCfg.pCiv].name,s:'点击切换',fn:()=>{skCfg.pCiv=nextCiv(skCfg.pCiv);showSkirmish()}},
+    {t:'敌方文明：'+CIVS[skCfg.eCiv].name,s:'点击切换',fn:()=>{skCfg.eCiv=nextCiv(skCfg.eCiv);showSkirmish()}},
+    {t:'模式：'+({classic:'经典',hill:'山丘之王',regicide:'弑君'})[skCfg.mode],s:modes[skCfg.mode],fn:()=>{skCfg.mode=skCfg.mode==='classic'?'hill':skCfg.mode==='hill'?'regicide':'classic';showSkirmish()}},
+    {t:'难度：'+['简单','普通','困难'][skCfg.diff],s:'点击切换',fn:()=>{skCfg.diff=(skCfg.diff+1)%3;showSkirmish()}},
+    {t:'开始遭遇战',fn:()=>{const mp=MAPS[skCfg.map];startGame({mode:'skirmish',mapTheme:mp.theme,seed:hashStr(mp.id)+((Math.random()*999)|0),
+      pCiv:skCfg.pCiv,eCiv:skCfg.eCiv,skirmishMode:skCfg.mode,diff:[0.7,1,1.35][skCfg.diff]})}},
+    {t:'返回',fn:showTitle}
+  ];
+  ovl(`<div class="h2">遭遇战</div><div class="brief">进行一场自定义游戏。</div>${menuBtns(list)}`);
+  bindMenu(list);
+}
+function nextCiv(c){return c==='jp'?'cn':c==='cn'?'in':'jp'}
+function showSettings(){
+  const list=[
+    {t:'声音：'+(settings.sound?'开启':'关闭'),s:'原版设置项',fn:()=>{settings.sound=!settings.sound;saveAll();showSettings()}},
+    {t:'光标移动模式：'+(settings.cursorMode===0?'点按':'方向键光标'),s:'原版帮助：光标移动的方式可以在设置中修改',fn:()=>{settings.cursorMode=settings.cursorMode?0:1;saveAll();showSettings()}},
+    {t:'返回',fn:showTitle}
+  ];
+  ovl(`<div class="h2">设置</div>${menuBtns(list)}`);bindMenu(list);
+}
+function showAbout(){
+  const list=[{t:'返回',fn:showTitle}];
+  ovl(`<div class="h2">关于 / 考古说明</div><div class="brief">【实证（原 jar 语言包/文件结构）】
+· 单位 24 种、建筑 18 种、英雄名 8 位：中文名全部照原版语言包原文。
+· 文明：日本/中国/印度；资源：食物/木材/货币；稻田双产出（食物/货币）；市场买卖四项；按建筑"单位升至下一级"；房屋人口与"已达到单位上限"。
+· 战役双线（日本/中国）共 17 关，任务名与顺序照语言包名表（与 jar 内 17 个任务文件互证）；总叙事为原版原文节选。
+· 遭遇战地图 15 张（名表实证）；模式：经典/山丘之王/弑君，定义照原版模式说明原文。
+· 键位：0=最近事件，*=暂停/指令，左软键=建造，右软键=取消/菜单，5/确认=选择（双击同类/三击全部），照原版帮助原文。
+【待核（按通行口径标定）】
+· 单位/建筑的 HP、攻击、造价、训练时长：原版为混淆字节码+二进制表，未逐字段解码，按 AoE3 本篇同名单位等比缩放。
+· 地图地形与任务摆位：原版二进制未逐格解码，按地图名题材程序化生成；任务胜负条件按任务名与史实标定。
+· 纪元总数做 4 个（探索/殖民/要塞/工业）；分关简报按总叙事史实分段改写。
+· 站点介绍"15 任务/12 地图/30+ 单位"与 jar 实证（17/15/24）不符，以 jar 为准。
+· 原版试玩版（demo）激活限制壳不复刻。</div>${menuBtns(list)}`);
+  bindMenu(list);
+}
+function showEnd(win,why){
+  const isMis=G&&G.cfg.mode==='mission';
+  const list=[];
+  if(win&&isMis){const m=MISSIONS[G.cfg.mission];const ms=MISSIONS.filter(x=>x.camp===m.camp);const idx=ms.indexOf(m);
+    if(idx+1<ms.length)list.push({t:'下一关：'+ms[idx+1].name,fn:()=>showBriefing(MISSIONS.indexOf(ms[idx+1]))});
+  }
+  list.push({t:'再来一局',fn:()=>{const c=G.cfg;if(c.mode==='mission')showBriefing(c.mission);else startGame({...c,seed:(Math.random()*99999)|0})}});
+  list.push({t:'回主菜单',fn:showTitle});
+  ovl(`<div class="logo" style="font-size:26px">${win?'过 关':'败 北'}</div><div class="brief" style="text-align:center">${why}\n得分: ${Math.floor(G.sides[0].res.f+G.sides[0].res.w+G.sides[0].res.c+G.time)}</div>${menuBtns(list)}`);
+  bindMenu(list);hideGameUI();$('ovl').classList.add('on');
+}
+function showPause(){
+  if(!G)return;G.paused=true;
+  const list=[
+    {t:'继续游戏',fn:()=>{G.paused=false;$('ovl').classList.remove('on')}},
+    {t:'保存并回主菜单',fn:()=>{saveAll();G.paused=false;showTitle()}},
+    {t:'设置',s:'声音 '+(settings.sound?'开':'关'),fn:()=>{settings.sound=!settings.sound;saveAll();showPause()}},
+    {t:'放弃本局',fn:()=>{G.paused=false;G=null;showTitle()}}
+  ];
+  ovl(`<div class="h2">暂停</div>${menuBtns(list)}`);bindMenu(list);
+}
+/* ---------- 音效(WebAudio 合成) ---------- */
+let AC=null;
+function snd(kind){
+  if(!settings.sound)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
+    const f={hit:180,age:520,win:660,lose:140,build:300}[kind]||240;
+    o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.06,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.15);
+    o.start();o.stop(AC.currentTime+.16);
+  }catch(e){}
+}
+/* ---------- 输入 ---------- */
+function screenPos(ev){
+  const r=cv.getBoundingClientRect();
+  const cx=(ev.touches?ev.touches[0].clientX:ev.clientX),cy=(ev.touches?ev.touches[0].clientY:ev.clientY);
+  return {x:(cx-r.left)/r.width*480,y:(cy-r.top)/r.height*470};
+}
+let lastTap={t:0,x:0,y:0,count:0},dragCam=null;
+cv.addEventListener('pointerdown',ev=>{
+  if(!G||G.paused)return;
+  const p=screenPos(ev);dragCam={sx:p.x,sy:p.y,camx:G.cam.x,camy:G.cam.y,moved:false};
+});
+cv.addEventListener('pointermove',ev=>{
+  if(!G||!dragCam)return;const p=screenPos(ev);
+  const dx=p.x-dragCam.sx,dy=p.y-dragCam.sy;
+  if(Math.abs(dx)+Math.abs(dy)>14)dragCam.moved=true;
+  if(dragCam.moved){G.cam.x=clampCam(dragCam.camx-dx,MW*16-480);G.cam.y=clampCam(dragCam.camy-dy,MH*16-470)}
+  if(G.placeMode){G.hover={x:Math.floor((p.x+G.cam.x)/16),y:Math.floor((p.y+G.cam.y)/16)}}
+});
+cv.addEventListener('pointerup',ev=>{
+  if(!G||G.paused){dragCam=null;return}
+  const p=screenPos(ev);const wasDrag=dragCam&&dragCam.moved;dragCam=null;
+  if(wasDrag)return;
+  handleTap(p.x+G.cam.x,p.y+G.cam.y,p);
+});
+function clampCam(v,max){return Math.max(0,Math.min(Math.max(0,max),v))}
+function handleTap(wx,wy){
+  const gx=Math.floor(wx/16),gy=Math.floor(wy/16),P=G.sides[0];
+  const now=performance.now();
+  if(G.rallyMode){const b=G.rallyMode;if(inB(gx,gy)){b.rally={x:gx,y:gy};toast('集结点已设置')}G.rallyMode=null;refreshCmd();return}
+  if(G.placeMode){
+    const type=G.placeMode,vill=G.sel.find(u=>UNITS[u.type].worker);
+    const b=tryBuild(P,type,gx,gy);
+    if(b){snd('build');if(vill){vill.path=findPath(vill.tx,vill.ty,b.x,b.y,vill.id);vill.pathI=0;vill.state='move'}
+      G.placeMode=null;G.selBld=b;refreshCmd();updateHUD()}
+    else toast('无法在此建造（资源/地形）');
+    return;
+  }
+  // 点到建筑?
+  const bAt=G.blds.find(b=>gx>=b.x&&gx<b.x+b.size&&gy>=b.y&&gy<b.y+b.size);
+  // 点到单位?
+  const uAt=[...G.units].reverse().find(u=>Math.hypot(u.x-wx,u.y-wy)<11);
+  // 连点判定(同类选择)
+  const sameSpot=Math.abs(wx-lastTap.x)<14&&Math.abs(wy-lastTap.y)<14;
+  lastTap.count=(now-lastTap.t<420&&sameSpot)?lastTap.count+1:1;
+  lastTap={t:now,x:wx,y:wy,count:lastTap.count};
+  if(uAt){
+    if(uAt.side===P){
+      if(lastTap.count>=3){G.sel=P.units.filter(u=>!u.dead)}
+      else if(lastTap.count===2){G.sel=P.units.filter(u=>u.type===uAt.type&&dist2(u.x,u.y,uAt.x,uAt.y)<(7*16)**2)}
+      else G.sel=[uAt];
+      G.selBld=null;
+    }else{
+      if(G.sel.length&&G.sel[0].side===P){for(const s of G.sel)if(!UNITS[s.type].worker||true)orderAttack(s,uAt);toast('攻击 '+UNITS[uAt.type].name)}
+      else{G.sel=[];G.selBld=null}
+    }
+    refreshCmd();return;
+  }
+  if(bAt){
+    if(bAt.type==='paddy'&&bAt.side===P&&G.sel.some(u=>UNITS[u.type].worker&&u.side===P)){
+      for(const s of G.sel)if(UNITS[s.type].worker)orderWorkPaddy(s,bAt);
+      toast('村民已进驻稻田（在稻田面板切换产出）');refreshCmd();return}
+    if(G.sel.length&&bAt.side!==P&&G.sel[0].side===P){for(const s of G.sel)orderAttack(s,bAt);toast('攻击 '+BLDS[bAt.type].name);refreshCmd();return}
+    G.selBld=bAt;G.sel=[];refreshCmd();return;
+  }
+  // 空地: 移动/采集
+  if(G.sel.length&&G.sel[0].side===P){
+    const tt=inB(gx,gy)?G.map.t[gy*MW+gx]:0;
+    for(const s of G.sel){
+      if(UNITS[s.type].worker&&(tt===2||tt===3||tt===4))orderGather(s,gx,gy);
+      else if(UNITS[s.type].worker&&tt===0){ // 附近找稻田
+        orderMove(s,gx,gy);
+      }else orderMove(s,gx,gy);
+    }
+    // 村民点稻田工作
+    refreshCmd();return;
+  }
+  G.sel=[];G.selBld=null;refreshCmd();
+}
+// 村民点选稻田建筑时上工
+document.addEventListener('click',ev=>{
+  if(!G||!G.selBld||G.selBld.type!=='paddy')return;
+});
+mm.addEventListener('pointerdown',ev=>{
+  if(!G)return;const r=mm.getBoundingClientRect();
+  const x=(ev.clientX-r.left)/r.width*MW*16-240,y=(ev.clientY-r.top)/r.height*MH*16-235;
+  G.cam.x=clampCam(x,MW*16-480);G.cam.y=clampCam(y,MH*16-470);
+});
+/* 软键 */
+$('skL').onclick=()=>{
+  if(!G){showCampaigns();return}
+  if(G.placeMode){G.placeMode=null;refreshCmd();return}
+  // 建造菜单: 选中第一个空闲村民
+  const P=G.sides[0];const v=P.units.find(u=>u.type==='villager');
+  if(v){G.sel=[v];G.selBld=null;refreshCmd();toast('已选中村民，点下方按钮建造')}else toast('没有村民');
+};
+$('skR').onclick=()=>{
+  if(G.placeMode){G.placeMode=null;refreshCmd();return}
+  if(G){if(G.sel.length||G.selBld){G.sel=[];G.selBld=null;refreshCmd()}else showPause()}
+  else showTitle();
+};
+$('skM').onclick=()=>{if(!G)return;const t=G.sel[0]||(G.selBld?{x:(G.selBld.x+1)*16,y:(G.selBld.y+1)*16}:null)||G.sides[0].tc&&{x:(G.sides[0].tc.x+1)*16,y:(G.sides[0].tc.y+1)*16};
+  if(t){G.cam.x=clampCam(t.x-240,MW*16-480);G.cam.y=clampCam(t.y-235,MH*16-470)}toast('已定位选择')};
+/* 数字键盘 */
+const KP=[['1','QZ'],['2','ABC'],['3','DEF'],['4','GHI'],['5','JKL'],['6','MNO'],['7','PRS'],['8','TUV'],['9','WXY'],['*','暂停'],['0','事件'],['#','回城']];
+$('keypad').innerHTML=KP.map(k=>`<div class="kp" data-k="${k[0]}">${k[0]}<small>${k[1]}</small></div>`).join('');
+document.querySelectorAll('.kp').forEach(el=>{el.onclick=()=>pressKey(el.dataset.k)});
+function pressKey(k){
+  if(k==='*'){if(G)showPause();return}
+  if(!G)return;
+  if(k==='0'){ // 最近事件点
+    if(G.lastEvent){G.cam.x=clampCam(G.lastEvent.x-240,MW*16-480);G.cam.y=clampCam(G.lastEvent.y-235,MH*16-470)}
+    else{const tc=G.sides[0].tc;if(tc){G.cam.x=clampCam(tc.x*16-200,MW*16-480);G.cam.y=clampCam(tc.y*16-200,MH*16-470)}}
+    return}
+  if(k==='#'){const tc=G.sides[0].tc;if(tc){G.cam.x=clampCam(tc.x*16-200,MW*16-480);G.cam.y=clampCam(tc.y*16-200,MH*16-470)}return}
+  const n=parseInt(k);
+  if(n>=1&&n<=9&&G._btnFns&&G._btnFns[n-1]&&!G._btnFns[n-1].dis){G._btnFns[n-1].fn();refreshCmd();updateHUD()}
+}
+document.addEventListener('keydown',ev=>{
+  const k=ev.key;
+  if(k==='*'||k==='p'){pressKey('*');return}
+  if(['0','#'].includes(k)){pressKey(k);return}
+  if(/^[1-9]$/.test(k)){pressKey(k);return}
+  if(!G)return;
+  const step=32;
+  if(k==='ArrowLeft'||k==='4')G.cam.x=clampCam(G.cam.x-step,MW*16-480);
+  if(k==='ArrowRight'||k==='6')G.cam.x=clampCam(G.cam.x+step,MW*16-480);
+  if(k==='ArrowUp'||k==='2')G.cam.y=clampCam(G.cam.y-step,MH*16-470);
+  if(k==='ArrowDown'||k==='8')G.cam.y=clampCam(G.cam.y+step,MH*16-470);
+  if(k==='Enter'){if(G.cursor)handleTap(G.cursor.x*16+8,G.cursor.y*16+8)}
+  if(k==='Escape')pressKey('*');
+});
+$('btnExport').onclick=exportCode;
+$('btnImport').onclick=importCode;
+/* ---------- 测试司机接口 ---------- */
+window.AOE3={startGame,startMission:(i)=>{const m=MISSIONS[i];startGame({mode:'mission',mission:i,mapTheme:m.theme,seed:hashStr(m.name+i),pCiv:m.camp==='jp'?'jp':'cn',eCiv:m.eCiv})},
+  startSkirmish:(o)=>startGame(Object.assign({mode:'skirmish',mapTheme:'plains',seed:42,pCiv:'jp',eCiv:'cn',skirmishMode:'classic',diff:1},o)),
+  get G(){return G},get progress(){return progress},
+  setDriver:(on)=>{if(G){G.driver=on;G.speed=on?8:1}},
+  MISSIONS,MAPS,UNITS,BLDS};
+/* ---------- 启动 ---------- */
+loadAll();showTitle();
+</script>
+</body>
+</html>
