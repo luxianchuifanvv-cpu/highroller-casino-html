@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>合金装备 Metal Gear（J2ME 复刻）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#0d100d; color:#e8ecf1; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+  body { min-height:100vh; padding:10px 6px 0; }
+  .station-head { max-width:480px; margin:0 auto 10px; padding:0 4px; }
+  .station-head .t { font-size:19px; font-weight:700; letter-spacing:1px; color:#b7e26a; }
+  .station-head .s { font-size:12px; color:#8b96a5; margin-top:2px; }
+  .station-status { max-width:480px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#aeb9c6; display:flex; justify-content:space-between; }
+  .phone { max-width:448px; margin:0 auto; background:linear-gradient(180deg,#23281f,#101208); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+  .screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:480/470; }
+  canvas#stage { position:absolute; left:0; top:0; width:100%; height:64%; display:block; background:#060805; }
+  .msg { position:absolute; left:0; right:0; bottom:0; height:36%; background:linear-gradient(180deg,rgba(8,14,8,.93),rgba(4,8,4,.97)); border-top:2px solid #4a6b2f; padding:8px 10px 6px; display:none; flex-direction:column; z-index:3; }
+  .msg.on { display:flex; }
+  .nameplate { align-self:flex-start; background:#2c4a1e; border:1px solid #7fae56; color:#eaf7d8; font-size:13px; font-weight:700; padding:1px 10px; border-radius:4px; margin-bottom:4px; min-height:20px; }
+  .nameplate:empty { visibility:hidden; }
+  .txt { flex:1; font-size:16px; line-height:1.55; letter-spacing:.4px; white-space:pre-wrap; word-break:break-all; overflow:hidden; text-shadow:0 1px 2px #000; color:#eef5e2; }
+  .adv { align-self:flex-end; font-size:12px; color:#b7e26a; animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.15; } }
+  .ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:14px; z-index:5; }
+  .ovl.on { display:flex; }
+  #ovlTitle { background:radial-gradient(ellipse at 50% 32%, #2c4423 0%, #0d1409 60%, #050704 100%); }
+  #ovlTitle .logo { font-size:44px; font-weight:900; color:#e8f5d0; letter-spacing:4px; text-shadow:0 0 18px #6aa84f, 0 3px 0 #334d22; }
+  #ovlTitle .sub { margin-top:4px; color:#b7e26a; font-size:15px; letter-spacing:3px; }
+  #ovlTitle .eng { margin-top:2px; color:#7f8ba0; font-size:11px; letter-spacing:2px; }
+  .menulist { margin-top:16px; display:flex; flex-direction:column; gap:8px; width:80%; }
+  .mbtn { position:relative; background:rgba(24,40,18,.88); border:1px solid #5d8440; color:#eaf7d8; border-radius:8px; padding:9px 12px; font-size:16px; cursor:pointer; text-align:center; }
+  .mbtn:active { background:#3d6127; }
+  .mbtn.dis { opacity:.38; pointer-events:none; }
+  .mbtn.sel { outline:2px solid #b7e26a; }
+  .kb-badge { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#2f6bff; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px; }
+  #ovlMenu { background:rgba(3,6,3,.82); justify-content:flex-start; padding-top:10px; }
+  #ovlMenu .mtitle { color:#b7e26a; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start; }
+  #ovlMenu .menulist { margin-top:10px; width:100%; }
+  #ovlMenu .mbtn { text-align:left; padding-left:34px; font-size:15px; }
+  #ovlMenu .mdesc { margin-top:10px; width:100%; text-align:left; font-size:13px; line-height:1.6; color:#cfe0b8; background:rgba(16,26,10,.85); border:1px solid #42582e; border-radius:8px; padding:8px 10px; min-height:64px; white-space:pre-wrap; }
+  #ovlRadio { background:rgba(2,8,3,.9); justify-content:flex-start; padding-top:12px; }
+  #ovlRadio .freq { font-family:"Courier New",monospace; font-size:34px; font-weight:700; color:#8dff6a; letter-spacing:3px; text-shadow:0 0 12px #2c7a1e; }
+  #ovlRadio .rlabel { color:#9db98a; font-size:12px; letter-spacing:4px; margin-top:2px; }
+  #ovlRadio .rtext { margin-top:12px; width:100%; text-align:left; font-size:14.5px; line-height:1.65; color:#e6f5d5; background:rgba(10,20,6,.9); border:1px solid #42582e; border-radius:8px; padding:10px; min-height:150px; white-space:pre-wrap; }
+  #ovlCard { background:rgba(2,5,2,.78); z-index:6; }
+  .cardbox { background:linear-gradient(180deg,#182712,#0a1206); border:2px solid #5d8440; border-radius:12px; padding:16px; width:90%; max-height:90%; overflow:auto; text-align:left; }
+  .cardbox h3 { color:#b7e26a; font-size:17px; margin-bottom:8px; letter-spacing:1px; }
+  .cardbox p, .cardbox li { font-size:13.5px; line-height:1.75; color:#dcebc9; }
+  .cardbox ul { padding-left:18px; }
+  .cardbox .rowbtns { display:flex; gap:8px; margin-top:12px; }
+  .cardbox .rowbtns .mbtn { flex:1; text-align:center; }
+  .cardbox textarea { width:100%; height:64px; background:#0a1206; color:#dcebc9; border:1px solid #42582e; border-radius:6px; font-size:12px; padding:6px; }
+  .toast { position:absolute; left:50%; top:12px; transform:translateX(-50%); background:rgba(8,16,6,.94); border:1px solid #5d8440; color:#eaf7d8; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4; }
+  .softbar { display:flex; gap:8px; margin-top:10px; }
+  .softbtn { flex:1; background:#1d211a; color:#cfd8c3; border:1px solid #39412f; border-radius:9px; padding:7px 2px; font-size:13.5px; text-align:center; cursor:pointer; position:relative; }
+  .softbtn:active { background:#333a2c; }
+  .softbtn.mid { flex:0 0 64px; font-weight:700; color:#b7e26a; }
+  .navcluster { display:flex; align-items:center; justify-content:space-between; margin-top:8px; padding:0 6px; }
+  .callbtn { width:44px; height:26px; border-radius:8px; border:1px solid #39412f; background:#1d211a; color:#7ee2a0; font-size:12px; cursor:pointer; }
+  .callbtn.end { color:#ff8f86; }
+  .dpad { position:relative; width:118px; height:64px; }
+  .dpad button { position:absolute; width:36px; height:20px; background:#23281e; border:1px solid #39412f; color:#cfd8c3; font-size:10px; cursor:pointer; border-radius:5px; }
+  .dpad .up { left:41px; top:0; } .dpad .down { left:41px; bottom:0; }
+  .dpad .left { left:0; top:22px; } .dpad .right { right:0; top:22px; }
+  .dpad .ok { left:41px; top:22px; width:36px; background:#2c3624; color:#b7e26a; font-weight:700; }
+  .keypad { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:8px; padding:0 22px; }
+  .key { background:#1f231c; border:1px solid #333b2b; color:#e8ecf1; border-radius:7px; padding:2px 0 1px; font-size:11px; line-height:1.15; text-align:center; cursor:pointer; }
+  .key small { display:block; font-size:6.5px; color:#77828e; letter-spacing:1px; }
+  .key:active { background:#39412f; }
+  .safe-bottom { height:calc(env(safe-area-inset-bottom, 0px) + 56px); }
+  .foot-note { max-width:480px; margin:10px auto 0; font-size:11.5px; color:#77828e; line-height:1.7; padding:0 4px; }
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">游戏空间站</div><div class="s">JAR / SIS 复刻系列 · 单文件 HTML · 断网可玩</div></div>
+<div class="station-status"><span id="stLeft">合金装备 Metal Gear</span><span id="stRight">KONAMI · J2ME 复刻</span></div>
+<div class="phone" id="phone">
+  <div class="screen" id="screen">
+    <canvas id="stage" width="480" height="288"></canvas>
+    <div class="flash" id="flash"></div>
+    <div class="toast" id="toast"></div>
+    <div class="msg" id="msg">
+      <div class="nameplate" id="nameplate"></div>
+      <div class="txt" id="txt"></div>
+      <div class="adv" id="adv" style="visibility:hidden">▼</div>
+    </div>
+    <div class="ovl on" id="ovlTitle">
+      <div class="logo">METAL GEAR</div>
+      <div class="sub">合金装备 · 潜入 Outer Heaven</div>
+      <div class="eng">OPERATION INTRUDE N313 · J2ME REMAKE</div>
+      <div class="menulist" id="titleMenu"></div>
+    </div>
+    <div class="ovl" id="ovlMenu">
+      <div class="mtitle" id="menuTitle">菜单</div>
+      <div class="menulist" id="menuList"></div>
+      <div class="mdesc" id="menuDesc"></div>
+    </div>
+    <div class="ovl" id="ovlRadio">
+      <div class="freq" id="freqDisp">120.85</div>
+      <div class="rlabel">TRANSCEIVER · 输入频率后按 SEND</div>
+      <div class="rtext" id="radioText">（静电噪音……）</div>
+      <div class="menulist" style="width:70%;margin-top:10px" id="radioBtns"></div>
+    </div>
+    <div class="ovl" id="ovlCard"><div class="cardbox" id="cardBox"></div></div>
+  </div>
+  <div class="softbar">
+    <div class="softbtn" id="softL">暂停</div>
+    <div class="softbtn mid" id="softC">选择</div>
+    <div class="softbtn" id="softR">无线电</div>
+  </div>
+  <div class="navcluster">
+    <button class="callbtn" id="callA">✆</button>
+    <div class="dpad">
+      <button class="up" data-k="up">▲</button><button class="left" data-k="left">◀</button>
+      <button class="ok" data-k="ok">OK</button><button class="right" data-k="right">▶</button>
+      <button class="down" data-k="down">▼</button>
+    </div>
+    <button class="callbtn end" id="callB">✆</button>
+  </div>
+  <div class="keypad" id="keypad"></div>
+</div>
+<div class="safe-bottom"></div>
+<div class="foot-note">操作：方向键移动；OK＝动作（默认拳击，暂停菜单可改）；8/0 开火；9 拳击；1/4 道具；2/5 武器；3/6 无线电（原版键位）。触屏点按机身按键与屏幕按钮同样有效。剧情与无线电台词据原版 J2ME 英文剧本译制。</div>
+<script>
+"use strict";
+/* ================= 工具 ================= */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const TILE=16, VW=30, VH=18; // 视口 30x18 图块, 区域 30x24
+let seed=31337;
+function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+function srand(s){ seed=s>>>0||1; }
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const DIRLIST=['up','right','down','left'];
+function oppDir(d){ return DIRLIST[(DIRLIST.indexOf(d)+2)%4]; }
+/* ================= 静态数据：道具/武器（原版说明原文译制） ================= */
+const ITEMS={
+ cigarettes:{name:"香烟",desc:"香烟。\n卫生署警告：吸烟可能有害健康。",use:"time"},
+ flashlight:{name:"手电筒",desc:"手电筒。\n在地下通道行走时很有用。",use:null},
+ oxygen:{name:"氧气瓶",desc:"氧气瓶。\n在水中装备氧气瓶可以保住 LIFE。",use:null},
+ ration:{name:"口粮",desc:"口粮。\n回复 LIFE。装备着口粮时，体力耗尽会自动使用。",use:"ration"},
+ compass:{name:"指南针",desc:"指南针。\n用它穿越沙漠。",use:null},
+ binoculars:{name:"望远镜",desc:"望远镜。\n可以查看当前位置上下左右一屏的地形。室内不可用。",use:"bino"},
+ bombsuit:{name:"防爆服",desc:"防爆服。\n抵御强风与爆炸冲击。拆弹作业用防护服。",use:null},
+ box:{name:"纸箱",desc:"纸箱。\n？",use:null},
+ irgoggles:{name:"红外护目镜",desc:"红外护目镜。\n戴上它可以发现红外传感器的位置。",use:null},
+ transmitter:{name:"发信器",desc:"发信器。\n？",use:null},
+ uniform:{name:"敌军制服",desc:"敌军制服。\n？",use:null},
+ antenna:{name:"天线",desc:"天线。\n装上天线后，即使在敌方干扰区也能收发无线电。",use:null},
+ minedetector:{name:"探雷器",desc:"探雷器。\n用它发现地雷的位置。",use:null},
+ parachute:{name:"降落伞",desc:"降落伞。\n从屋顶跳下时使用。",use:null},
+ gasmask:{name:"防毒面具",desc:"防毒面具。\n毒气室必需。",use:null},
+ antidote:{name:"解毒剂",desc:"解毒剂。\n解毒，使 LIFE 不再下降。",use:"antidote"},
+ bandana:{name:"头带",desc:"头带。\nSolid Snake 的头带，上面绣着无限符号。弹药无限。",use:null},
+ armor:{name:"防弹衣",desc:"防弹衣。\n使敌方武器造成的伤害减半。",use:null},
+ card1:{name:"钥匙卡 1",desc:"钥匙卡。\n用来开门。不同门对应的卡号不同。",use:null},
+ card2:{name:"钥匙卡 2",desc:"钥匙卡。\n用来开门。不同门对应的卡号不同。",use:null},
+ card3:{name:"钥匙卡 3",desc:"钥匙卡。\n用来开门。不同门对应的卡号不同。",use:null},
+ card4:{name:"钥匙卡 4",desc:"钥匙卡。\n用来开门。不同门对应的卡号不同。",use:null},
+ card5:{name:"钥匙卡 5",desc:"钥匙卡。\n用来开门。不同门对应的卡号不同。",use:null},
+ card6:{name:"钥匙卡 6",desc:"钥匙卡。\n用来开门。不同门对应的卡号不同。",use:null},
+ card7:{name:"钥匙卡 7",desc:"钥匙卡。\n用来开门。不同门对应的卡号不同。",use:null},
+ card8:{name:"钥匙卡 8",desc:"钥匙卡。\n用来开门。不同门对应的卡号不同。",use:null},
+};
+const WEAPONS={
+ handgun:{name:"手枪",desc:"手枪。按 0 或 8 键逐发点射。可装消音器。",dmg:34,rate:14,speed:6.4,sil:true,ammo:"bullet"},
+ smg:{name:"冲锋枪",desc:"冲锋枪。按住 0 或 8 键连射。可装消音器。",dmg:22,rate:5,speed:6.4,sil:true,ammo:"bullet",auto:true},
+ grenade:{name:"榴弹发射器",desc:"榴弹发射器。\n发射榴弹，范围杀伤。",dmg:80,rate:30,speed:4.6,sil:false,ammo:"grenade",splash:26},
+ rocket:{name:"火箭筒",desc:"火箭筒。\n发射火箭弹的强力武器。",dmg:150,rate:36,speed:5.2,sil:false,ammo:"rocket",splash:20},
+ rcmissile:{name:"遥控导弹",desc:"遥控导弹。\n用方向键控制导弹飞行路线。控制期间玩家不能移动。",dmg:120,rate:40,speed:3.6,sil:false,ammo:"rc",splash:22,rc:true},
+ mine:{name:"地雷",desc:"地雷。\n由玩家埋设。同屏最多埋 3 枚。",dmg:110,rate:20,speed:0,sil:false,ammo:"mine",place:"mine"},
+ plastic:{name:"塑料炸药",desc:"塑料炸药。\n设置后由定时器引爆。同屏只能设置 1 枚。",dmg:130,rate:20,speed:0,sil:false,ammo:"plastic",place:"plastic"},
+};
+const AMMO_MAX={bullet:[99,150,200,250],grenade:[20,30,40,50],rocket:[10,16,22,30],rc:[8,12,16,20],mine:[10,16,22,30],plastic:[20,30,40,50]};
+const LIFE_MAX=[64,80,96,112];
+const CODENAMES=[[0,"FOX"],[900,"EAGLE"],[1500,"PANTHER"],[2100,"JACKAL"],[2700,"ZEBRA"],[3300,"DEER"],[4000,"ELEPHANT"],[4800,"HIPPOPOTAMUS"],[5600,"TURTLE"],[1e9,"CHICKEN"]];
+const PICKUP_TXT={cigarettes:"拾取了香烟。",flashlight:"拾取了手电筒。",oxygen:"拾取了氧气瓶。",ration:"拾取了口粮。",compass:"拾取了指南针。",binoculars:"拾取了望远镜。",bombsuit:"拾取了防爆服。",box:"拾取了纸箱。",irgoggles:"拾取了红外护目镜。",uniform:"拾取了敌军制服。",antenna:"拾取了天线。",minedetector:"拾取了探雷器。",parachute:"拾取了降落伞。",gasmask:"拾取了防毒面具。",antidote:"拾取了解毒剂。",bandana:"拾取了头带。",armor:"拾取了防弹衣。",handgun:"拾取了手枪。",smg:"拾取了冲锋枪。",rocket:"拾取了火箭筒。",grenade:"拾取了榴弹发射器。",silencer:"拾取了消音器。",ammo:"拾取了弹药。",mines:"拾取了地雷。",plastics:"拾取了塑料炸药。",rcs:"拾取了遥控导弹。"};
+for(let i=1;i<=8;i++) PICKUP_TXT["card"+i]="拾取了钥匙卡 "+i+"。";
+
+
+/* ================= 区域数据 =================
+   图块: #墙 H树篱 ,草地 .地板 +金属地 D门洞 E电梯 W深水 w浅水 S沙地 T卡车 C木箱 R岩石
+   F栅栏 X电网地 I红外线 P陷坑(伪装地板) K裂墙 J跳点 ^屋顶边缘 =桥 L梯子 o已开门洞
+   数字1-8 = 对应钥匙卡门 */
+function A(id,name,sub,o){ o.id=id; o.name=name; o.sub=sub; return o; }
+const AREAS=[
+A("infil","潜入点","Infiltration Point",{outdoor:1,rows:[
+"HHHHHHHHHHHHHHH,,HHHHHHHHHHHHH",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,TTTTTT,,,,,,,,,,,,TTTTTT,,H",
+"H,,TTTTTT,,,,,,,,,,,,TTTTTT,,H",
+"H,,TTTTTT,,,,,,,,,,,,TTTTTT,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,HHHH,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,H,,H,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,HHHH,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,TTTTTT,,,,,,,,H",
+"H,,,,,,,,,,,,,,TTTTTT,,,,,,,,H",
+"H,,,,,,,,,,,,,,TTTTTT,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"HHHHHHHHHHHHHHH,,HHHHHHHHHHHHH"],
+items:[[4,6,"r","ration"],[25,6,"a","bullet"],[15,11,"a","bullet"],[20,11,"i","cigarettes"]],
+guards:[[8,10,"down",[[8,10],[8,16],[20,16],[20,10]]],[24,18,"left",[[24,18],[10,18]]]],
+edges:{N:{x0:15,x1:16,to:"yard",tx:15,ty:22}},
+start:[15,21]}),
+A("yard","1 号楼 · 前庭","Door 1: 1F Courtyard",{outdoor:1,rows:[
+"HHHHHHHHHHHHHDDDDFFHHHHHHHHHHH",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,TTTTTT,,,,,,,,,,,,,,,,,,,,H",
+"H,,TTTTTT,,,,,,,,,,,,,,,,,,,,H",
+"H,,TTTTTT,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,TTTTTT,,,,H",
+"H,,,,,,,,,,,,,,,,,,TTTTTT,,,,H",
+"H,,,,,,,,,,,,,,,,,,TTTTTT,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,CCCC,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,CCCC,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"HHHHHHHHHHHHHHH,,HHHHHHHHHHHHH"],
+items:[[4,4,"i","card1"],[24,9,"a","bullet"],[24,9,"r","ration"]],
+guards:[[14,6,"right",[[14,6],[22,6],[22,12],[14,12]]],[6,17,"up",[[6,17],[6,11],[16,11],[16,17]]],[25,20,"left",[[25,20],[18,20]]]],
+cams:[[15,1,1]],
+exits:[{x:15,y:0,to:"b1_1f_w",tx:15,ty:22,door:1},{x:16,y:0,to:"b1_1f_w",tx:15,ty:22,door:1},{x:13,y:0,to:"desert1",tx:15,ty:22,door:5},{x:14,y:0,to:"desert1",tx:15,ty:22,door:5}],
+edges:{S:{x0:15,x1:16,to:"infil",tx:15,ty:1}}}),
+A("b1_1f_w","1 号楼 1F · 西厅","Door 1: West Elevator 1F",{rows:[
+"##############################",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"#......D..........D..........#",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"###DD####....########D########",
+"#............................#",
+"#............................#",
+"#............................#",
+"#....####....................#",
+"#....#..#..........####......#",
+"#....#..D..........#..#......#",
+"#....####..........#..D......#",
+"#..................####......#",
+"#............................#",
+"#............................#",
+"#..........####..............#",
+"#..........#..#..............#",
+"#..........D..D..............#",
+"#..........####..............#",
+"#............................#",
+"#............................#",
+"##############DD##############"],
+items:[[2,2,"i","gasmask"],[26,2,"i","flashlight"],[12,19,"i","rcmissile_w"],[5,12,"a","bullet"],[26,19,"r","ration"],[26,12,"s","silencer"]],
+guards:[[15,8,"down",[[15,8],[15,14],[24,14],[24,8]]],[8,16,"right",[[8,16],[20,16],[20,21],[8,21]]],[26,8,"left",[[26,8],[18,8]]]],
+cams:[[15,7,0]],
+exits:[{x:14,y:23,to:"yard",tx:17,ty:1},{x:15,y:23,to:"yard",tx:17,ty:1},{x:28,y:13,to:"b1_1f_e",tx:1,ty:13}],
+elev:{x:3,y:2,floors:[["1F","b1_1f_w",3,3],["3F","b1_3f",3,3]]}}),
+A("b1_1f_e","1 号楼 1F · 东厅","Door 1: East Elevator 1F",{rows:[
+"##############################",
+"#........#........#..........#",
+"#........#........#..........#",
+"#........D........D..........#",
+"#........#........#..........#",
+"#........#........#..........#",
+"#####DD####..#################",
+"#............................#",
+"#............................#",
+"#............................#",
+"#.................############",
+"#.................#..........#",
+"#.................#..........#",
+"D.................2..........#",
+"#.................#..........#",
+"#.................#..........#",
+"#.................############",
+"#............................#",
+"#............................#",
+"#..........####..............#",
+"#..........#..#..............#",
+"#..........D..D..............#",
+"#..........####..............#",
+"##############################"],
+items:[[4,2,"i","card2"],[12,20,"w","handgun"],[26,8,"a","plastics"],[4,20,"a","bullet"]],
+guards:[[14,8,"right",[[14,8],[24,8],[24,15],[14,15]]],[6,17,"down",[[6,17],[6,10],[12,10],[12,17]]]],
+exits:[{x:0,y:13,to:"b1_1f_w",tx:27,ty:13}],
+elev:{x:26,y:2,floors:[["B1","b1_b1",26,3],["1F","b1_1f_e",26,3],["2F","b1_2f",26,3],["3F","b1_3f",26,3],["屋顶","b1_roof",26,3]]},
+bossRoom:{doorX:18,doorY:13}}),
+A("cellblock","秘密牢房","Door 1: Isolated Cell",{rows:[
+"##############################",
+"#....K....#....#......#......#",
+"#....#....K....#......#......#",
+"#....#....#....K......D......#",
+"#....#....#....#......#......#",
+"#....#....#....#......#......#",
+"#....#....#....########......#",
+"#....#....#..................#",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",
+"##############################",],
+npcs:[[7,2,"fox"],[12,2,"prisoner1"]],
+exits:[{x:26,y:3,to:"b1_1f_e",tx:24,ty:14,needFlag:"gearBack"}]}),
+A("b1_b1","1 号楼 B1","Door 1: East Elevator B1",{dark:1,gas:1,rows:[
+"##############################",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"#......D..........D..........#",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"###DD####....########D########",
+"#............................#",
+"#............................#",
+"#............................#",
+"#....####....................#",
+"#....#..#..........####......#",
+"#....#..D..........#..#......#",
+"#....####..........#..D......#",
+"#..................####......#",
+"#............................#",
+"#............................#",
+"#..........####..............#",
+"#..........#..#....####......#",
+"#..........D..D....#..#......#",
+"#..........####....D..D......#",
+"#..................####......#",
+"#........................K...#",
+"##############################"],
+items:[[3,2,"i","bombsuit"],[26,2,"i","uniform"],[12,19,"r","ration"],[23,19,"a","bullet"],[5,19,"w","smg"]],
+npcs:[[26,12,"ellen"],[5,12,"prisoner2"]],
+guards:[[15,8,"down",[[15,8],[15,14],[24,14],[24,8]]],[8,17,"right",[[8,17],[20,17],[20,21],[8,21]]]],
+exits:[{x:28,y:22,to:"courtyard",tx:2,ty:21,blowWall:1}],
+elev:{x:26,y:2,floors:[["B1","b1_b1",26,3],["1F","b1_1f_e",26,3],["2F","b1_2f",26,3],["3F","b1_3f",26,3],["屋顶","b1_roof",26,3]]}}),
+A("courtyard","内中庭","Door 1: 1F Courtyard",{outdoor:1,rows:[
+"HHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,############,,,,,,,,,,H",
+"H,,,,,,#..........#,,,,,,,,,,H",
+"H,,,,,,#..........#,,,,,,,,,,H",
+"H,,,,,,#....F.....#,,,,,,,,,,H",
+"H,,,,,,#..........#,,,,,,,,,,H",
+"H,,,,,,#####DD#####,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"D............................H",
+"HHHHHHHHHHHHHHHHHHHHHHHHHHHHHH"],
+npcs:[[10,5,"fake"]],
+guards:[[24,10,"down",[[24,10],[24,17],[18,17],[18,10]]],[5,14,"right",[[5,14],[12,14]]]],
+exits:[{x:0,y:22,to:"b1_b1",tx:27,ty:21}]}),
+A("pit","陷坑通道","Underground Passage",{dark:1,rows:[
+"##############################",
+"#............................#",
+"#............................#",
+"#............................#",
+"#....####..........####......#",
+"#....#..#..........#..#......#",
+"#....#..D..........D..#......#",
+"#....####..........####......#",
+"#............................#",
+"#............................#",
+"#..........PPPP..............#",
+"#..........PPPP..............#",
+"#............................#",
+"#............................#",
+"#.................####.......#",
+"#.................#..#.......#",
+"#.................D..D.......#",
+"#.................####.......#",
+"#............................#",
+"#............................#",
+"#...........................L#",
+"#............................#",
+"#............................#",
+"##############################"],
+items:[[5,5,"a","mines"],[24,15,"r","ration"]],
+npcs:[[12,17,"prisoner3"]],
+guards:[[15,8,"left",[[15,8],[8,8],[8,15],[15,15]]],[22,4,"down",[[22,4],[22,9],[26,9],[26,4]]]],
+exits:[{x:28,y:20,to:"courtyard",tx:15,ty:20}]}),
+A("b1_2f","1 号楼 2F","Door 1: East Elevator 2F",{rows:[
+"##############################",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"#......D..........D..........#",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"###DD####....########D########",
+"#............................#",
+"#............................#",
+"#............................#",
+"#.................############",
+"#.................#..........#",
+"#.................#..........#",
+"#.................3..........#",
+"#.................#..........#",
+"#.................#..........#",
+"#.................############",
+"#............................#",
+"#............................#",
+"#..........####..............#",
+"#..........#..#..............#",
+"#..........D..D..............#",
+"#..........####..............#",
+"##############################"],
+items:[[3,2,"i","compass"],[12,19,"i","parachute"],[4,20,"a","rcs"],[24,20,"r","ration"],[24,2,"i","binoculars"]],
+guards:[[14,8,"right",[[14,8],[22,8],[22,15],[14,15]]],[7,17,"up",[[7,17],[7,10],[13,10],[13,17]]]],
+elev:{x:26,y:2,floors:[["B1","b1_b1",26,3],["1F","b1_1f_e",26,3],["2F","b1_2f",26,3],["3F","b1_3f",26,3],["屋顶","b1_roof",26,3]]},
+bossRoom:{doorX:18,doorY:13}}),
+A("b1_3f","1 号楼 3F","Door 1: West Elevator 3F",{rows:[
+"##############################",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"#......D..........D..........#",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"###DD####....#################",
+"#............................#",
+"#......IIIIIIIIII............#",
+"#............................#",
+"#............................#",
+"#..........####..............#",
+"#..........#..#..............#",
+"#..........D..D..............#",
+"#..........####..............#",
+"#............................#",
+"#............................#",
+"#.....................####...#",
+"#.....................#..#...#",
+"#.....................D..D...#",
+"#.....................####...#",
+"#............................#",
+"#............................#",
+"##############################"],
+items:[[2,2,"i","transmitter"],[12,12,"i","card5"],[26,2,"a","bullet"],[24,19,"r","ration"]],
+npcs:[[26,18,"prisoner4"]],
+guards:[[16,10,"down",[[16,10],[16,16],[24,16],[24,10]]],[8,17,"right",[[8,17],[18,17]]]],
+dogs:[[20,20,"left",[[20,20],[10,20],[10,17],[20,17]]]],
+elev:{x:3,y:2,floors:[["1F","b1_1f_w",3,3],["3F","b1_3f",3,3]]},
+elev2:{x:26,y:2,floors:[["B1","b1_b1",26,3],["1F","b1_1f_e",26,3],["2F","b1_2f",26,3],["3F","b1_3f",26,3],["屋顶","b1_roof",26,3]]}}),
+A("b1_roof","1 号楼 · 屋顶","Door 1: East Elevator R",{outdoor:1,rows:[
+"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,######,,,,,,,,,,,,,,,,,^",
+"^,,,,,#....#,,,,,,,,,,,,,,,,,^",
+"^,,,,,#....D,,,,,,,,,,,,,,,,,^",
+"^,,,,,######,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,J",
+"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"],
+items:[[7,5,"i","minedetector"],[20,4,"a","bullet"],[5,20,"r","ration"]],
+guards:[[18,8,"down",[[18,8],[18,15],[24,15],[24,8]]],[8,14,"right",[[8,14],[16,14]]]],
+wind:{x0:21,x1:28,y0:2,y1:21},
+exits:[{x:29,y:22,to:"courtyard",tx:26,ty:4,jump:1}],
+elev:{x:8,y:5,floors:[["B1","b1_b1",26,3],["1F","b1_1f_e",26,3],["2F","b1_2f",26,3],["3F","b1_3f",26,3],["屋顶","b1_roof",8,6]]}}),
+A("desert1","沙漠 · 南","Desert 1",{outdoor:1,desert:1,rows:[
+"SSSSSSSSSSSSSS..SSSSSSSSSSSSSS",
+"S............................S",
+"S....RR..........RR..........S",
+"S............................S",
+"S.........RRR................S",
+"S............................S",
+"S.....................RR.....S",
+"S....RR......................S",
+"S............................S",
+"S..........RR......RR........S",
+"S............................S",
+"S....RR......................S",
+"S............................S",
+"S.................RRR........S",
+"S.....RR.....................S",
+"S............................S",
+"S..........RR..........RR....S",
+"S............................S",
+"S....RRR.....................S",
+"S............................S",
+"S....................RR......S",
+"S............................S",
+"S............................S",
+"SSSSSSSSSSSSSS..SSSSSSSSSSSSSS"],
+scorpions:6,
+items:[[6,20,"i","antidote"],[24,5,"i","antidote"]],
+edges:{N:{x0:14,x1:15,to:"desert2",tx:15,ty:22,needItem:"compass",loopMsg:"没有指南针，你在沙漠里迷失了方向……"},S:{x0:14,x1:15,to:"yard",tx:15,ty:1}}}),
+A("desert2","沙漠 · 北","Desert 2",{outdoor:1,desert:1,rows:[
+"SSSSSSSSSSSSSS..SSSSSSSSSSSSSS",
+"S............................S",
+"S....RR..........RR..........S",
+"S............................S",
+"S.........RRR................S",
+"S............................S",
+"S.....................RR.....S",
+"S....RR......................S",
+"S............................S",
+"S..........RR......RR........S",
+"S............................S",
+"S....RR......................S",
+"S............................S",
+"S.................RRR........S",
+"S.....RR.....................S",
+"S............................S",
+"S..........RR..........RR....S",
+"S............................S",
+"S....RRR.....................S",
+"S............................S",
+"S....................RR......S",
+"S............................S",
+"S............................S",
+"SSSSSSSSSSSSSS..SSSSSSSSSSSSSS"],
+scorpions:4,
+items:[[4,4,"a","mines"],[25,19,"a","mines"],[15,20,"r","ration"]],
+edges:{N:{x0:14,x1:15,to:"b2_yard",tx:15,ty:22,needFlag:"tankDead"},S:{x0:14,x1:15,to:"desert1",tx:15,ty:1}},
+bossArea:"tank"}),
+A("b2_yard","2 号楼 · 前庭","Door 2: Gallery",{outdoor:1,rows:[
+"HHHHHHHHHHHHHDDDDFFHHHHHHHHHHH",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,TTTTTT,,,,,,,,,,,,,,,,,,,,H",
+"H,,TTTTTT,,,,,,,,,,,,,,,,,,,,H",
+"H,,TTTTTT,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,TTTTTT,,,,H",
+"H,,,,,,,,,,,,,,,,,,TTTTTT,,,,H",
+"H,,,,,,,,,,,,,,,,,,TTTTTT,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"H,,,,,,,,,,,,,,,,,,,,,,,,,,,,H",
+"HHHHHHHHHHHHHHH,,HHHHHHHHHHHHH"],
+items:[[4,4,"a","grenade"],[24,9,"a","bullet"],[15,20,"r","ration"]],
+guards:[[14,6,"right",[[14,6],[22,6],[22,12],[14,12]]],[6,17,"up",[[6,17],[6,11],[16,11],[16,17]]]],
+cams:[[15,1,1]],
+exits:[{x:15,y:0,to:"b2_1f",tx:15,ty:22,door:1},{x:16,y:0,to:"b2_1f",tx:15,ty:22,door:1}],
+edges:{S:{x0:15,x1:16,to:"desert2",tx:15,ty:1}}}),
+A("b2_1f","2 号楼 1F","Door 2: 1F Entrance",{rows:[
+"##############################",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"#......D..........D..........#",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"###DD####....########D########",
+"#............................#",
+"#............................#",
+"#............................#",
+"#....####....................#",
+"#....#..#..........####......#",
+"#....#..D..........#..#......#",
+"#....####..........#..D......#",
+"#..................####......#",
+"#............................#",
+"#............................#",
+"#..........####..............#",
+"#..........#..#..............#",
+"#..........D..D..............#",
+"#..........####..............#",
+"#............................#",
+"#............................#",
+"##############DD##############"],
+items:[[2,2,"i","card6"],[12,19,"w","grenade"],[27,2,"a","rocket"],[5,12,"r","ration"],[24,12,"i","armor"]],
+npcs:[[26,18,"jbro"]],
+guards:[[15,8,"down",[[15,8],[15,14],[24,14],[24,8]]],[8,16,"right",[[8,16],[20,16],[20,21],[8,21]]]],
+cams:[[15,7,0]],
+exits:[{x:14,y:23,to:"b2_yard",tx:17,ty:1},{x:15,y:23,to:"b2_yard",tx:17,ty:1}],
+elev:{x:3,y:2,floors:[["B1","b2_b1",4,3],["1F","b2_1f",3,3],["2F","b2_2f",4,3],["屋顶","b2_roof",4,3]],upOnly:1},
+elev2:{x:26,y:2,floors:[["屋顶","b2_roof",25,3],["2F","b2_2f",25,3],["1F","b2_1f",26,3],["B1","b2_b1",25,3]],downOnly:1}}),
+A("b2_2f","2 号楼 2F","Door 2: South Elevator 2F",{rows:[
+"##############################",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"#......D..........D..........#",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"###DD####....#################",
+"#............................#",
+"#............................#",
+"#............................#",
+"#.................############",
+"#.................#..........#",
+"#.................#..........#",
+"#.................6..........#",
+"#.................#..........#",
+"#.................#..........#",
+"#.................############",
+"#............................#",
+"#............................#",
+"#..........####..............#",
+"#..........#..#..............#",
+"#..........D..D..............#",
+"#..........####..............#",
+"##############################"],
+items:[[11,20,"a","rocket"],[4,20,"a","grenade"],[24,20,"r","ration"]],
+npcs:[[5,12,"prisoner5"]],
+guards:[[14,8,"right",[[14,8],[22,8],[22,15],[14,15]]]],
+elev:{x:26,y:2,floors:[["屋顶","b2_roof",25,3],["2F","b2_2f",25,3],["1F","b2_1f",26,3],["B1","b2_b1",25,3]],downOnly:1},
+bossRoom:{doorX:18,doorY:13}}),
+A("b2_roof","2 号楼 · 屋顶","Door 2: North Elevator R",{outdoor:1,rows:[
+"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,######,,,,,,,,,,,,,,,,,^",
+"^,,,,,#....#,,,,,,,,,,,,,,,,,^",
+"^,,,,,#....D,,,,,,,,,,,,,,,,,^",
+"^,,,,,######,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^,,,,,,,,,,,,,,,,,,,,,,,,,,,,^",
+"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"],
+items:[[20,4,"a","grenade"],[5,20,"r","ration"],[24,20,"a","grenade"]],
+elev:{x:8,y:5,floors:[["B1","b2_b1",4,3],["1F","b2_1f",3,3],["2F","b2_2f",4,3],["屋顶","b2_roof",8,6]],upOnly:1},
+bossArea:"hindd"}),
+A("b2_b1","2 号楼 B1 · 水牢","Door 2: North Elevator B1",{dark:1,rows:[
+"##############################",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"#......D..........D..........#",
+"#......#..........#..........#",
+"#......#..........#..........#",
+"###DD####....#################",
+"#............................#",
+"#............................#",
+"#............................#",
+"#....####.........############",
+"#....#..#.........#..........#",
+"#....#..D.........D..........#",
+"#....####.........6..........#",
+"#.................#..........#",
+"#.................############",
+"#............................#",
+"#............................#",
+"#..........####..............#",
+"#..........#..#....####......#",
+"#..........D..D....#..#......#",
+"#..........####....D..K......#",
+"#............................#",
+"########################DD####"],
+items:[[24,20,"i","oxygen"],[12,19,"a","rocket"],[5,12,"r","ration"]],
+npcs:[[26,12,"madnar"]],
+guards:[[15,17,"right",[[15,17],[22,17],[22,21],[15,21]]],[8,8,"down",[[8,8],[8,14],[13,14],[13,8]]]],
+elev:{x:3,y:2,floors:[["B1","b2_b1",3,3],["1F","b2_1f",3,3],["2F","b2_2f",4,3],["屋顶","b2_roof",4,3]],upOnly:1},
+vlad:{x:24,y:8},
+exits:[{x:24,y:23,to:"water",tx:2,ty:12,door:7},{x:25,y:23,to:"water",tx:2,ty:12,door:7}]}),
+A("water","水道","Water Channel",{water:1,rows:[
+"##############################",
+"#wwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+"#wWWWWWWWWWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWWWWWWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wWWWWwwwwWWWWWWWWWWWWWWWWWWw#",
+"#wwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+"##############################"],
+exits:[{x:28,y:12,to:"b3_1f",tx:1,ty:12,swim:1},{x:1,y:12,to:"b2_b1",tx:26,ty:22}]}),
+A("b3_1f","3 号楼 1F","Door 3: 1F Entrance",{rows:[
+"##############################",
+"#............................#",
+"#............................#",
+"#............................#",
+"#....####..........####......#",
+"#....#..#..........#..#......#",
+"#....#..D..........D..#......#",
+"#....####..........####......#",
+"#............................#",
+"#............................#",
+"#.................############",
+"#.................#..........#",
+"#.................#..........#",
+"D.................7..........#",
+"#.................#..........#",
+"#.................#..........#",
+"#.................############",
+"#............................#",
+"#............................#",
+"#..........####..............#",
+"#..........#..#..............#",
+"#..........D..D..............#",
+"#..........####..............#",
+"##############################"],
+items:[[5,5,"i","antenna"],[24,20,"a","bullet"],[12,19,"r","ration"]],
+guards:[[14,8,"right",[[14,8],[22,8],[22,15],[14,15]]],[7,17,"up",[[7,17],[7,10],[13,10],[13,17]]]],
+exits:[{x:0,y:13,to:"water",tx:27,ty:12}],
+elev:{x:26,y:20,floors:[["1F","b3_1f",26,19],["B100","b3_b100",14,3]],needCard:8},
+bossRoom:{doorX:18,doorY:13}}),
+A("b3_b100","3 号楼 · B100 通道","Door 3: Elevator B100",{dark:1,rows:[
+"##############################",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#...........XXXX.............#",
+"#...........XXXX.............#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"##############DD##############"],
+items:[[4,4,"a","plastics"],[25,4,"a","plastics"],[15,20,"r","ration"]],
+guards:[[10,6,"right",[[10,6],[20,6],[20,16],[10,16]]],[22,18,"left",[[22,18],[8,18]]]],
+exits:[{x:14,y:23,to:"mg_room",tx:15,ty:1},{x:15,y:23,to:"mg_room",tx:15,ty:1}],
+elev:{x:15,y:2,floors:[["1F","b3_1f",26,19],["B100","b3_b100",15,3]],needCard:8}}),
+A("mg_room","Metal Gear 机库","Door 3: Metal Gear",{rows:[
+"##############################",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#.............##.............#",
+"#............#==#............#",
+"#............#==#............#",
+"#............#==#............#",
+"#...........##==##...........#",
+"#...........#....#...........#",
+"#...........#....#...........#",
+"#...........#....#...........#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"##############################"],
+bossArea:"metalgear"}),
+A("escape","逃脱通道","Escape Route",{rows:[
+"##############################",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"L............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"##############################"],
+guards:[[24,6,"down",[[24,6],[24,17],[18,17],[18,6]]],[20,20,"left",[[20,20],[10,20]]]],
+exits:[{x:0,y:11,to:"ending",tx:0,ty:0,ladder:1}]})
+];
+const AREA={}; AREAS.forEach(a=>AREA[a.id]=a);
+
+/* ================= 游戏状态 ================= */
+const SAVE_KEY="metalgear_j2me_save_v1";
+let G=null, tickN=0, msgQueue=[], msgCb=null, paused=false, uiMode="game"; // game|menu|radio|card|title|ending
+let ents=[]; // 当前区域实体
+function areaGrid(id){ const a=AREA[id]; return a._grid||(a._grid=a.rows.map(r=>r.split(""))); }
+function tileAt(id,x,y){ if(x<0||y<0||x>=30||y>=24) return "#"; const a=AREA[id];
+  const key=id+":"+x+","+y;
+  if(G&&G.openDoors.has(key)) return "o";
+  if(G&&G.blown.has(key)) return ".";
+  return areaGrid(id)[y][x]; }
+function solidFor(tx,ty,who){ const t=tileAt(G.area,tx,ty);
+  if("12345678".includes(t)) return "card"+t;
+  if(t==="K") return "crack";
+  return "#HTCRF".includes(t)?true:false; }
+function walkable(tx,ty){ const s=solidFor(tx,ty); return s===false; }
+function newState(diff,mode){
+  return { mode:mode||"story", diff:diff, area:"infil", px:15*16, py:21*16, dir:"up",
+    life:LIFE_MAX[0], cls:1, rescued:0, rescuedIds:{}, items:{}, equip:null,
+    weapons:{}, weapon:null, silencer:false, silOn:{},
+    ammo:{bullet:0,grenade:0,rocket:0,rc:0,mine:0,plastic:0},
+    rations:1, antidotes:0, flags:{}, openDoors:new Set(), blown:new Set(), picked:new Set(),
+    bosses:{}, time:0, shots:0, alerts:0, deaths:0, kills:0,
+    checkpoint:{area:"infil",x:15,y:21}, countdown:-1, cigUsed:false,
+    mgSeq:0, alarm:0, alertSeen:0, gearStash:null, bbFreq:"120.85", schFreq:"120.79", dianeFreq:"120.33",
+    radioMet:{}, startedAt:Date.now() };
+}
+function maxLife(){ return LIFE_MAX[G.cls-1]; }
+function ammoMax(k){ return AMMO_MAX[k][G.cls-1]; }
+function hasItem(id){ return !!G.items[id]; }
+function hasCard(n){ return !!G.items["card"+n]; }
+/* ================= 区域加载 ================= */
+function loadArea(id,tx,ty){
+  G.area=id; ents=[];
+  const a=AREA[id];
+  G.px=tx*16+8; G.py=ty*16+8;
+  if(id!==G.checkpoint.area){ G.checkpoint={area:id,x:tx,y:ty}; autosave(); }
+  (a.guards||[]).forEach((g,i)=>ents.push(mkGuard(g,"guard",id,i)));
+  (a.dogs||[]).forEach((g,i)=>ents.push(mkGuard(g,"dog",id,i)));
+  (a.cams||[]).forEach((c,i)=>ents.push({kind:"cam",x:c[0]*16+8,y:c[1]*16+8,dir:c[2],phase:i*40,see:0}));
+  (a.items||[]).forEach((it,i)=>{ const key=id+":i"+i; if(!G.picked.has(key)) ents.push({kind:"pickup",x:it[0]*16+8,y:it[1]*16+8,pk:key,cat:it[2],id:it[3]}); });
+  (a.npcs||[]).forEach(n=>{ if(!G.rescuedIds[n[2]]) ents.push({kind:"npc",x:n[0]*16+8,y:n[1]*16+8,npc:n[2]}); });
+  if(a.scorpions) for(let i=0;i<a.scorpions;i++) ents.push({kind:"scorpion",x:(3+((i*47)%24))*16+8,y:(3+((i*31)%18))*16+8,dir:DIRLIST[i%4],t:i*17,hp:20});
+  if(id==="cellblock"&&G.gearStash&&!G.flags.gearBack) ents.push({kind:"pickup",x:18*16+8,y:2*16+8,pk:"gear",cat:"gear",id:"gear"});
+  if(id==="b2_2f"&&G.flags.rlReady&&!G.weapons.rocket&&!G.picked.has("b2_2f:rl")) ents.push({kind:"pickup",x:8*16+8,y:19*16+8,pk:"b2_2f:rl",cat:"w",id:"rocket"});
+  if(a.vlad&&!G.bosses.vlad) ents.push({kind:"vlad",x:a.vlad.x*16+8,y:a.vlad.y*16+8,hp:300,dir:"down",cool:0});
+  if(a.bossArea&&!G.bosses[a.bossArea]) spawnAreaBoss(a.bossArea);
+  if(a.bossRoom&&!bossDoneFor(id)) spawnRoomBoss(id);
+  if(id==="mg_room"&&G.flags.mgDone&&!G.flags.bbMet) startBigBossEvent();
+  updateStatus();
+}
+function bossDoneFor(areaId){ return {b1_1f_e:"shotmaker",b1_2f:"mgkid",b2_2f:"firetrooper",b3_1f:"duck"}[areaId]&&G.bosses[{b1_1f_e:"shotmaker",b1_2f:"mgkid",b2_2f:"firetrooper",b3_1f:"duck"}[areaId]]; }
+function mkGuard(g,kind,id,i){ return {kind, x:g[0]*16+8, y:g[1]*16+8, dir:g[2], path:g[3], wp:0, wait:0, state:"patrol", see:0, hp:kind==="dog"?30:60, cool:0, lx:0, ly:0, id:id+":"+kind+i}; }
+function spawnAreaBoss(kind){
+  if(kind==="tank") ents.push({kind:"tank",x:15*16,y:3*16,dir:"down",hp:420,cool:0,phase:0});
+  if(kind==="hindd") ents.push({kind:"hindd",x:15*16,y:3*16,dir:"down",hp:320,cool:0,phase:0});
+  if(kind==="metalgear") ents.push({kind:"metalgear",x:15*16,y:11*16,hp:99999,cool:0});
+}
+function spawnRoomBoss(areaId){
+  const map={b1_1f_e:"shotmaker",b1_2f:"mgkid",b2_2f:"firetrooper",b3_1f:"duck"};
+  const kind=map[areaId]; if(!kind||G.bosses[kind]) return;
+  const hp={shotmaker:130,mgkid:210,firetrooper:230,duck:130}[kind];
+  ents.push({kind:"boss",boss:kind,x:24*16,y:12*16,dir:"left",hp,maxhp:hp,cool:0,phase:0,active:false});
+  if(kind==="duck"){ ents.push({kind:"hostage",x:21*16+8,y:13*16+8}); ents.push({kind:"hostage",x:27*16+8,y:13*16+8}); }
+}
+/* ================= 消息/对话 ================= */
+const msgEl=$("msg"), txtEl=$("txt"), nameEl=$("nameplate"), advEl=$("adv");
+let msgState=null;
+function say(lines,cb){ // lines: [[name,text],...]
+  msgQueue=lines.slice(); msgCb=cb||null; uiMode="msg"; msgEl.classList.add("on"); nextMsg();
+}
+function nextMsg(){
+  if(!msgQueue.length){ msgEl.classList.remove("on"); uiMode="game"; const cb=msgCb; msgCb=null; if(cb)cb(); return; }
+  const [nm,tx]=msgQueue.shift();
+  nameEl.textContent=nm||""; msgState={full:tx,shown:0};
+  advEl.style.visibility="hidden";
+}
+function msgTick(){
+  if(uiMode!=="msg"||!msgState) return;
+  if(msgState.shown<msgState.full.length){ msgState.shown+=2; txtEl.textContent=msgState.full.slice(0,msgState.shown); }
+  if(msgState.shown>=msgState.full.length) advEl.style.visibility="visible";
+}
+function msgAdvance(){
+  if(!msgState) return;
+  if(msgState.shown<msgState.full.length){ msgState.shown=msgState.full.length; txtEl.textContent=msgState.full; advEl.style.visibility="visible"; }
+  else nextMsg();
+}
+let toastTimer=null;
+function toast(t,ms){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none",ms||1800); }
+function flash(){ const f=$("flash"); f.style.transition="none"; f.style.opacity=.75; requestAnimationFrame(()=>{ f.style.transition="opacity .45s"; f.style.opacity=0; }); }
+/* ================= 移动与碰撞 ================= */
+function boxHit(px,py){ // 玩家 12x12
+  const x0=Math.floor((px-5)/16), x1=Math.floor((px+5)/16), y0=Math.floor((py-5)/16), y1=Math.floor((py+5)/16);
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const s=solidFor(x,y); if(s===true) return {x,y,t:tileAt(G.area,x,y)}; if(typeof s==="string") return {x,y,t:s}; }
+  return null;
+}
+function tryMove(dx,dy){
+  const sp=G.equip==="box"&&false?0:2.3;
+  let nx=G.px+dx, ny=G.py+dy;
+  let hit=boxHit(nx,G.py); if(hit){ if(typeof hit.t==="string") bumpTile(hit); nx=G.px; }
+  hit=boxHit(nx,ny); if(hit){ if(typeof hit.t==="string") bumpTile(hit); ny=G.py; }
+  // 敌人身体碰撞（软性）
+  G.px=clamp(nx,8,30*16-8); G.py=clamp(ny,8,24*16-8);
+}
+function bumpTile(hit){
+  if(hit.t&&hit.t.startsWith("card")){
+    const n=+hit.t.slice(4);
+    if(hasCard(n)){ G.openDoors.add(G.area+":"+hit.x+","+hit.y); se("door"); toast("用钥匙卡 "+n+" 打开了门。"); }
+    else if(tickN%40<2) toast("锁着。需要钥匙卡 "+n+"。");
+  }
+}
+function playerTile(){ return [Math.floor(G.px/16),Math.floor(G.py/16)]; }
+/* ================= 主循环 ================= */
+let keys={};
+function tick(){
+  if(!G||paused) return;
+  tickN++;
+  if(uiMode==="msg"){ msgTick(); render(); return; }
+  if(uiMode!=="game"){ render(); return; }
+  G.time++; if(G.mode==="survival"&&uiMode==="game") G.survTime++;
+  // 倒计时（逃脱）
+  if(G.countdown>0){ G.countdown--; if(G.countdown%30===0) updateStatus(); if(G.countdown===600) say([["","警报：Outer Heaven 自爆程序已启动！全体人员立即撤离！"]]); if(G.countdown<=0){ gameOver("自爆倒计时结束——Snake 没能逃出 Outer Heaven。"); return; } }
+  const a=AREA[G.area];
+  // 输入移动
+  let dx=0,dy=0;
+  if(keys.up){dy=-1;G.dir="up";} else if(keys.down){dy=1;G.dir="down";} else if(keys.left){dx=-1;G.dir="left";} else if(keys.right){dx=1;G.dir="right";}
+  const rcEnt=ents.find(e=>e.kind==="rcmissile"&&e.alive);
+  if(rcEnt){ // 遥控导弹控制中
+    if(keys.up)rcEnt.dir="up"; else if(keys.down)rcEnt.dir="down"; else if(keys.left)rcEnt.dir="left"; else if(keys.right)rcEnt.dir="right";
+  } else if(dx||dy){
+    const wading=tileAt(G.area,...playerTile())==="W";
+    const sp=wading?1.4:2.3;
+    tryMove(dx*sp,dy*sp);
+    stepTileChecks();
+  }
+  if(keys.fire) tryFire(false);
+  updateEntities();
+  updateProjectiles();
+  envDamage(a);
+  if(G.alarm>0){ G.alarm--; if(G.alarm===0) toast("警报解除。"); }
+  render();
+}
+function stepTileChecks(){
+  const [tx,ty]=playerTile(); const a=AREA[G.area]; const t=tileAt(G.area,tx,ty);
+  // 出口（踩踏）
+  for(const ex of (a.exits||[])){
+    if(ex.x===tx&&ex.y===ty){
+      if(ex.door&&!hasCard(ex.door)){ if(tickN%50<2)toast("锁着。需要钥匙卡 "+ex.door+"。"); continue; }
+      if(ex.needFlag&&!G.flags[ex.needFlag]) continue;
+      if(ex.jump){ if(hasItem("parachute")){ say([["","Snake 撑开降落伞，从屋顶跃入内中庭！"]],()=>loadArea(ex.to,ex.tx,ex.ty)); } else if(tickN%50<2) toast("太高了——需要降落伞。"); continue; }
+      if(ex.ladder){ reachEnding(); return; }
+      loadArea(ex.to,ex.tx,ex.ty); return;
+    }
+  }
+  // 边缘出口
+  const ed=a.edges||{};
+  if(ty===0&&ed.N&&tx>=ed.N.x0&&tx<=ed.N.x1) return edgeGo(ed.N);
+  if(ty===23&&ed.S&&tx>=ed.S.x0&&tx<=ed.S.x1) return edgeGo(ed.S);
+  // 电梯
+  if(a.elev&&a.elev.x===tx&&a.elev.y===ty) return openElevator(a.elev);
+  if(a.elev2&&a.elev2.x===tx&&a.elev2.y===ty) return openElevator(a.elev2);
+  // 陷坑
+  if(t==="P"){ hurt(10,true); toast("陷坑！"); loadArea(G.checkpoint.area,G.checkpoint.x,G.checkpoint.y); return; }
+  // 地雷（敌雷）
+  const mk=G.area+":"+tx+","+ty;
+  if((a.mines||[]).some(m=>m[0]===tx&&m[1]===ty)&&!G.blown.has(mk)){ G.blown.add(mk); explodeAt(G.px,G.py,30); hurt(26,true); toast("地雷爆炸！"); }
+  // 捕获触发
+  if(G.area==="b1_1f_e"&&!G.flags.captured&&tx>=19&&ty>=16) return startCapture();
+  // Boss 房激活
+  const b=ents.find(e=>e.kind==="boss"&&!e.active);
+  if(b&&tx>=19) { b.active=true; bossIntro(b.boss); }
+}
+function edgeGo(e){
+  if(e.needItem&&G.equip!==e.needItem){ if(e.loopMsg&&tickN%60<2)toast(e.loopMsg); return; }
+  if(e.needFlag&&!G.flags[e.needFlag]){ if(tickN%60<2)toast("前路被坦克封锁！"); return; }
+  loadArea(e.to,e.tx,e.ty);
+}
+function envDamage(a){
+  const [tx,ty]=playerTile(); const t=tileAt(G.area,tx,ty);
+  if(t==="X"&&tickN%18===0){ hurt(5,true); se("shock"); }
+  if(t==="W"&&G.equip!=="oxygen"&&tickN%22===0){ hurt(4,true); if(tickN%110===0)toast("氧气不足！需要氧气瓶。"); }
+  if(a.gas&&G.equip!=="gasmask"&&tickN%22===0){ hurt(4,true); if(tickN%110===0)toast("毒气！需要防毒面具。"); }
+  if(G.poison&&tickN%30===0){ hurt(2,true); if(tickN%150===0)toast("中毒了！需要解毒剂。"); }
+  if(a.wind&&G.equip!=="bombsuit"){ const w=a.wind; if(tx>=w.x0&&tx<=w.x1&&ty>=w.y0&&ty<=w.y1){ G.px-=1.6; if(tickN%90===0)toast("强风！没有防爆服寸步难行。"); } }
+}
+/* ================= 伤害/死亡 ================= */
+function hurt(d,noArmor){
+  if(!noArmor&&hasItem("armor")) d=Math.ceil(d/2);
+  if(window.__MG_INV) d=0;
+  G.life-=d; se("dmg");
+  if(G.life<=0){
+    if(G.rations>0){ G.rations--; G.life=Math.floor(maxLife()*0.5); toast("自动使用了口粮！"); return; }
+    die();
+  }
+  updateStatus();
+}
+function die(){
+  G.deaths++; se("out");
+  if(G.mode==="survival"){ survivalFail(); return; }
+  say([["","Snake 倒下了……"]],()=>{ G.life=maxLife(); G.alarm=0; loadArea(G.checkpoint.area,G.checkpoint.x,G.checkpoint.y); toast("在存档点区域重新开始。"); });
+}
+function gameOver(reason){
+  uiMode="card";
+  showCard("任务失败",`<p>${reason}</p>`,[{label:"回到标题",fn:()=>{ closeCard(); showTitle(); }}]);
+}
+/* ================= 实体更新 ================= */
+let projs=[];
+function los(x0,y0,x1,y1){
+  const dx=x1-x0, dy=y1-y0, dist=Math.hypot(dx,dy), steps=Math.ceil(dist/6);
+  for(let i=1;i<steps;i++){ const x=x0+dx*i/steps, y=y0+dy*i/steps; const t=tileAt(G.area,Math.floor(x/16),Math.floor(y/16)); if("#HTCRFK^".includes(t)) return false; }
+  return true;
+}
+function canSee(e){
+  if(G.flags.gearTaken) return false;
+  const dx=G.px-e.x, dy=G.py-e.y, dist=Math.hypot(dx,dy);
+  const range=e.kind==="cam"?104:96;
+  if(dist>range) return false;
+  const dv=DIRS[e.dir]; const dot=(dx*dv[0]+dy*dv[1])/(dist||1);
+  if(dot<0.45&&dist>20) return false;
+  if(!los(e.x,e.y,G.px,G.py)) return false;
+  if(G.equip==="box"&&!keys.up&&!keys.down&&!keys.left&&!keys.right) return false; // 纸箱静止伪装
+  if(G.equip==="uniform"&&e.kind==="guard") return false;
+  return true;
+}
+function raiseAlarm(src){
+  if(G.alarm<=0){ G.alerts++; }
+  G.alarm=Math.max(G.alarm,300);
+  if(src){ src.state="chase"; src.lx=G.px; src.ly=G.py; }
+  se("siren");
+}
+function updateEntities(){
+  const a=AREA[G.area];
+  for(const e of ents){
+    if(e.kind==="pickup"||e.kind==="hostage") continue;
+    if(e.kind==="npc") continue;
+    if(e.kind==="cam"){ e.phase++; e.dir=DIRLIST[Math.floor(e.phase/90)%4]===undefined?e.dir:["right","down","left","up"][Math.floor(e.phase/90)%4];
+      if(canSee(e)){ e.see++; if(e.see>22){ raiseAlarm(null); e.see=0; toast("被监视摄像机发现！"); } } else e.see=Math.max(0,e.see-1);
+      continue; }
+    if(e.kind==="scorpion"){ e.t++; if(e.t%14===0){ const d=DIRLIST[Math.floor(rnd()*4)]; e.dir=d; } const v=DIRS[e.dir]; const nx=e.x+v[0]*1.1, ny=e.y+v[1]*1.1; if(!boxSolid(nx,ny)){ e.x=nx; e.y=ny; } else e.dir=oppDir(e.dir);
+      if(Math.hypot(G.px-e.x,G.py-e.y)<13){ if(!G.poison){ G.poison=true; toast("被蝎子蜇了！中毒了！"); } hurt(3,true); }
+      continue; }
+    if(e.kind==="dog"){ dogAI(e); continue; }
+    if(e.kind==="guard"){ guardAI(e); continue; }
+    if(e.kind==="vlad"){ bossShoot(e,26,10); moveToward(e,0.9); continue; }
+    if(e.kind==="tank"){ tankAI(e); continue; }
+    if(e.kind==="hindd"){ hindAI(e); continue; }
+    if(e.kind==="metalgear"){ e.cool--; if(e.cool<=0&&Math.abs(G.py-e.y)<130){ e.cool=110; spawnProj(e.x-40,e.y+30,Math.atan2(G.py-(e.y+30),G.px-(e.x-40)),4.4,14,"enemy"); spawnProj(e.x+40,e.y+30,Math.atan2(G.py-(e.y+30),G.px-(e.x+40)),4.4,14,"enemy"); se("gun"); } continue; }
+    if(e.kind==="boss"){ if(e.active) bossAI(e); continue; }
+    if(e.kind==="rcmissile"){ rcAI(e); continue; }
+  }
+  // 警报增援
+  if(G.alarm>0&&G.alarm%300===150&&countGuards()<6){
+    const a2=AREA[G.area]; const sp=(a2.guards&&a2.guards[0])||[2,2,"down",[[2,2],[6,2]]];
+    const g=mkGuard([2,2,"down",[[2,2],[8,2],[8,8],[2,8]]],"guard",G.area,99); g.state="chase"; g.lx=G.px; g.ly=G.py; ents.push(g);
+  }
+}
+function countGuards(){ return ents.filter(e=>e.kind==="guard").length; }
+function boxSolid(px,py){ const x0=Math.floor((px-5)/16),x1=Math.floor((px+5)/16),y0=Math.floor((py-5)/16),y1=Math.floor((py+5)/16);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){ if(solidFor(x,y)!==false) return true; } return false; }
+function moveEnt(e,dx,dy){ if(!boxSolid(e.x+dx,e.y)) e.x+=dx; if(!boxSolid(e.x,e.y+dy)) e.y+=dy; }
+function moveToward(e,sp){ const dx=G.px-e.x, dy=G.py-e.y, d=Math.hypot(dx,dy)||1; if(d>14){ moveEnt(e,dx/d*sp,dy/d*sp); e.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"); } }
+function guardAI(e){
+  const seen=canSee(e);
+  if(seen){ e.see++; if(e.see>10){ if(G.alarm<=0) toast("被发现了！"); raiseAlarm(e); e.state="chase"; e.lx=G.px; e.ly=G.py; } }
+  else e.see=Math.max(0,e.see-2);
+  if(e.state==="chase"){
+    e.lx=seen?G.px:e.lx; e.ly=seen?G.py:e.ly;
+    const d=Math.hypot(G.px-e.x,G.py-e.y);
+    if(seen&&d<104){ bossShoot(e,34,7); if(d>52) moveToward(e,1.5); }
+    else { const dx=e.lx-e.x, dy=e.ly-e.y, dd=Math.hypot(dx,dy); if(dd>8) moveEnt(e,dx/dd*1.6,dy/dd*1.6); else { e.state="search"; e.wait=90; } }
+  } else if(e.state==="search"){ e.wait--; if(e.wait<=0) e.state="patrol"; if(seen&&e.see>6){ e.state="chase"; raiseAlarm(e); } }
+  else { // patrol
+    const wp=e.path[e.wp]; const dx=wp[0]*16+8-e.x, dy=wp[1]*16+8-e.y, dd=Math.hypot(dx,dy);
+    if(dd<4){ e.wp=(e.wp+1)%e.path.length; }
+    else { moveEnt(e,dx/dd*1.0,dy/dd*1.0); e.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"); }
+  }
+}
+function dogAI(e){
+  const d=Math.hypot(G.px-e.x,G.py-e.y);
+  const hidden=G.equip==="box"&&!keys.up&&!keys.down&&!keys.left&&!keys.right;
+  if(d<70&&!hidden&&los(e.x,e.y,G.px,G.py)){ moveToward(e,2.2); if(d<14){ hurt(5); e.cool=20; } if(G.alarm<120) { G.alarm=120; se("dog"); } }
+  else { const wp=e.path[e.wp]; const dx=wp[0]*16+8-e.x, dy=wp[1]*16+8-e.y, dd=Math.hypot(dx,dy); if(dd<4) e.wp=(e.wp+1)%e.path.length; else { moveEnt(e,dx/dd*1.3,dy/dd*1.3); e.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"); } }
+}
+function bossShoot(e,rate,dmg){
+  e.cool--;
+  if(e.cool<=0){ e.cool=rate+Math.floor(rnd()*14);
+    const ang=Math.atan2(G.py-e.y,G.px-e.x)+(rnd()-0.5)*0.16;
+    spawnProj(e.x,e.y,ang,5.2,dmg,"enemy"); se("gun"); }
+}
+function tankAI(e){
+  e.phase++;
+  e.x=15*16+Math.sin(e.phase/70)*130;
+  e.cool--;
+  if(e.cool<=0){ e.cool=64; spawnProj(e.x,e.y+14,Math.atan2(G.py-e.y,G.px-e.x),4.6,16,"enemy",true); se("gun"); }
+}
+function hindAI(e){
+  e.phase++;
+  e.x=15*16+Math.sin(e.phase/55)*140; e.y=3*16+Math.sin(e.phase/23)*14;
+  e.cool--;
+  if(e.cool<=0){ e.cool=40; for(let i=-1;i<=1;i++) spawnProj(e.x+i*16,e.y+16,Math.PI/2+(rnd()-0.5)*0.5,5,9,"enemy"); se("gun"); }
+}
+function bossAI(e){
+  const d=Math.hypot(G.px-e.x,G.py-e.y);
+  if(e.boss==="shotmaker"){ bossShoot(e,44,8); if(d>70) moveToward(e,1.1); }
+  if(e.boss==="mgkid"){ e.cool--; if(e.cool<=0){ e.cool=26; for(let i=0;i<3;i++) spawnProj(e.x,e.y,Math.atan2(G.py-e.y,G.px-e.x)+(i-1)*0.22,5.4,7,"enemy"); se("gun"); } if(d>80) moveToward(e,1.3); }
+  if(e.boss==="firetrooper"){ e.cool--; if(d<120&&e.cool<=0){ e.cool=7; const base=Math.atan2(G.py-e.y,G.px-e.x); spawnProj(e.x,e.y,base+(rnd()-0.5)*0.6,3.4,6,"enemy",false,12); se("gun"); } if(d>54) moveToward(e,1.2); }
+  if(e.boss==="duck"){ e.phase++; if(e.phase%130===0){ e.x=(21+Math.floor(rnd()*3)*3)*16+8; } if(e.phase%130>52){ bossShoot(e,52,8); } }
+}
+function rcAI(e){
+  const v=DIRS[e.dir]; const nx=e.x+v[0]*3.6, ny=e.y+v[1]*3.6;
+  if(boxSolid(nx,ny)){ explodeAt(e.x,e.y,22); e.alive=false; ents=ents.filter(x=>x!==e); return; }
+  e.x=nx; e.y=ny;
+  for(const t of ents){ if((t.kind==="guard"||t.kind==="boss"||t.kind==="tank"||t.kind==="hindd"||t.kind==="vlad")&&Math.hypot(t.x-e.x,t.y-e.y)<14){ damageEnt(t,120,true); explodeAt(e.x,e.y,22); e.alive=false; ents=ents.filter(x=>x!==e); return; } }
+}
+/* ================= 射击/近战/放置 ================= */
+let fireCool=0;
+function spawnProj(x,y,ang,sp,dmg,from,splash,life){ projs.push({x,y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,dmg,from,splash:!!splash,life:life||90}); }
+function tryFire(held){
+  if(fireCool>0) return;
+  const w=G.weapon; if(!w) { if(!held) doPunch(); return; }
+  const wd=WEAPONS[w];
+  if(wd.place){ placeWeapon(w); fireCool=wd.rate; return; }
+  if(wd.rc){ if(ents.some(e=>e.kind==="rcmissile")) return; if(!spendAmmo(wd.ammo)) return; const e={kind:"rcmissile",x:G.px,y:G.py,dir:G.dir,alive:true}; ents.push(e); fireCool=wd.rate; se("missile"); return; }
+  if(!spendAmmo(wd.ammo)) { fireCool=16; return; }
+  fireCool=wd.rate; G.shots++;
+  const ang=Math.atan2(DIRS[G.dir][1],DIRS[G.dir][0]);
+  spawnProj(G.px+DIRS[G.dir][0]*10,G.py+DIRS[G.dir][1]*10,ang,wd.speed,wd.dmg,"player",!!wd.splash);
+  se("gun");
+  const noisy=!(wd.sil&&G.silOn[w]);
+  if(noisy) alertNearby(120);
+}
+function spendAmmo(k){ if(hasItem("bandana")) return true; if(G.ammo[k]<=0){ toast("弹药不足！"); se("notuse"); return false; } G.ammo[k]--; return true; }
+function alertNearby(r){ for(const e of ents){ if(e.kind==="guard"&&Math.hypot(e.x-G.px,e.y-G.py)<r){ e.state="search"; e.wait=70; e.lx=G.px; e.ly=G.py; } } }
+function doPunch(){
+  if(fireCool>0) return; fireCool=12; se("punch");
+  const fx=G.px+DIRS[G.dir][0]*14, fy=G.py+DIRS[G.dir][1]*14;
+  const [tx,ty]=[Math.floor(fx/16),Math.floor(fy/16)];
+  const t=tileAt(G.area,tx,ty);
+  if(t==="K"){ punchWall(tx,ty); return; }
+  for(const e of ents){
+    if(Math.hypot(e.x-fx,e.y-fy)<15){
+      if(e.kind==="guard"){ const aware=e.state==="chase"; damageEnt(e,aware?34:999); return; }
+      if(e.kind==="dog"||e.kind==="scorpion"){ damageEnt(e,30); return; }
+      if(e.kind==="boss"){ damageEnt(e,10); return; }
+    }
+  }
+}
+function punchWall(tx,ty){
+  const key=G.area+":"+tx+","+ty;
+  if(G.area==="cellblock"){ G._kw=G._kw||{}; G._kw[key]=(G._kw[key]||0)+1; se("punch"); if(G._kw[key]>=3){ G.blown.add(key); toast("墙被打穿了！"); } else toast("这面墙的声音不对……再打！"); }
+  else toast("墙很结实，需要塑料炸药。");
+}
+let placed=[];
+function placeWeapon(w){
+  if(!spendAmmo(WEAPONS[w].ammo)) return;
+  const [tx,ty]=playerTile(); const fx=tx+DIRS[G.dir][0], fy=ty+DIRS[G.dir][1];
+  if(w==="mine"){ const cnt=placed.filter(p=>p.area===G.area&&p.kind==="mine").length; if(cnt>=3){ toast("同屏最多 3 枚地雷。"); G.ammo.mine++; return; } placed.push({area:G.area,x:fx*16+8,y:fy*16+8,kind:"mine"}); se("bombset"); }
+  else { if(placed.some(p=>p.area===G.area&&p.kind==="plastic")){ toast("同屏只能设置 1 枚塑料炸药。"); G.ammo.plastic++; return; } placed.push({area:G.area,x:fx*16+8,y:fy*16+8,kind:"plastic",fuse:100,tx:fx,ty:fy}); se("bombset"); }
+}
+function explodeAt(x,y,r){
+  se("bomb"); flash();
+  for(const e of ents.slice()){
+    const d=Math.hypot(e.x-x,e.y-y);
+    if(d<r+12){ if(e.kind==="guard"||e.kind==="dog"||e.kind==="scorpion") damageEnt(e,120,true); else if(e.kind==="boss"||e.kind==="tank"||e.kind==="hindd"||e.kind==="vlad") damageEnt(e,110,true); }
+  }
+  if(Math.hypot(G.px-x,G.py-y)<r) hurt(18,true);
+}
+function updateProjectiles(){
+  if(fireCool>0) fireCool--;
+  // 已放置物
+  for(const p of placed.slice()){
+    if(p.area!==G.area) continue;
+    if(p.kind==="plastic"){ p.fuse--; if(p.fuse<=0){ placed=placed.filter(q=>q!==p); plasticExplode(p); } }
+    if(p.kind==="mine"){ for(const e of ents){ if((e.kind==="guard"||e.kind==="boss"||e.kind==="tank")&&Math.hypot(e.x-p.x,e.y-p.y)<13){ placed=placed.filter(q=>q!==p); explodeAt(p.x,p.y,26); break; } } }
+  }
+  for(const p of projs.slice()){
+    p.x+=p.vx; p.y+=p.vy; p.life--;
+    const tx=Math.floor(p.x/16), ty=Math.floor(p.y/16); const t=tileAt(G.area,tx,ty);
+    let dead=p.life<=0||"#HTCRFK^".includes(t);
+    if(!dead&&p.from==="player"){
+      for(const e of ents){ if((e.kind==="guard"||e.kind==="dog"||e.kind==="scorpion"||e.kind==="boss"||e.kind==="tank"||e.kind==="hindd"||e.kind==="vlad")&&Math.hypot(e.x-p.x,e.y-p.y)<11){
+        if(e.kind==="hindd"&&!(p.splash&&p.dmg>=80)){ toast("子弹对 Hind D 无效！用榴弹！"); dead=true; break; }
+        if(e.kind==="vlad"&&p.dmg<100){ if(tickN%30<2)toast("Vlad 刀枪不入！需要火箭筒！"); dead=true; break; }
+        if(e.kind==="boss"&&e.boss==="duck"&&p.splash){ hostageKilled(); }
+        damageEnt(e,p.dmg); dead=true; break; } }
+      if(!dead) for(const h of ents){ if(h.kind==="hostage"&&Math.hypot(h.x-p.x,h.y-p.y)<10){ hostageKilled(); dead=true; break; } }
+    }
+    if(!dead&&p.from==="enemy"&&Math.hypot(G.px-p.x,G.py-p.y)<10){ hurt(p.dmg); dead=true; }
+    if(dead){ if(p.splash) explodeAt(p.x,p.y,p.from==="player"?24:18); projs=projs.filter(q=>q!==p); }
+  }
+}
+function plasticExplode(p){
+  // 裂墙
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[0,0]]){
+    const tx=p.tx+dx, ty=p.ty+dy;
+    if(tileAt(G.area,tx,ty)==="K") G.blown.add(G.area+":"+tx+","+ty);
+  }
+  // Metal Gear 双腿
+  if(G.area==="mg_room"){
+    const legL=(p.tx>=10&&p.tx<=13), legR=(p.tx>=16&&p.tx<=19);
+    if((legL||legR)&&p.ty>=13&&p.ty<=17){
+      const side=legL?"L":"R"; const SEQ="RRLRLLRLLRRLRLRR";
+      if(SEQ[G.mgSeq]===side){ G.mgSeq++; se("bosshit"); toast("塑料炸药设置成功（"+G.mgSeq+"/16）"); if(G.mgSeq>=16){ mgDestroyed(); } }
+      else { toast("顺序不对！Madnar 的口诀：R-R-L-R-L-L-R-L-L-R-R-L-R-L-R……"); hurt(8,true); raiseAlarm(null); }
+      explodeAt(p.x,p.y,10); return;
+    }
+  }
+  explodeAt(p.x,p.y,28);
+}
+function damageEnt(e,d,splash){
+  if(e.kind==="hindd"&&!(splash||d>=80)) { return; }
+  e.hp-=d;
+  if(e.kind==="guard"&&e.hp>0){ e.state="chase"; e.lx=G.px; e.ly=G.py; }
+  if(e.hp<=0){
+    if(e.kind==="guard"||e.kind==="dog"||e.kind==="scorpion"){ G.kills++; se("down"); ents=ents.filter(x=>x!==e); maybeDrop(e); }
+    else if(e.kind==="boss") bossDefeated(e);
+    else if(e.kind==="tank"){ G.bosses.tank=true; G.flags.tankDead=true; se("down"); ents=ents.filter(x=>x!==e); if(G.mode==="survival"){ survivalNextBoss(); } else say([["","坦克被击毁了！通往 2 号楼的路打开了。"]]); }
+    else if(e.kind==="hindd"){ G.bosses.hindd=true; se("down"); ents=ents.filter(x=>x!==e); if(G.mode==="survival"){ survivalNextBoss(); } else say([["","Hind D 坠落了！"]]); }
+    else if(e.kind==="vlad"){ G.bosses.vlad=true; se("down"); ents=ents.filter(x=>x!==e); dropPickup(e.x,e.y,"i","card7"); say([["","Bloody Vlad 被火箭筒击倒了！掉落了钥匙卡 7。"]]); }
+  }
+}
+function maybeDrop(e){ if(rnd()<0.3) dropPickup(e.x,e.y,"r","ration"); else if(rnd()<0.25) dropPickup(e.x,e.y,"a","bullet"); }
+function dropPickup(x,y,cat,id){ ents.push({kind:"pickup",x,y,pk:"drop"+Math.floor(rnd()*1e9),cat,id}); }
+function hostageKilled(){
+  if(G.flags.hostageDead) return; G.flags.hostageDead=true; G.cls=Math.max(1,G.cls-1);
+  say([["Jennifer","你杀了我哥哥……我不会再帮你了！"],["","人质死亡。CLASS 下降，Jennifer 不再提供支援。"]]);
+}
+
+/* ================= 剧情事件 ================= */
+function bossIntro(kind){
+  const L={shotmaker:[["铳士","我是 Shotmaker！从来没有人能从这里逃出去！"]],
+    mgkid:[["机关枪小子","我是 Machinegun Kid！你的路到此为止了！"]],
+    firetrooper:[["火焰兵","我是 Fire Trooper！把你烧成灰烬！"]],
+    duck:[["Dirty Duck","我是 Dirty Duck！有本事就开枪啊——如果你敢的话！"]]};
+  say(L[kind]||[]);
+  if(kind) se("siren");
+}
+function bossDefeated(e){
+  const kind=e.boss; G.bosses[kind]=true; se("down"); ents=ents.filter(x=>x!==e);
+  if(G.mode==="survival"){ survivalNextBoss(); return; }
+  if(kind==="shotmaker"){ dropPickup(e.x,e.y,"i","card3"); say([["","Shotmaker 被打倒了！掉落了钥匙卡 3。"]]); }
+  if(kind==="mgkid"){ dropPickup(e.x,e.y,"i","card4"); say([["","Machinegun Kid 被打倒了！掉落了钥匙卡 4。"]]); }
+  if(kind==="firetrooper"){ say([["","Fire Trooper 被打倒了！"]]); }
+  if(kind==="duck"){ dropPickup(e.x,e.y,"i","card8"); say([["","Dirty Duck 被打倒了！人质平安无事。掉落了钥匙卡 8。"]]); }
+}
+function startCapture(){
+  G.flags.captured=true;
+  G.gearStash={items:{...G.items},weapons:{...G.weapons},ammo:{...G.ammo},weapon:G.weapon,equip:G.equip,rations:G.rations,antidotes:G.antidotes,silencer:G.silencer,silOn:{...G.silOn}};
+  G.items={}; G.weapons={}; G.weapon=null; G.equip=null; G.rations=0; G.antidotes=0;
+  se("siren");
+  say([["","「站住！！」——Snake 被巡逻队包围，缴械关押了！"],["Big Boss（无线电）","Snake！夺回你的武器装备，逃出去！它们一定被藏在某个房间里。用拳头打穿出路！……完毕。"]],
+    ()=>{ loadArea("cellblock",2,3); toast("装备被没收了。用拳头打穿牢房的墙！（OK/9 键拳击）"); });
+}
+function startBigBossEvent(){
+  G.flags.bbMet=true;
+  say([["Big Boss","Solid Snake！我等你很久了……"],["Big Boss","我是 FOXHOUND 部队的最高司令官……同时也是要塞 Outer Heaven 的首领，Big Boss！"],
+   ["Big Boss","我派你这个新人来，本想借你之手蒙骗全世界……但你做得太过头了！"],["Big Boss","Solid Snake！我不会一个人下地狱的——我要拉你陪葬！准备受死吧！"]],
+   ()=>{ G.countdown=200*30; G.flags.escape=true; se("siren"); say([["","Outer Heaven 自爆程序已启动！从西侧梯子逃出去！"],["Jennifer（无线电）","抽一根香烟可以多争取一点时间。一定要活着回来！"]],()=>{ loadArea("escape",26,20); }); });
+}
+function mgDestroyed(){
+  G.flags.mgDone=true; flash(); se("bomb");
+  if(G.mode==="survival"){ survivalClear(); return; }
+  say([["","Metal Gear 被 16 枚塑料炸药摧毁了！"],["Solid Snake（无线电）","这里是 Solid Snake……Metal Gear 已摧毁。Intrude N313 作战成功！没什么大不了的，任务完成而已……我这就返回。……完毕。"]],
+   ()=>startBigBossEvent());
+}
+function reachEnding(){
+  G.flags.finished=true; uiMode="card";
+  const t=Math.floor(G.time/30); const mm=String(Math.floor(t/60)).padStart(2,"0"), ss=String(t%60).padStart(2,"0");
+  let score=2000-G.time/30*2-G.deaths*150-G.alerts*40+G.rescued*300+(G.diff===0?500:0);
+  score=Math.max(0,Math.round(score));
+  let code="CHICKEN"; for(const [lim,name] of CODENAMES) if(score>=lim) code=name;
+  if(!G.items.bandana){ G.items.bandana=true; }
+  const rec=JSON.parse(localStorage.getItem(SAVE_KEY+":records")||"{}");
+  if(!rec.best||score>rec.best.score) rec.best={score,code,time:t};
+  localStorage.setItem(SAVE_KEY+":records",JSON.stringify(rec));
+  showCard("任务完成 · OPERATION INTRUDE N313",
+   `<p>Solid Snake 成功摧毁 Metal Gear 并逃出 Outer Heaven。</p>
+    <p>用时 ${mm}:${ss} ｜ 救出俘虏 ${G.rescued} 人 ｜ 死亡 ${G.deaths} 次 ｜ 警报 ${G.alerts} 次 ｜ 最终 CLASS ★${G.cls}</p>
+    <p>得分 ${score} ｜ 代号：<b>${code}</b></p>
+    <p>—— ORIGINAL STAFF ——<br>MAIN PROGRAM: HIROYUKI FUKUI ｜ SUB PROGRAM: TOMONORI OTSUKA, KOJI TOYOHARA<br>GRAPHIC DESIGN: MASAMI TABATA, AZUSA FUJIMOTO ｜ SOUND: IKU MIZUTANI, SHIGEHIRO TAKENOUCHI, MOTOAKI FURUKAWA<br>GAME DESIGN: HIDEO KOJIMA ｜ PRESENTED BY KONAMI (1987)</p>
+    <p>……「……能听见吗？Solid Snake……我还没死……总有一天，我要跟你算这笔账。我们会再见的！」</p>
+    <p>已解锁：头带（Boss Survival 中弹药无限）。</p>`,
+   [{label:"回到标题",fn:()=>{ closeCard(); showTitle(); }}]);
+  autosaveClear();
+}
+/* ================= 拾取与 NPC ================= */
+function checkPickups(){
+  for(const e of ents.slice()){
+    if(e.kind==="pickup"&&Math.hypot(e.x-G.px,e.y-G.py)<23){ collect(e); ents=ents.filter(x=>x!==e); }
+    if(e.kind==="npc"&&Math.hypot(e.x-G.px,e.y-G.py)<23){ talkNpc(e); }
+  }
+}
+function collect(e){
+  if(e.pk) G.picked.add(e.pk);
+  const {cat,id}=e;
+  if(cat==="gear"){ const st=G.gearStash; G.items=st.items; G.weapons=st.weapons; G.ammo=st.ammo; G.weapon=st.weapon; G.equip=st.equip; G.rations=st.rations; G.antidotes=st.antidotes; G.silencer=st.silencer; G.silOn=st.silOn; G.flags.gearBack=true; se("get"); toast("夺回了武器装备！"); return; }
+  if(cat==="i"&&id==="antidote"){ G.antidotes++; toast(PICKUP_TXT.antidote||"拾取了解毒剂。"); se("get"); return; }
+  if(cat==="i"){
+    if(id==="rcmissile_w"){ G.weapons.rcmissile=true; G.ammo.rc+=4; toast(PICKUP_TXT.rcs); se("get"); return; }
+    G.items[id]=true; toast(PICKUP_TXT[id]||("拾取了"+ITEMS[id].name)); se("get");
+    if(id.startsWith("card")) updateStatus();
+    return;
+  }
+  if(cat==="w"){ G.weapons[id]=true; if(!G.weapon) G.weapon=id; toast(PICKUP_TXT[id]||("拾取了"+WEAPONS[id].name)); se("get"); return; }
+  if(cat==="r"){ G.rations++; toast("拾取了口粮。"); se("get"); return; }
+  if(cat==="a"){
+    if(id==="bullet") G.ammo.bullet=Math.min(ammoMax("bullet"),G.ammo.bullet+30);
+    else if(id==="plastics"){ G.weapons.plastic=true; G.ammo.plastic=Math.min(ammoMax("plastic"),G.ammo.plastic+6); toast(PICKUP_TXT.plastics); se("get"); return; }
+    else if(id==="mines"){ G.weapons.mine=true; G.ammo.mine=Math.min(ammoMax("mine"),G.ammo.mine+4); toast(PICKUP_TXT.mines); se("get"); return; }
+    else if(id==="grenade") G.ammo.grenade=Math.min(ammoMax("grenade"),G.ammo.grenade+6);
+    else if(id==="rocket") G.ammo.rocket=Math.min(ammoMax("rocket"),G.ammo.rocket+4);
+    else if(id==="rcs"){ G.weapons.rcmissile=true; G.ammo.rc=Math.min(ammoMax("rc"),G.ammo.rc+3); toast(PICKUP_TXT.rcs); se("get"); return; }
+    else G.ammo.bullet+=10;
+    toast("拾取了弹药。"); se("get"); return;
+  }
+  if(cat==="s"){ G.silencer=true; toast(PICKUP_TXT.silencer); se("get"); return; }
+}
+function talkNpc(e){
+  if(e._talked&&e.npc!=="madnar"&&e.npc!=="fake") return; e._talked=true;
+  const done=(lines,after)=>say(lines,after);
+  switch(e.npc){
+    case "fox": done([["Gray Fox","你终于来了，新人。我是 Gray Fox。"],["Gray Fox","Metal Gear 是终极武器——全地形、核装备的步行战斗坦克。它一旦完成，就能从地球上任何地方发动核打击。"],
+      ["Gray Fox","必须在它完成之前摧毁它。唯一知道方法的人，是 Metal Gear 的开发者 Dr. Drago Pettrovich Madnar。他被关在这栋楼里的某个地方。去找他！"]],
+      ()=>{ rescue(e,"Gray Fox"); }); break;
+    case "ellen": done([["Ellen","谢谢你……我叫 Ellen Madnar，是 Madnar 博士的女儿。他们强迫我父亲制造 Metal Gear。请快去救他！"]],()=>rescue(e,"Ellen")); break;
+    case "prisoner1": done([["俘虏","谢谢你救我！那个 FOXHOUND 的人，Gray Fox……他被关在秘密牢房里。"]],()=>rescue(e)); break;
+    case "prisoner2": done([["俘虏","得救了！谢谢！抵抗组织的 Diane 在频率 120.33 提供支援。她知道很多敌人的情报。"]],()=>rescue(e)); break;
+    case "prisoner3": done([["俘虏","谢谢！Dr. Madnar 刚被转移到 2 号楼了。2 号楼在本楼以北 10 公里，穿过沙漠。"]],()=>rescue(e)); break;
+    case "prisoner4": done([["俘虏","谢谢你！要接近秘密牢房，唯一的办法就是故意被抓……"]],()=>rescue(e)); break;
+    case "prisoner5": done([["俘虏","谢谢！出这层楼唯一的路，是找到北侧的电梯。另外——穿过沙漠需要指南针。"]],()=>rescue(e)); break;
+    case "jbro": done([["俘虏","我是 Jennifer 的哥哥。逃走的时候，走左边的梯子。谢谢你，兄弟。"]],()=>{ G.flags.jbro=true; rescue(e,"Jennifer 的哥哥"); }); break;
+    case "fake": if(!G.flags.fakeMet){ G.flags.fakeMet=true;
+      done([["Madnar?","你掉进我的陷阱了！真正的 Dr. Madnar 在 2 号楼……去死吧，FOXHOUND！！！"]],
+      ()=>{ hurt(6,true); loadArea("pit",15,3); toast("地板塌陷——掉进了陷坑通道！"); });
+    } break;
+    case "madnar": if(!G.flags.madnarMet){ G.flags.madnarMet=true;
+      done([["Dr. Madnar","我是 Dr. Drago Pettrovich Madnar。我的女儿 Ellen 被扣为人质……你救了她？谢谢你！"],
+       ["Dr. Madnar","Metal Gear 在本楼以北 20 公里的 3 号楼，地下 100 层。摧毁它只有一个办法：在装甲薄弱的双腿上贴塑料炸药。"],
+       ["Dr. Madnar","顺序是 R-R-L-R-L-L-R-L-L-R-R-L-R-L-R……之后我就记不清了。一共要贴 16 枚。"],
+       ["Dr. Madnar","离开 2 号楼的卡在 Bloody Vlad 手里。他怕火箭筒。祝你好运……"]],
+      ()=>{ G.flags.madnar=true; rescue(e,"Dr. Madnar"); });
+    } else say([["Dr. Madnar","记住：双腿贴炸药，顺序 R-R-L-R-L-L-R-L-L-R-R-L-R-L-R，共 16 枚。"]]);
+    break;
+  }
+}
+function rescue(e,who){
+  if(G.rescuedIds[e.npc]) return; G.rescuedIds[e.npc]=true; G.rescued++;
+  ents=ents.filter(x=>x!==e);
+  const nc=1+Math.min(3,Math.floor(G.rescued/2));
+  if(nc>G.cls){ G.cls=nc; G.life=maxLife(); se("classup"); toast("CLASS 提升到 ★"+nc+"！LIFE 上限上升并回满！"); }
+  else toast("救出了"+(who||"俘虏")+"！（已救 "+G.rescued+" 人）");
+  updateStatus();
+}
+/* ================= 渲染 ================= */
+const cv=$("stage"), ctx=cv.getContext("2d");
+const TILEC={"#":"#3a4149","H":"#2c5a24",",":"#4a7a34",".":"#6b6f66","+":"#5a6068","D":"#7a6248","o":"#2e2a24","E":"#8a8f96","W":"#14456e","w":"#2a6ea6","S":"#c2a86a","T":"#5d6e46","C":"#8a6b3d","R":"#8d8578","F":"#707880","X":"#7a2a8a","I":"#ff3b30","P":"#6b6f66","K":"#4c4238","J":"#3a4149","^":"#565d66","=":"#7d7466","L":"#9a8f7a"};
+function render(){
+  if(!G) { ctx.fillStyle="#060805"; ctx.fillRect(0,0,480,288); return; }
+  const a=AREA[G.area];
+  const camY=clamp(G.py-144,0,24*16-288);
+  ctx.fillStyle="#060805"; ctx.fillRect(0,0,480,288);
+  ctx.save(); ctx.translate(0,-camY);
+  const y0=Math.floor(camY/16), y1=Math.min(23,y0+19);
+  for(let y=y0;y<=y1;y++) for(let x=0;x<30;x++){
+    const t=tileAt(G.area,x,y); const px=x*16, py=y*16;
+    ctx.fillStyle=TILEC[t]||"#333"; ctx.fillRect(px,py,16,16);
+    if(t===","){ ctx.fillStyle="rgba(0,0,0,.12)"; if((x*7+y*13)%5===0) ctx.fillRect(px+3,py+9,4,2); }
+    if(t==="#"){ ctx.fillStyle="rgba(255,255,255,.06)"; ctx.fillRect(px,py,16,2); ctx.fillRect(px,py+7,16,1); }
+    if(t==="H"){ ctx.fillStyle="#38702c"; ctx.fillRect(px+2,py+3,12,10); ctx.fillStyle="#2c5a24"; ctx.fillRect(px+5,py+6,6,5); }
+    if(t==="T"){ ctx.fillStyle="#6e7f52"; ctx.fillRect(px,py+2,16,12); ctx.fillStyle="#46543a"; ctx.fillRect(px+2,py+5,5,5); }
+    if(t==="W"){ ctx.fillStyle="rgba(255,255,255,.13)"; ctx.fillRect(px+((tickN>>4)+x)%14,py+4,5,1); ctx.fillRect(px+((tickN>>4)+y)%10,py+11,6,1); }
+    if(t==="X"){ ctx.fillStyle=(tickN%30<15)?"#e8e13a":"#8a2a9a"; ctx.fillRect(px+3,py+3,10,10); }
+    if(t==="I"){ if(hasItem("irgoggles")){ ctx.fillStyle="rgba(255,59,48,.55)"; ctx.fillRect(px,py+7,16,2); } }
+    if(t==="K"){ ctx.strokeStyle="#191410"; ctx.beginPath(); ctx.moveTo(px+3,py+2); ctx.lineTo(px+9,py+8); ctx.lineTo(px+6,py+14); ctx.stroke(); }
+    if("12345678".includes(t)){ ctx.fillStyle="#31517d"; ctx.fillRect(px+1,py+1,14,14); ctx.fillStyle="#fff"; ctx.font="bold 10px monospace"; ctx.fillText(t,px+5,py+12); }
+    if(t==="E"){ ctx.fillStyle="#c8ccd2"; ctx.fillRect(px+2,py+1,12,14); ctx.fillStyle="#31517d"; ctx.fillRect(px+6,py+5,4,5); }
+    if(t==="D"||t==="o"){ ctx.fillStyle="#241f18"; ctx.fillRect(px+2,py,12,16); }
+    if(t==="L"){ ctx.fillStyle="#d8cfb8"; ctx.fillRect(px+3,py,2,16); ctx.fillRect(px+11,py,2,16); for(let i=0;i<4;i++) ctx.fillRect(px+3,py+3+i*4,10,1); }
+    if(t==="J"){ ctx.fillStyle="#e8e13a"; ctx.fillRect(px+2,py+2,12,3); }
+    // 敌方地雷（探雷器装备时显示）
+    if(G.equip==="minedetector"&&(a.mines||[]).some(m=>m[0]===x&&m[1]===y)&&!G.blown.has(G.area+":"+x+","+y)){ ctx.fillStyle="#ff3b30"; ctx.beginPath(); ctx.arc(px+8,py+8,3,0,7); ctx.fill(); }
+  }
+  // 已放置物
+  for(const p of placed){ if(p.area!==G.area) continue; ctx.fillStyle=p.kind==="mine"?"#222":"#a33"; ctx.fillRect(p.x-4,p.y-3,8,6); if(p.kind==="plastic"&&tickN%20<10){ ctx.fillStyle="#ff0"; ctx.fillRect(p.x-1,p.y-5,2,2); } }
+  // 实体
+  for(const e of ents){
+    if(e.y<camY-20||e.y>camY+308) continue;
+    if(e.kind==="pickup") drawPickup(e);
+    else if(e.kind==="npc") drawPerson(e.x,e.y,"#e8c85a","俘");
+    else if(e.kind==="hostage") drawPerson(e.x,e.y,"#e8c85a","质");
+    else if(e.kind==="guard") drawGuard(e);
+    else if(e.kind==="dog"){ ctx.fillStyle="#8a6b3d"; ctx.fillRect(e.x-6,e.y-3,12,7); ctx.fillRect(e.x+(DIRS[e.dir][0]*5)-2,e.y-5,5,5); }
+    else if(e.kind==="scorpion"){ ctx.fillStyle="#c23b2a"; ctx.fillRect(e.x-4,e.y-3,8,6); }
+    else if(e.kind==="cam"){ ctx.fillStyle="#999"; ctx.fillRect(e.x-4,e.y-4,8,8); drawCone(e,104,0.5,"rgba(255,230,120,.10)"); }
+    else if(e.kind==="vlad") drawPerson(e.x,e.y,"#a33b2a","V");
+    else if(e.kind==="tank"){ ctx.fillStyle="#4c5a43"; ctx.fillRect(e.x-26,e.y-12,52,24); ctx.fillStyle="#333f2d"; ctx.fillRect(e.x-10,e.y-7,20,14); ctx.fillStyle="#222"; ctx.fillRect(e.x-3,e.y+6,6,16); drawBossBar(e,420); }
+    else if(e.kind==="hindd"){ ctx.fillStyle="#5a5148"; ctx.fillRect(e.x-24,e.y-8,48,14); ctx.fillStyle="#333"; ctx.fillRect(e.x-30,e.y-11,60,3); ctx.fillStyle="#8a2a2a"; ctx.fillRect(e.x-4,e.y+4,8,7); drawBossBar(e,320); }
+    else if(e.kind==="metalgear"){ ctx.fillStyle="#6a7076"; ctx.fillRect(e.x-34,e.y-58,68,44); ctx.fillStyle="#484e54"; ctx.fillRect(e.x-30,e.y-14,14,44); ctx.fillRect(e.x+16,e.y-14,14,44); ctx.fillStyle="#c23b2a"; ctx.fillRect(e.x-6,e.y-48,12,10); ctx.fillStyle="#ffd94d"; ctx.font="8px monospace"; ctx.fillText("L",e.x-26,e.y+24); ctx.fillText("R",e.x+22,e.y+24); if(G.mgSeq>0){ ctx.fillStyle="#fff"; ctx.font="bold 11px monospace"; ctx.fillText("炸药 "+G.mgSeq+"/16",e.x-24,e.y-66); } }
+    else if(e.kind==="boss"){ drawPerson(e.x,e.y,"#a33b2a",{shotmaker:"铳",mgkid:"机",firetrooper:"火",duck:"鸭"}[e.boss]); if(e.active) drawBossBar(e,e.maxhp); }
+    else if(e.kind==="rcmissile"){ ctx.fillStyle="#d8d8d8"; ctx.fillRect(e.x-3,e.y-3,6,6); ctx.fillStyle="#ff8c1a"; ctx.fillRect(e.x-DIRS[e.dir][0]*6-2,e.y-DIRS[e.dir][1]*6-2,4,4); }
+  }
+  // 视线锥
+  for(const e of ents){ if(e.kind==="guard") drawCone(e,96,0.5,e.state==="chase"?"rgba(255,60,40,.16)":"rgba(255,230,120,.10)"); }
+  // 子弹
+  for(const p of projs){ ctx.fillStyle=p.from==="player"?"#ffe98a":"#ff9a8a"; ctx.fillRect(p.x-2,p.y-2,4,4); }
+  // 玩家
+  drawPlayer();
+  ctx.restore();
+  // 暗室
+  if(a.dark&&G.equip!=="flashlight"){ const r=52; const grd=ctx.createRadialGradient(G.px,clamp(G.py-camY,0,288),r*0.4,G.px,clamp(G.py-camY,0,288),r); grd.addColorStop(0,"rgba(0,0,0,0)"); grd.addColorStop(1,"rgba(0,0,0,.93)"); ctx.fillStyle=grd; ctx.fillRect(0,0,480,288); }
+  else if(a.dark){ const r=120; const grd=ctx.createRadialGradient(G.px,clamp(G.py-camY,0,288),r*0.5,G.px,clamp(G.py-camY,0,288),r); grd.addColorStop(0,"rgba(0,0,0,0)"); grd.addColorStop(1,"rgba(0,0,0,.55)"); ctx.fillStyle=grd; ctx.fillRect(0,0,480,288); }
+  drawHUD(a);
+}
+function drawCone(e,range,half,color){
+  const dv=DIRS[e.dir]; const base=Math.atan2(dv[1],dv[0]);
+  ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(e.x,e.y);
+  ctx.arc(e.x,e.y,range,base-half,base+half); ctx.closePath(); ctx.fill();
+}
+function drawPerson(x,y,color,mark){ ctx.fillStyle=color; ctx.fillRect(x-5,y-6,10,12); ctx.fillStyle="#f2d0a0"; ctx.fillRect(x-3,y-9,6,5); ctx.fillStyle="#111"; ctx.font="8px sans-serif"; ctx.fillText(mark,x-4,y+13); }
+function drawGuard(e){
+  ctx.fillStyle=e.state==="chase"?"#b03a2a":(e.state==="search"?"#c78a2a":"#3d5a8a");
+  ctx.fillRect(e.x-5,e.y-6,10,12); ctx.fillStyle="#f2d0a0"; ctx.fillRect(e.x-3,e.y-9,6,5);
+  if(e.see>3&&e.state!=="chase"){ ctx.fillStyle="#ffd94d"; ctx.font="bold 12px sans-serif"; ctx.fillText("?",e.x-3,e.y-14); }
+  if(e.state==="chase"){ ctx.fillStyle="#ff3b30"; ctx.font="bold 13px sans-serif"; ctx.fillText("!",e.x-2,e.y-14); }
+}
+function drawPickup(e){
+  const bob=Math.sin(tickN/9+e.x)*1.5;
+  ctx.fillStyle="#101408"; ctx.fillRect(e.x-7,e.y-7+bob,14,14);
+  ctx.strokeStyle="#b7e26a"; ctx.strokeRect(e.x-7,e.y-7+bob,14,14);
+  ctx.fillStyle="#eaf7d8"; ctx.font="9px sans-serif";
+  const label={i:(ITEMS[e.id]?ITEMS[e.id].name.slice(0,2):"道具"),w:(WEAPONS[e.id]?WEAPONS[e.id].name.slice(0,2):"武器"),r:"口粮",a:"弹药",s:"消音"}[e.cat]||"";
+  ctx.fillText(label,e.x-6,e.y+3+bob);
+}
+function drawPlayer(){
+  if(G.equip==="box"){ ctx.fillStyle="#b08d4f"; ctx.fillRect(G.px-7,G.py-6,14,13); ctx.strokeStyle="#7a5f2e"; ctx.strokeRect(G.px-7,G.py-6,14,13); return; }
+  ctx.fillStyle=G.equip==="uniform"?"#3d5a8a":"#4a7a3a";
+  ctx.fillRect(G.px-5,G.py-6,10,12); ctx.fillStyle="#f2d0a0"; ctx.fillRect(G.px-3,G.py-9,6,5);
+  ctx.fillStyle="#2a3a24"; const d=DIRS[G.dir]; ctx.fillRect(G.px+d[0]*5-2,G.py+d[1]*5-2,4,4);
+  if(G.weapon){ ctx.fillStyle="#222"; ctx.fillRect(G.px+d[0]*8-1,G.py+d[1]*8-1,3,3); }
+}
+function drawBossBar(e,max){ const w=120; ctx.fillStyle="#300"; ctx.fillRect(e.x-w/2,e.y-52,w,6); ctx.fillStyle="#e33"; ctx.fillRect(e.x-w/2,e.y-52,w*clamp(e.hp/max,0,1),6); }
+function drawHUD(a){
+  ctx.fillStyle="rgba(4,8,4,.88)"; ctx.fillRect(0,0,480,26);
+  ctx.fillStyle="#8dff6a"; ctx.font="bold 12px monospace";
+  ctx.fillText("LIFE",8,17);
+  ctx.fillStyle="#3a1414"; ctx.fillRect(46,8,110,9);
+  ctx.fillStyle=G.life<20?"#ff5040":"#6ad24a"; ctx.fillRect(46,8,110*clamp(G.life/maxLife(),0,1),9);
+  ctx.fillStyle="#eaf7d8"; ctx.fillText("★".repeat(G.cls),166,17);
+  const wn=G.weapon?WEAPONS[G.weapon].name:"拳击";
+  const ak=G.weapon?WEAPONS[G.weapon].ammo:null;
+  ctx.fillText(wn+(ak?(" "+(hasItem("bandana")?"∞":G.ammo[ak])):""),238,17);
+  ctx.fillStyle="#9db98a"; ctx.font="11px monospace";
+  ctx.fillText(a.name,352,17);
+  if(G.alarm>0){ ctx.fillStyle="#ff3b30"; ctx.font="bold 12px monospace"; ctx.fillText("ALERT!",352,40); }
+  if(G.countdown>0){ ctx.fillStyle="#ff5040"; ctx.font="bold 15px monospace"; ctx.fillText("自爆 "+Math.ceil(G.countdown/30)+"s",196,44); }
+  if(G.poison){ ctx.fillStyle="#c86aff"; ctx.font="bold 11px monospace"; ctx.fillText("中毒",300,40); }
+}
+function updateStatus(){ if(!G) return; $("stLeft").textContent="合金装备 · "+AREA[G.area].name; $("stRight").textContent="CLASS ★"+G.cls+" ｜ LIFE "+Math.max(0,G.life)+"/"+maxLife(); }
+
+/* ================= 音效（WebAudio 合成） ================= */
+let AC=null;
+function se(name){
+  if(!G||G.soundOn===false) return;
+  try{
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+    const t=AC.currentTime; const o=AC.createOscillator(), g=AC.createGain(); o.connect(g); g.connect(AC.destination);
+    const F={punch:[160,.06,"square"],gun:[220,.05,"sawtooth"],dmg:[110,.09,"square"],get:[660,.09,"sine"],door:[330,.07,"sine"],siren:[520,.22,"square"],down:[140,.16,"triangle"],bomb:[70,.3,"sawtooth"],classup:[880,.14,"sine"],notuse:[130,.08,"square"],shock:[700,.06,"sawtooth"],dog:[300,.1,"square"],missile:[480,.12,"sawtooth"],bosshit:[190,.08,"square"],out:[90,.4,"triangle"]}[name]||[440,.05,"sine"];
+    o.type=F[2]; o.frequency.setValueAtTime(F[0],t); o.frequency.exponentialRampToValueAtTime(Math.max(30,F[0]*0.6),t+F[1]);
+    g.gain.setValueAtTime(.12,t); g.gain.exponentialRampToValueAtTime(.001,t+F[1]);
+    o.start(t); o.stop(t+F[1]+.02);
+  }catch(e){}
+}
+/* ================= 通用菜单 ================= */
+let menuCtx=null;
+function openMenu(title,items,descFn){
+  uiMode="menu"; menuCtx={items,sel:0,descFn};
+  $("menuTitle").textContent=title;
+  const list=$("menuList"); list.innerHTML="";
+  items.forEach((it,i)=>{
+    const d=document.createElement("div"); d.className="mbtn"+(it.dis?" dis":"")+(i===0?" sel":"");
+    d.innerHTML=(it.badge?`<span class="kb-badge">${it.badge}</span>`:"")+it.label;
+    d.onclick=()=>{ menuCtx.sel=i; if(!it.dis) it.fn&&it.fn(); };
+    d.onmouseenter=()=>{ menuCtx.sel=i; paintMenu(); };
+    list.appendChild(d);
+  });
+  $("ovlMenu").classList.add("on"); paintMenu();
+}
+function paintMenu(){
+  if(!menuCtx) return;
+  [...$("menuList").children].forEach((c,i)=>c.classList.toggle("sel",i===menuCtx.sel));
+  const it=menuCtx.items[menuCtx.sel];
+  $("menuDesc").textContent=menuCtx.descFn?menuCtx.descFn(it):(it&&it.desc||"");
+}
+function closeMenu(){ $("ovlMenu").classList.remove("on"); menuCtx=null; if(uiMode==="menu") uiMode="game"; }
+function menuNav(d){ if(!menuCtx) return; const n=menuCtx.items.length; menuCtx.sel=(menuCtx.sel+d+n)%n; paintMenu(); }
+function menuOK(){ if(!menuCtx) return; const it=menuCtx.items[menuCtx.sel]; if(it&&!it.dis&&it.fn) it.fn(); }
+/* ================= 卡片（关于/结算/存档码） ================= */
+function showCard(title,html,btns){
+  uiMode="card";
+  $("cardBox").innerHTML=`<h3>${title}</h3>${html}<div class="rowbtns"></div>`;
+  const row=$("cardBox").querySelector(".rowbtns");
+  (btns||[{label:"关闭",fn:closeCard}]).forEach(b=>{ const d=document.createElement("div"); d.className="mbtn"; d.textContent=b.label; d.onclick=b.fn; row.appendChild(d); });
+  $("ovlCard").classList.add("on");
+}
+function closeCard(){ $("ovlCard").classList.remove("on"); if(uiMode==="card") uiMode="game"; }
+/* ================= 标题/开始 ================= */
+function showTitle(){
+  uiMode="title"; G=null; ents=[]; projs=[];
+  const hasAuto=!!localStorage.getItem(SAVE_KEY+":auto");
+  const rec=JSON.parse(localStorage.getItem(SAVE_KEY+":records")||"{}");
+  const items=[];
+  if(hasAuto) items.push({label:"继续游戏",badge:"1",desc:"从自动存档的存档点区域继续。",fn:()=>{ const s=localStorage.getItem(SAVE_KEY+":auto"); if(loadSer(s)){ $("ovlTitle").classList.remove("on"); uiMode="game"; loadArea(G.checkpoint.area,G.checkpoint.x,G.checkpoint.y); toast("已读取自动存档。"); } }});
+  items.push({label:"新游戏",badge:"2",desc:"开始 Operation Intrude N313。先选择难度。",fn:()=>{
+    openMenu("SELECT DIFFICULTY · 选择难度",[
+      {label:"ORIGINAL",badge:"1",desc:"原版难度：LIFE 与弹药按标准口径。",fn:()=>{ closeMenu(); startGame(0); }},
+      {label:"EASY",badge:"2",desc:"简单难度：LIFE 上限提升、守卫反应迟缓、弹药拾取翻倍。",fn:()=>{ closeMenu(); startGame(1); }},
+      {label:"返回",badge:"0",desc:"",fn:()=>{ closeMenu(); showTitle(); }}
+    ],it=>it.desc);
+    uiMode="menu";
+  }});
+  items.push({label:"读取存档",badge:"3",desc:"读取暂停菜单中保存的 3 个存档槽之一。",fn:()=>openSlots(false)});
+  items.push({label:"BOSS SURVIVAL",badge:"4",desc:"Boss 连战模式：依次挑战 7 名 Boss，记录最佳总时间。"+(rec.survival?(" 当前最佳："+rec.survival+" 秒"):""),fn:()=>{ $("ovlTitle").classList.remove("on"); startSurvival(); }});
+  items.push({label:"操作说明",badge:"5",desc:"原版 INSTRUCTIONS 译文。",fn:()=>showCard("操作说明",`<p>用方向键移动玩家。</p><p>OK 键执行暂停菜单「动作键」设定的动作：拳击 / 使用武器 / 无动作，默认是拳击。</p><p>8 和 0 键使用已装备的武器开火（需弹药）。9 键是拳击。</p><p>1 和 4 键打开道具菜单；2 和 5 键打开武器菜单；3 和 6 键打开无线电屏幕。这些屏幕也可以从暂停菜单进入。</p><p>可以用暂停菜单的保存选项存档。基地里有预先设定的读取区域，所以随时可以保存，但读取时你会丢失通过上一个读取区域之后所做的进度。</p>`,[{label:"关闭",fn:()=>{ closeCard(); uiMode="title"; }}])});
+  items.push({label:"关于本复刻",badge:"6",desc:"原版实证与待核项披露。",fn:showAbout});
+  const list=$("titleMenu"); list.innerHTML="";
+  items.forEach(it=>{ const d=document.createElement("div"); d.className="mbtn"+(it.dis?" dis":""); d.innerHTML=`<span class="kb-badge">${it.badge}</span>${it.label}`; d.onclick=it.fn; list.appendChild(d); });
+  $("ovlTitle").classList.add("on");
+  window._titleItems=items;
+}
+function startGame(diff){
+  $("ovlTitle").classList.remove("on");
+  G=newState(diff,"story"); if(diff===1){ G.life=LIFE_MAX[0]+32; }
+  uiMode="game"; loadArea("infil",15,21);
+  say([["Big Boss（无线电）","这里是 Big Boss……任务是潜入。确保不要被敌人发现你的行踪。……完毕。"],
+       ["","Operation Intrude N313：潜入敌方基地 Outer Heaven，摧毁终极武器 Metal Gear！与 Gray Fox 取得联系，查明 Metal Gear 的位置。通讯频率 120.85。"]]);
+}
+function showAbout(){
+  showCard("关于本复刻",`<p>原版：KONAMI《Metal Gear》J2ME 版 v1.1.1（314,801 B），1987 年 MSX 初代的官方手机移植。本复刻为单文件 HTML，断网可玩。</p>
+  <p><b>来自原版实证</b>：主线剧情与全部无线电台词（f73 英文剧本文本数据库全量导出后译制）；19 种道具与 7 种武器的名称与说明（类内英文原文）；Boss 名单与出场台词；钥匙卡 1–8；无线电频率（Big Boss 120.85、Schneider 120.79→120.26、Diane 120.33→120.91、Jennifer 120.48）；Madnar 的炸药顺序口诀与 16 枚；难度 ORIGINAL/EASY；代号评级表；操作键位（8/0 开火、9 拳击、1/4 道具、2/5 武器、3/6 无线电）；存档点区域名表；职员表。</p>
+  <p><b>待核/简化（按通行口径，未冒充原版）</b>：①地图——原版 244 个区域的图块网格格式已解码验证，但区域连接与对象记录语义未逐条确证，本作地图按原版台词给出的动线与道具位置自建（30×24 图块/区），图块美术自绘；②LIFE/伤害/弹药上限/Boss 血量/自爆倒计时秒数等数值常量未逐条确证，按 MSX 初代通行口径；③电梯楼层连通按区域名表（西电梯 1F/3F、东电梯 B1–屋顶）实现，2 号楼南北电梯单向限制未严格实现；④Jennifer 回应所需的 CLASS 门槛定为 ★3；⑤第 16 枚炸药的腿侧按口诀规律补为 R；⑥原版联网注册壳与 KONAMI ONLINE 功能不复刻。</p>`,
+  [{label:"关闭",fn:()=>{ closeCard(); if(!G) uiMode="title"; }}]);
+}
+/* ================= 暂停/道具/武器菜单 ================= */
+function openPause(){
+  if(uiMode!=="game") return;
+  openMenu("PAUSE MENU · 暂停",[
+    {label:"RESUME 继续",badge:"0",desc:"返回游戏。",fn:closeMenu},
+    {label:"ITEMS 道具",badge:"1",desc:"查看/装备/使用道具。",fn:openItems},
+    {label:"WEAPONS 武器",badge:"2",desc:"选择装备的武器；可装消音器。",fn:openWeapons},
+    {label:"RADIO 无线电",badge:"3",desc:"打开无线电屏幕。",fn:()=>{ closeMenu(); openRadio(); }},
+    {label:"SAVE GAME 保存游戏",badge:"4",desc:"保存到存档槽（读取时回到最近的存档点区域）。",fn:()=>openSlots(true)},
+    {label:"OPTIONS 选项",badge:"5",desc:"动作键与音效设置。",fn:openOptions},
+    {label:"进度码",badge:"6",desc:"导出/导入进度码（MG1: 前缀）。",fn:openCode},
+    {label:"MAIN MENU 主菜单",badge:"7",desc:"返回标题（未保存的进度会丢失）。",fn:()=>{ closeMenu(); showTitle(); }},
+  ],it=>it.desc);
+}
+function openOptions(){
+  const cur=G.actKey||"punch";
+  openMenu("OPTIONS · 选项",[
+    {label:"动作键：拳击 PUNCH",badge:"1",desc:"OK 键 = 拳击。"+(cur==="punch"?"（当前）":""),fn:()=>{ G.actKey="punch"; openOptions(); }},
+    {label:"动作键：武器 WEAPON",badge:"2",desc:"OK 键 = 使用当前武器。"+(cur==="weapon"?"（当前）":""),fn:()=>{ G.actKey="weapon"; openOptions(); }},
+    {label:"动作键：无 NONE",badge:"3",desc:"OK 键 = 无动作。"+(cur==="none"?"（当前）":""),fn:()=>{ G.actKey="none"; openOptions(); }},
+    {label:"音效："+(G.soundOn===false?"关":"开"),badge:"4",desc:"切换合成音效。",fn:()=>{ G.soundOn=G.soundOn===false?true:false; openOptions(); }},
+    {label:"返回",badge:"0",desc:"",fn:openPause},
+  ],it=>it.desc);
+}
+function openItems(){
+  const items=[];
+  items.push({label:`口粮 ×${G.rations}`,badge:"",desc:ITEMS.ration.desc,fn:()=>{ if(G.rations>0){ G.rations--; G.life=maxLife(); se("get"); toast("吃了口粮，LIFE 回满。"); closeMenu(); } else toast("没有口粮。"); }});
+  items.push({label:`解毒剂 ×${G.antidotes}`,badge:"",desc:ITEMS.antidote.desc,fn:()=>{ if(G.antidotes>0&&G.poison){ G.antidotes--; G.poison=false; toast("毒解了。"); closeMenu(); } else if(!G.poison) toast("没有中毒。"); else toast("没有解毒剂。"); }});
+  for(const id of Object.keys(ITEMS)){
+    if(id==="ration"||id==="antidote") continue;
+    if(!G.items[id]) continue;
+    const it=ITEMS[id];
+    const eq=G.equip===id;
+    items.push({label:it.name+(eq?"（装备中）":""),badge:"",desc:it.desc,fn:()=>{
+      if(it.use==="time"){ if(G.countdown>0&&!G.cigUsed){ G.cigUsed=true; G.countdown+=30*30; toast("抽了根香烟，多争取了 30 秒。"); } else toast("现在抽没有意义。"); closeMenu(); return; }
+      if(it.use==="bino"){ const a=AREA[G.area]; if(a.outdoor){ const n=ents.filter(e=>e.kind==="guard").length; toast("望远镜：本区域可见守卫 "+n+" 名。"); } else toast("室内用不了望远镜。"); closeMenu(); return; }
+      G.equip=eq?null:id; toast(eq?("卸下了"+it.name):("装备了"+it.name)); openItems();
+    }});
+  }
+  if(!items.length) items.push({label:"（无道具）",dis:true,desc:""});
+  items.push({label:"返回",badge:"0",desc:"",fn:openPause});
+  openMenu("EQUIPMENT SELECT · 道具",items,it=>it.desc);
+}
+function openWeapons(){
+  const items=[];
+  items.push({label:"拳击（徒手）",badge:"",desc:"不用武器。拳击对未警觉的敌人一击倒地。",fn:()=>{ G.weapon=null; openWeapons(); }});
+  for(const id of Object.keys(WEAPONS)){
+    if(!G.weapons[id]) continue;
+    const w=WEAPONS[id];
+    const ammo=G.ammo[w.ammo];
+    items.push({label:w.name+"（弹药 "+(hasItem("bandana")?"∞":ammo)+"）"+(G.weapon===id?" ●":""),badge:"",desc:w.desc,fn:()=>{ G.weapon=id; openWeapons(); }});
+    if(w.sil&&G.silencer) items.push({label:"　消音器 → "+w.name+(G.silOn[id]?"（已装）":"（未装）"),badge:"",desc:"给"+w.name+"装消音器后，开火不会引来附近守卫。",fn:()=>{ G.silOn[id]=!G.silOn[id]; openWeapons(); }});
+  }
+  items.push({label:"返回",badge:"0",desc:"",fn:openPause});
+  openMenu("WEAPON SELECT · 武器",items,it=>it.desc);
+}
+function openElevator(el){
+  if(el.needCard&&!hasCard(el.needCard)){ toast("电梯锁着。需要钥匙卡 "+el.needCard+"。"); G.py+=16; return; }
+  const cur=AREA[G.area];
+  openMenu("电梯 · 选择楼层",el.floors.map(([label,to,tx,ty])=>({label,desc:to===G.area?"当前楼层。":"前往 "+AREA[to].name+"。",dis:to===G.area,fn:()=>{ closeMenu(); se("door"); loadArea(to,tx,ty); }}))
+    .concat([{label:"取消",desc:"",fn:closeMenu}]),it=>it.desc);
+}
+/* ================= 存档/进度码 ================= */
+function ser(){
+  const o={...G, openDoors:[...G.openDoors], blown:[...G.blown], picked:[...G.picked], placed:placed};
+  return JSON.stringify(o);
+}
+function loadSer(s){
+  try{
+    const o=JSON.parse(s); if(!o||!o.area||!AREA[o.area]) return false;
+    G=o; G.openDoors=new Set(o.openDoors||[]); G.blown=new Set(o.blown||[]); G.picked=new Set(o.picked||[]);
+    placed=o.placed||[]; projs=[];
+    return true;
+  }catch(e){ return false; }
+}
+function autosave(){ try{ localStorage.setItem(SAVE_KEY+":auto",ser()); }catch(e){} }
+function autosaveClear(){ try{ localStorage.removeItem(SAVE_KEY+":auto"); }catch(e){} }
+function openSlots(saving){
+  const items=[];
+  for(let i=1;i<=3;i++){
+    const raw=localStorage.getItem(SAVE_KEY+":slot"+i);
+    let label="SLOT "+i+"："+(raw?"有存档":"EMPTY SLOT");
+    let desc=raw?"":"空槽。";
+    if(raw){ try{ const o=JSON.parse(raw); desc=AREA[o.area].sub+" ｜ CLASS ★"+o.cls+" ｜ 救出 "+o.rescued+" 人"; }catch(e){} }
+    items.push({label,badge:String(i),desc,fn:()=>{
+      if(saving){ localStorage.setItem(SAVE_KEY+":slot"+i,ser()); toast("已保存到 SLOT "+i+"。"); closeMenu(); }
+      else { if(raw&&loadSer(raw)){ $("ovlTitle").classList.remove("on"); closeMenu(); uiMode="game"; loadArea(G.checkpoint.area,G.checkpoint.x,G.checkpoint.y); toast("已读取 SLOT "+i+"（回到存档点区域）。"); } else toast("该槽为空。"); }
+    }});
+  }
+  items.push({label:"返回",badge:"0",desc:"",fn:()=>{ if(saving) openPause(); else { closeMenu(); showTitle(); } }});
+  openMenu(saving?"SAVE GAME · 保存":"LOAD GAME · 读取",items,it=>it.desc);
+}
+function exportCode(){
+  const payload=ser();
+  let h=0; for(let i=0;i<payload.length;i++) h=(h*31+payload.charCodeAt(i))>>>0;
+  return "MG1:"+h.toString(36)+"."+btoa(unescape(encodeURIComponent(payload)));
+}
+function importCode(code){
+  try{
+    if(!code||!code.startsWith("MG1:")) return false;
+    const [chk,b64]=code.slice(4).split(".");
+    const payload=decodeURIComponent(escape(atob(b64)));
+    let h=0; for(let i=0;i<payload.length;i++) h=(h*31+payload.charCodeAt(i))>>>0;
+    if(h.toString(36)!==chk) return false;
+    return loadSer(payload);
+  }catch(e){ return false; }
+}
+function openCode(){
+  const code=G?exportCode():"";
+  showCard("进度码",`<p>当前进度码（复制保存）：</p><textarea readonly id="codeOut">${code}</textarea>
+   <p style="margin-top:8px">导入进度码：</p><textarea id="codeIn" placeholder="粘贴 MG1: 开头的进度码"></textarea>`,
+   [{label:"导入",fn:()=>{ const v=$("codeIn").value.trim(); if(importCode(v)){ closeCard(); uiMode="game"; loadArea(G.checkpoint.area,G.checkpoint.x,G.checkpoint.y); toast("进度码导入成功。"); } else toast("进度码无效，已拒绝。"); }},
+    {label:"关闭",fn:()=>{ closeCard(); }}]);
+}
+/* ================= 无线电 ================= */
+let radioState=null;
+function openRadio(){
+  uiMode="radio"; radioState={freq:"120.85",lines:[],idx:0};
+  $("ovlRadio").classList.add("on");
+  $("freqDisp").textContent=radioState.freq;
+  $("radioText").textContent="（静电噪音……）输入频率后按 SEND。\nBig Boss 120.85 ｜ Schneider 120.79 ｜ Diane 120.33 ｜ Jennifer 120.48";
+  const rb=$("radioBtns"); rb.innerHTML="";
+  [["SEND 发送",()=>radioSend()],["关闭",()=>closeRadio()]].forEach(([label,fn])=>{ const d=document.createElement("div"); d.className="mbtn"; d.textContent=label; d.onclick=fn; rb.appendChild(d); });
+}
+function closeRadio(){ $("ovlRadio").classList.remove("on"); radioState=null; if(uiMode==="radio") uiMode="game"; }
+function radioSend(){
+  const f=radioState.freq;
+  const lines=radioCall(f);
+  radioState.lines=lines; radioState.idx=0;
+  paintRadio();
+}
+function paintRadio(){
+  const rs=radioState; if(!rs) return;
+  if(rs.idx<rs.lines.length){ const [who,tx]=rs.lines[rs.idx]; $("radioText").textContent=(who?who+"：\n":"")+tx+"\n\n（OK 继续）"; }
+  else $("radioText").textContent="……通话结束。（关闭无线电）";
+}
+function radioCall(freq){
+  const jam=(G.area.startsWith("b3")||G.area==="water")&&G.equip!=="antenna";
+  if(jam) return [["","（强干扰……信号被干扰了。需要天线。）"]];
+  const F=G.flags;
+  if(freq===G.bbFreq) return bbLines();
+  if(freq===G.schFreq) return schLines();
+  if(freq===G.dianeFreq) return dianeLines();
+  if(freq==="120.48") return jenniferLines();
+  return [["","（只有静电噪音……没有回应。）"]];
+}
+function bbLines(){
+  const F=G.flags;
+  if(F.mgDone) return [["Big Boss","Solid Snake！立即中止任务。马上返回！这是命令！！……把手机给我关掉！！"]];
+  if(F.madnar) return [["Big Boss","……检查你的装备！！你身上是不是被敌人装了窃听器？"]];
+  if(F.fakeMet) return [["Big Boss","检查。穿上敌军制服潜入！从现在起所有通讯改用频率 120.13。……完毕。"]];
+  if(F.captured&&!F.gearBack) return [["Big Boss","夺回你的武器装备，逃出去！它们一定藏在某个房间里。用拳头打穿出路！……完毕。"]];
+  if(!G.items.card1) return [["Big Boss","这里是 Big Boss……从敌人的卡车和军械库里获取武器装备！路上收集弹药！……完毕。"]];
+  if(!G.items.gasmask) return [["Big Boss","你需要一张卡来开门。去找卡。……完毕。"]];
+  if(!F.captured) return [["Big Boss","我忘了一件事。毒气室需要防毒面具。抵抗组织首领 Schneider 应该知道防毒面具在哪。……完毕。"]];
+  if(!G.items.irgoggles) return [["Big Boss","我忘了一件事。小心红外传感器。你会需要红外护目镜的。……完毕。"]];
+  if(!G.items.bombsuit) return [["Big Boss","我忘了一件事。屋顶上有风屏障。去找防爆服！……完毕。"]];
+  if(!F.tankDead) return [["Big Boss","抵抗组织应该就在那里。试着用无线电联系他们。……完毕。"]];
+  return [["Big Boss","用电梯在楼层之间移动。记住电梯的位置。小心监视摄像机。……完毕。"]];
+}
+function schLines(){
+  const F=G.flags;
+  if(!G.radioMet.sch){ G.radioMet.sch=true; return [["Schneider","这里是抵抗组织首领 Schneider……我来给你指引基地内部。我们的联系频率用 120.79。……完毕。"]]; }
+  if(!G.items.gasmask) return [["Schneider","防毒面具在一楼，南边。……完毕。"]];
+  if(!G.weapons.rcmissile) return [["Schneider","遥控导弹在西南边。……完毕。"]];
+  if(!G.items.bombsuit) return [["Schneider","防爆服在地下室。……完毕。"]];
+  if(!G.items.parachute) return [["Schneider","降落伞在二楼。……完毕。"]];
+  if(!G.items.minedetector) return [["Schneider","探雷器在屋顶。……完毕。"]];
+  if(!G.items.uniform) return [["Schneider","敌军制服在 1 号楼的地下室。从现在起改用频率 120.26 联系。……完毕。"]];
+  if(!G.items.flashlight) return [["Schneider","手电在一楼。……完毕。"]];
+  if(!G.items.compass) return [["Schneider","指南针在二楼。……完毕。"]];
+  if(!F.captured) return [["Schneider","秘密牢房？我不知道……敲一敲墙，听声音有没有不同。那里就该放炸药。……完毕。"]];
+  return [["Schneider","北侧的电梯只能去更高的楼层。南侧的电梯只能去更低的楼层。……完毕。"]];
+}
+function dianeLines(){
+  const F=G.flags;
+  if(!G.radioMet.steve&&rnd()<0.5){ G.radioMet.steve=true; return [["Steve","这里是 Steve……找 Diane？以我对她的了解，她去购物了，还没回来呢……"]]; }
+  if(F.diane2) { /* 已换频 */ }
+  if(!G.bosses.mgkid) return [["Diane","你好，我是 Diane……他们有消音器。就这样，拜拜。"],["Diane","Machinegun Kid 怕遥控导弹的攻击。……拜拜。"]];
+  if(!F.tankDead) return [["Diane","你好，我是 Diane……地雷可以摧毁坦克。……拜拜。"]];
+  if(!G.bosses.hindd) return [["Diane","你好，我是 Diane……Hind D 可以用榴弹发射器打下来。……拜拜。"]];
+  if(!F.madnar) return [["Diane","从现在起用频率 120.91 联系我。再打给我，好吗？……拜拜。"]];
+  if(!G.bosses.duck) return [["Diane","守门的人质……Dirty Duck 手里有卡 8。用手枪，别伤到同伴。……拜拜。"]];
+  return [["Diane","我不知道该怎么打败 Big Boss……接下来全靠你了！Solid Snake！我……我想告诉你……算了，没什么。小心点……"]];
+}
+function jenniferLines(){
+  const F=G.flags;
+  if(G.cls<3) return [["","（……没有回应。Jennifer 很骄傲——除非你的 CLASS 足够高，她不会回应。）"]];
+  if(F.hostageDead) return [["","（……Jennifer 不再回应你了。）"]];
+  if(!F.jbro) return [["Jennifer","这里是 Jennifer……我哥哥也在俘虏里面！请不要杀他们……要是他出了什么事，我不会再帮你了！"]];
+  if(!F.rlReady){ F.rlReady=true; if(G.area==="b2_2f") loadArea("b2_2f",Math.floor(G.px/16),Math.floor(G.py/16));
+    return [["Jennifer","这里是 Jennifer……我会为你准备好火箭筒。来 2 号楼 2F 拿。……完毕。"]]; }
+  if(!F.madnar) return [["Jennifer","这里是 Jennifer……我来开门。……完毕。（远处传来门锁打开的声音——其实她在为你牵制守卫。）"]];
+  if(!G.bosses.duck) return [["Jennifer","这里是 Jennifer！把左边的墙炸开！……完毕。"]];
+  return [["Jennifer","这里是 Jennifer！只能硬冲了！只要你还有口粮，就不会有事。活着回来，听见没？！"]];
+}
+/* ================= Boss Survival ================= */
+const SURV_SEQ=["shotmaker","mgkid","firetrooper","duck","tank","hindd","metalgear"];
+function startSurvival(){
+  G=newState(0,"survival"); G.items.bandana=true;
+  ["handgun","smg","grenade","rocket","rcmissile","mine","plastic"].forEach(w=>G.weapons[w]=true);
+  G.ammo={bullet:999,grenade:99,rocket:99,rc:99,mine:99,plastic:99};
+  G.weapon="handgun"; G.rations=3; G.survIdx=0; G.survTime=0;
+  uiMode="game";
+  if(!AREA.arena){ AREAS.push(A("arena","Boss 竞技场","Boss Survival",{rows:[
+"##############################",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"#............................#",
+"##############################"]}));
+  AREA.arena=AREAS[AREAS.length-1]; }
+  loadArea("arena",15,20);
+  say([["","BOSS SURVIVAL：依次挑战 7 名 Boss！"]],()=>survivalSpawn());
+}
+function survivalSpawn(){
+  const kind=SURV_SEQ[G.survIdx];
+  if(!kind){ survivalClear(); return; }
+  G.life=maxLife(); G.ammo={bullet:999,grenade:99,rocket:99,rc:99,mine:99,plastic:99};
+  toast("第 "+(G.survIdx+1)+" 战："+kind.toUpperCase());
+  if(kind==="tank"||kind==="hindd"){ spawnAreaBoss(kind); }
+  else if(kind==="metalgear"){ G.mgSeq=0; loadArea("mg_room",15,20); toast("最终战：摧毁 METAL GEAR（贴 16 枚炸药）！"); return; }
+  else { const hp={shotmaker:130,mgkid:210,firetrooper:230,duck:130}[kind]; const e={kind:"boss",boss:kind,x:15*16,y:6*16,dir:"down",hp,maxhp:hp,cool:0,phase:0,active:true}; ents.push(e); bossIntro(kind); }
+}
+function survivalNextBoss(){ G.survIdx++; ents=ents.filter(e=>e.kind==="pickup"); projs=[]; if(G.area!=="arena") loadArea("arena",15,20); survivalSpawn(); }
+function survivalClear(){
+  const t=Math.floor(G.survTime/30);
+  const rec=JSON.parse(localStorage.getItem(SAVE_KEY+":records")||"{}");
+  if(!rec.survival||t<rec.survival) rec.survival=t;
+  localStorage.setItem(SAVE_KEY+":records",JSON.stringify(rec));
+  showCard("BOSS SURVIVAL 制霸！",`<p>7 名 Boss 全破！总时间 ${t} 秒。（最佳纪录：${rec.survival} 秒）</p>`,[{label:"回到标题",fn:()=>{ closeCard(); showTitle(); }}]);
+}
+function survivalFail(){
+  showCard("BOSS SURVIVAL 失败",`<p>倒在第 ${G.survIdx+1} 战（${(SURV_SEQ[G.survIdx]||"").toUpperCase()}）。</p>`,[{label:"回到标题",fn:()=>{ closeCard(); showTitle(); }}]);
+}
+/* ================= 输入 ================= */
+function pressOK(){
+  if(uiMode==="msg"){ msgAdvance(); return; }
+  if(uiMode==="menu"){ menuOK(); return; }
+  if(uiMode==="radio"){ if(radioState&&radioState.idx<radioState.lines.length){ radioState.idx++; paintRadio(); } return; }
+  if(uiMode==="card"){ return; }
+  if(uiMode==="title"){ const it=window._titleItems&&window._titleItems[0]; return; }
+  if(uiMode==="game"){
+    checkPickups();
+    const act=G.actKey||"punch";
+    if(act==="punch") doPunch(); else if(act==="weapon") tryFire(false);
+  }
+}
+function pressKey(k){
+  // k: '0'-'9','*','#','up','down','left','right','ok'
+  if(["up","down","left","right"].includes(k)){
+    if(uiMode==="menu"){ if(k==="up")menuNav(-1); if(k==="down")menuNav(1); return; }
+    keys[k]=true; return;
+  }
+  if(k==="ok"){ pressOK(); return; }
+  if(uiMode==="radio"&&radioState){
+    if(/^[0-9]$/.test(k)){ let f=radioState.freq.replace(".",""); if(f.length>=5) f=""; f=f+k; radioState.freq=f.length<=3?f:(f.slice(0,3)+"."+f.slice(3)); $("freqDisp").textContent=radioState.freq; return; }
+    if(k==="*"){ radioSend(); return; }
+    if(k==="#"){ closeRadio(); return; }
+  }
+  if(uiMode==="title"){ const it=(window._titleItems||[]).find(i=>i.badge===k); if(it) it.fn(); return; }
+  if(uiMode==="menu"){ const it=(menuCtx?menuCtx.items:[]).find(i=>i.badge===k&&!i.dis); if(it){ it.fn(); } return; }
+  if(uiMode==="msg"){ if(k==="5"||k==="ok") msgAdvance(); return; }
+  if(uiMode!=="game") return;
+  if(k==="1"||k==="4"){ openItems(); return; }
+  if(k==="2"||k==="5"){ openWeapons(); return; }
+  if(k==="3"||k==="6"){ openRadio(); return; }
+  if(k==="8"||k==="0"){ keys.fire=true; tryFire(false); return; }
+  if(k==="9"){ doPunch(); return; }
+  if(k==="7"){ if(G.rations>0){ G.rations--; G.life=maxLife(); toast("吃了口粮，LIFE 回满。"); } else if(G.poison&&G.antidotes>0){ G.antidotes--; G.poison=false; toast("用了解毒剂。"); } return; }
+  if(k==="*"){ openPause(); return; }
+}
+function releaseKey(k){
+  if(["up","down","left","right"].includes(k)) keys[k]=false;
+  if(k==="8"||k==="0") keys.fire=false;
+}
+const KP=[["1","道具"],["2","武器"],["3","无线电"],["4","道具"],["5","确认"],["6","无线电"],["7","口粮"],["8","开火"],["9","拳击"],["*","暂停"],["0","开火"],["#","返回"]];
+(function buildKeypad(){
+  const kp=$("keypad");
+  KP.forEach(([n,label])=>{
+    const d=document.createElement("div"); d.className="key"; d.innerHTML=n+`<small>${label}</small>`;
+    d.addEventListener("pointerdown",ev=>{ ev.preventDefault(); if(n==="5") pressOK(); else pressKey(n); });
+    d.addEventListener("pointerup",()=>releaseKey(n));
+    d.addEventListener("pointerleave",()=>releaseKey(n));
+    kp.appendChild(d);
+  });
+  document.querySelectorAll(".dpad button").forEach(b=>{
+    const k=b.dataset.k;
+    b.addEventListener("pointerdown",ev=>{ ev.preventDefault(); if(k==="ok") pressOK(); else pressKey(k); });
+    b.addEventListener("pointerup",()=>releaseKey(k));
+    b.addEventListener("pointerleave",()=>releaseKey(k));
+  });
+  $("softL").onclick=()=>{ if(uiMode==="game") openPause(); else if(uiMode==="menu") closeMenu(); else if(uiMode==="radio") closeRadio(); else if(uiMode==="msg") msgAdvance(); };
+  $("softC").onclick=()=>pressOK();
+  $("softR").onclick=()=>{ if(uiMode==="game") openRadio(); else if(uiMode==="radio") closeRadio(); else if(uiMode==="card") closeCard(); };
+  $("callA").onclick=()=>{ if(uiMode==="game") openRadio(); };
+  $("callB").onclick=()=>{ if(uiMode==="game") openPause(); else if(uiMode==="menu") closeMenu(); };
+  $("screen").addEventListener("pointerdown",ev=>{ if(uiMode==="msg") msgAdvance(); });
+  window.addEventListener("keydown",ev=>{
+    const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",Enter:"ok"," ":"ok",w:"up",s:"down",a:"left",d:"right",x:"8",z:"9",Escape:"*"};
+    const k=m[ev.key]||(/^[0-9*#]$/.test(ev.key)?ev.key:null);
+    if(k){ ev.preventDefault(); if(k==="ok") pressOK(); else pressKey(k); }
+  });
+  window.addEventListener("keyup",ev=>{
+    const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",x:"8"};
+    const k=m[ev.key]; if(k) releaseKey(k);
+  });
+})();
+/* ================= 主循环启动 ================= */
+showTitle();
+if(!window.__MG_TEST) setInterval(()=>{ try{ tick(); if(G&&uiMode==="game") checkPickups(); }catch(e){ console.error(e); } },33);
+/* ================= 测试接口 ================= */
+window.MG={ get G(){return G;}, get ents(){return ents;}, AREAS, AREA, tileAt,
+  start:(d)=>{ $("ovlTitle").classList.remove("on"); startGame(d||0); },
+  startSurvival:()=>{ $("ovlTitle").classList.remove("on"); startSurvival(); },
+  tick:(n)=>{ for(let i=0;i<(n||1);i++){ tick(); if(uiMode==="game") checkPickups(); } },
+  key:(k,down)=>{ if(down===false) releaseKey(k); else pressKey(k); },
+  setKey:(k,v)=>{ keys[k]=v; },
+  warp:(a,x,y)=>loadArea(a,x,y),
+  give:(id)=>{ if(ITEMS[id]) G.items[id]=true; if(WEAPONS[id]) G.weapons[id]=true; },
+  radio:(f)=>radioCall(f),
+  code:()=>exportCode(), loadCode:(c)=>importCode(c),
+  say:()=>({mode:uiMode, queue:msgQueue.length}),
+  menu:()=>menuCtx?menuCtx.items.map(i=>i.label):null,
+  menuPick:(i)=>{ if(menuCtx){ menuCtx.sel=i; menuOK(); } },
+  uiMode:()=>uiMode,
+  advance:()=>{ if(uiMode==="msg") while(msgQueue.length||msgState){ msgAdvance(); if(uiMode!=="msg") break; } },
+};
+</script>
+</body>
+</html>
