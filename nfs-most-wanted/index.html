@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>极品飞车-最高通缉 NFS Most Wanted（J2ME 复刻）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#07090e; color:#e8ecf1; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+  body { min-height:100vh; padding:10px 6px 0; }
+  .station-head { max-width:480px; margin:0 auto 10px; padding:0 4px; }
+  .station-head .t { font-size:19px; font-weight:700; letter-spacing:1px; color:#ffcf4d; }
+  .station-head .s { font-size:12px; color:#8b96a5; margin-top:2px; }
+  .station-status { max-width:480px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#aeb9c6; display:flex; justify-content:space-between; }
+  .phone { max-width:448px; margin:0 auto; background:linear-gradient(180deg,#232a35,#0d1016); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+  .screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:480/360; }
+  canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#000; }
+  .ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:12px; z-index:5; }
+  .ovl.on { display:flex; }
+  #ovlTitle { background:radial-gradient(ellipse at 50% 28%, #3d2c07 0%, #14100a 55%, #05070a 100%); }
+  #ovlTitle .logo { font-size:34px; font-weight:900; font-style:italic; color:#f5f7fa; letter-spacing:1px; text-shadow:0 0 18px rgba(255,160,30,.75), 0 3px 0 #6e4400; line-height:1.08; }
+  #ovlTitle .logo b { color:#ffb52e; }
+  #ovlTitle .sub { margin-top:5px; color:#ffcf4d; font-size:16px; letter-spacing:5px; font-weight:700; }
+  #ovlTitle .eng { margin-top:2px; color:#8b96a5; font-size:10.5px; letter-spacing:2px; }
+  .menulist { margin-top:13px; display:flex; flex-direction:column; gap:7px; width:84%; }
+  .mbtn { position:relative; background:rgba(16,20,28,.9); border:1px solid #7a5b14; color:#ffeec2; border-radius:8px; padding:8px 12px; font-size:15.5px; cursor:pointer; text-align:center; }
+  .mbtn:active { background:#4d3a08; }
+  .mbtn.dis { opacity:.38; pointer-events:none; }
+  .mbtn.sel { outline:2px solid #ffcf4d; background:rgba(66,50,8,.92); }
+  .mbtn .r { float:right; color:#ffcf4d; font-size:13px; }
+  .kb-badge { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#2f6bff; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px; }
+  #ovlMenu { background:rgba(4,6,10,.9); justify-content:flex-start; padding-top:10px; }
+  #ovlMenu .mtitle { color:#ffcf4d; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start; }
+  #ovlMenu .menulist { margin-top:9px; width:100%; overflow-y:auto; max-height:62%; }
+  #ovlMenu .mbtn { text-align:left; padding-left:34px; font-size:14.5px; padding-top:7px; padding-bottom:7px; }
+  #ovlMenu .mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.6; color:#f3e9c8; background:rgba(14,16,10,.9); border:1px solid #6b551e; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap; }
+  #ovlCard { background:rgba(2,3,6,.84); z-index:6; }
+  .cardbox { background:linear-gradient(180deg,#161a21,#0a0c10); border:2px solid #7a5b14; border-radius:12px; padding:15px; width:94%; max-height:94%; overflow:auto; text-align:left; }
+  .cardbox h3 { color:#ffcf4d; font-size:16.5px; margin-bottom:8px; letter-spacing:1px; }
+  .cardbox p, .cardbox li { font-size:13px; line-height:1.7; color:#f0ead2; }
+  .cardbox ul { padding-left:18px; }
+  .cardbox .rowbtns { display:flex; gap:8px; margin-top:12px; }
+  .cardbox .rowbtns .mbtn { flex:1; text-align:center; }
+  .cardbox textarea { width:100%; height:58px; background:#0a0c10; color:#f0ead2; border:1px solid #6b551e; border-radius:6px; font-size:11.5px; padding:6px; }
+  .statbar { height:9px; background:#23262c; border-radius:4px; overflow:hidden; margin:2px 0 7px; }
+  .statbar i { display:block; height:100%; background:linear-gradient(90deg,#c98a12,#ffcf4d); }
+  .toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(8,8,4,.94); border:1px solid #7a5b14; color:#ffeec2; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4; }
+  .tbtn { position:absolute; bottom:8px; width:44px; height:44px; border-radius:50%; background:rgba(10,12,16,.34); border:1.5px solid rgba(255,207,77,.5); color:#ffe9a8; font-size:11px; font-weight:700; display:none; align-items:center; justify-content:center; z-index:3; cursor:pointer; text-align:center; touch-action:none; }
+  .tbtn.on { display:flex; }
+  .tbtn:active { background:rgba(120,90,10,.7); }
+  .tbtn .kb-badge { left:auto; right:-4px; top:-4px; transform:none; }
+  #tL { left:8px; } #tR { right:8px; }
+  #tBrake { right:8px; bottom:60px; } #tNitro { right:8px; bottom:112px; border-color:rgba(80,180,255,.6); color:#aee2ff; }
+  #tSB { right:60px; bottom:60px; border-color:rgba(190,140,255,.6); color:#ddc8ff; }
+  #tRB { left:8px; bottom:60px; border-color:rgba(255,120,110,.6); color:#ffc4bd; } #tSP { left:8px; bottom:112px; border-color:rgba(255,120,110,.6); color:#ffc4bd; }
+  .twheel { position:absolute; left:8px; bottom:8px; width:92px; height:92px; border-radius:50%; border:6px solid rgba(235,235,235,.42); background:rgba(10,12,16,.28); display:none; z-index:3; cursor:pointer; touch-action:none; }
+  .twheel.on { display:block; }
+  .twheel .wspoke { position:absolute; left:50%; top:50%; width:78px; height:9px; margin:-4.5px 0 0 -39px; background:rgba(235,235,235,.38); border-radius:5px; }
+  .twheel .wspoke2 { position:absolute; left:50%; top:50%; width:9px; height:38px; margin-left:-4.5px; background:rgba(235,235,235,.38); border-radius:5px; }
+  .twheel .whub { position:absolute; left:50%; top:50%; width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:50%; background:rgba(235,235,235,.42); }
+  #stage { touch-action:none; }
+  .softbar { display:flex; gap:8px; margin-top:10px; }
+  .softbtn { flex:1; background:#1a1e26; color:#d8dde6; border:1px solid #3c4350; border-radius:9px; padding:7px 2px; font-size:13.5px; text-align:center; cursor:pointer; position:relative; }
+  .softbtn:active { background:#333a26; }
+  .softbtn.mid { flex:0 0 64px; font-weight:700; color:#ffcf4d; }
+  .navcluster { display:flex; align-items:center; justify-content:space-between; margin-top:8px; padding:0 6px; }
+  .callbtn { width:44px; height:26px; border-radius:8px; border:1px solid #3c4350; background:#1a1e26; color:#7ee2a0; font-size:12px; cursor:pointer; }
+  .callbtn.end { color:#ff8f86; }
+  .dpad { position:relative; width:118px; height:64px; }
+  .dpad button { position:absolute; width:36px; height:20px; background:#20242d; border:1px solid #3c4350; color:#d8dde6; font-size:10px; cursor:pointer; border-radius:5px; }
+  .dpad .up { left:41px; top:0; } .dpad .down { left:41px; bottom:0; }
+  .dpad .left { left:0; top:22px; } .dpad .right { right:0; top:22px; }
+  .dpad .ok { left:41px; top:22px; width:36px; background:#2e2a18; color:#ffcf4d; font-weight:700; }
+  .keypad { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:8px; padding:0 22px; }
+  .key { background:#1d2129; border:1px solid #363d49; color:#e8ecf1; border-radius:7px; padding:2px 0 1px; font-size:11px; line-height:1.15; text-align:center; cursor:pointer; }
+  .key small { display:block; font-size:6.5px; color:#77828e; letter-spacing:1px; }
+  .key:active { background:#333a26; }
+  .safe-bottom { height:calc(env(safe-area-inset-bottom, 0px) + 56px); }
+  .foot-note { max-width:480px; margin:10px auto 0; font-size:11.5px; color:#77828e; line-height:1.7; padding:0 4px; }
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">游戏空间站</div><div class="s">JAR / SIS 复刻系列 · 单文件 HTML · 断网可玩</div></div>
+<div class="station-status"><span id="stLeft">极品飞车-最高通缉 NFS Most Wanted</span><span id="stRight">EA · J2ME 复刻</span></div>
+<div class="phone" id="phone">
+  <div class="screen" id="screen">
+    <canvas id="stage" width="480" height="360"></canvas>
+    <div class="flash" id="flash"></div>
+    <div class="toast" id="toast"></div>
+    <div class="tbtn" id="tL">◀<span class="kb-badge">4</span></div>
+    <div class="tbtn" id="tR">▶<span class="kb-badge">6</span></div>
+    <div class="tbtn" id="tBrake">刹车<span class="kb-badge">8</span></div>
+    <div class="tbtn" id="tNitro">氮气<span class="kb-badge">2</span></div>
+    <div class="tbtn" id="tSB">子弹<span class="kb-badge">5</span></div>
+    <div class="tbtn" id="tRB">路障<span class="kb-badge">1</span></div>
+    <div class="tbtn" id="tSP">钉刺<span class="kb-badge">3</span></div>
+    <div class="twheel" id="tWheel"><div class="wspoke"></div><div class="wspoke2"></div><div class="whub"></div></div>
+    <div class="ovl on" id="ovlTitle">
+      <div class="logo">NEED FOR SPEED<br><b>MOST WANTED</b></div>
+      <div class="sub">极品飞车 · 最高通缉</div>
+      <div class="eng">EA MOBILE · J2ME REMAKE · 240×320</div>
+      <div class="menulist" id="titleMenu"></div>
+    </div>
+    <div class="ovl" id="ovlMenu">
+      <div class="mtitle" id="menuTitle">菜单</div>
+      <div class="menulist" id="menuList"></div>
+      <div class="mdesc" id="menuDesc"></div>
+    </div>
+    <div class="ovl" id="ovlCard"><div class="cardbox" id="cardBox"></div></div>
+  </div>
+  <div class="softbar">
+    <div class="softbtn" id="softL">选项</div>
+    <div class="softbtn mid" id="softC">选择</div>
+    <div class="softbtn" id="softR">返回</div>
+  </div>
+  <div class="navcluster">
+    <button class="callbtn" id="callA">✆</button>
+    <div class="dpad">
+      <button class="up" data-k="up">▲</button><button class="left" data-k="left">◀</button>
+      <button class="ok" data-k="ok">OK</button><button class="right" data-k="right">▶</button>
+      <button class="down" data-k="down">▼</button>
+    </div>
+    <button class="callbtn end" id="callB">✆</button>
+  </div>
+  <div class="keypad" id="keypad"></div>
+</div>
+<div class="safe-bottom"></div>
+<div class="foot-note">操作（原版键位）：4/◀、6/▶ 转向；8/▼ 刹车；2/▲ 氮气；5/OK 子弹时间；油门自动。警察角色：1 布路障、3 布钉刺。触屏转向默认按键式：点屏幕左下◀/右下▶，或按住画面左/右半区转向；可在「选项 → 转向方式」切换为左下角小方向盘（拖动转向）。</div>
+<script>
+"use strict";
+/* ============================================================
+   极品飞车-最高通缉 Need For Speed: Most Wanted（EA J2ME, v0.0.12, 2D 版）
+   单文件 HTML 复刻。赛事/车辆/赛道/改装数据以原包 cars.bin / tracks.bin /
+   events.bin / tunershop.bin 与 t_en 语言包实证为准（见 ARCHAEOLOGY.md）；
+   逐字段未确证处按实测值域标定并在游戏「关于」页披露。
+   ============================================================ */
+
+/* ---------- 工具 ---------- */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+function rng(seed){ let s=seed>>>0||1; return ()=>{ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }; }
+function fmtTime(sec){ if(sec==null||!isFinite(sec)) return "--:--.-"; sec=Math.max(0,sec); const m=Math.floor(sec/60), s=sec-m*60; return m+":"+(s<10?"0":"")+s.toFixed(1); }
+function fmtMoney(n){ return "$"+Math.round(n).toLocaleString("en-US"); }
+function fmtBounty(n){ return Math.round(n).toLocaleString("en-US")+" 赏金"; }
+
+/* ---------- 环境（5 个，tracks.bin/天际线图实证） ---------- */
+const ENVS=[
+  { id:"downtown", name:"市区", en:"DOWNTOWN", sky:["#2e4a72","#9db8d9"], skyN:["#060a18","#16263f"], ground:"#3f7a3a", groundN:"#12240f", road:"#4a4a4f", rumble:["#d8d8d8","#c22f2f"], obj:"building", accent:"#ffd76a" },
+  { id:"forest",   name:"森林", en:"FOREST",   sky:["#3a6ea8","#bcd9ef"], skyN:["#081018","#1d3038"], ground:"#2e6b2e", groundN:"#0d2010", road:"#55524c", rumble:["#e8e8e8","#b03a2e"], obj:"tree", accent:"#aef0ae" },
+  { id:"desert",   name:"沙漠", en:"DESERT",   sky:["#c96f2e","#f2d38a"], skyN:["#170d06","#3f2410"], ground:"#c9a35a", groundN:"#33270f", road:"#5c554b", rumble:["#f0e6d2","#a33c1e"], obj:"cactus", accent:"#ffe9a8" },
+  { id:"coast",    name:"海岸", en:"COAST",    sky:["#2f7fc4","#cfeef7"], skyN:["#061224","#14304f"], ground:"#4d9e57", groundN:"#12301a", road:"#4c4f55", rumble:["#f2f2f2","#2e7fc4"], obj:"palm", accent:"#aee8ff" },
+  { id:"mclane",   name:"麦克莱恩", en:"MCLANE", sky:["#5a6fa8","#c8cfe0"], skyN:["#0a0d1c","#232c4a"], ground:"#477a44", groundN:"#16260f", road:"#505055", rumble:["#e2e2e2","#8a2f4f"], obj:"mix", accent:"#ffc4d6" }
+];
+
+/* ---------- 车辆（cars.bin 14 条：8 玩家车＋6 NPC；价格为实测赏金价） ---------- */
+/* spd 极速 km/h / acc 加速 / hdl 操控 / nos 氮气（四维条与物理标定，见关于页） */
+const CARS=[
+  { name:"Audi R8 5.2 FSI quattro",        cn:"奥迪 R8",        price:0,      spd:265, acc:74, hdl:76, nos:62, color:"#c8ccd4", color2:"#5a6068", style:"coupe" },
+  { name:"Dodge Challenger",               cn:"道奇 挑战者",    price:30000,  spd:248, acc:70, hdl:62, nos:58, color:"#d84f26", color2:"#7a2408", style:"muscle" },
+  { name:"BMW M3 E92",                     cn:"宝马 M3",        price:35000,  spd:255, acc:76, hdl:80, nos:64, color:"#2e5aa8", color2:"#122a52", style:"coupe" },
+  { name:"Porsche 911 (930) Carrera Turbo",cn:"保时捷 911",     price:45000,  spd:262, acc:78, hdl:84, nos:66, color:"#e8c33a", color2:"#7a5f10", style:"retro" },
+  { name:"Lamborghini Gallardo LP560-4",    cn:"兰博基尼 盖拉多", price:70000, spd:282, acc:84, hdl:82, nos:74, color:"#7ac74f", color2:"#2e5c14", style:"wedge" },
+  { name:"Mercedes-Benz SL65 AMG Black",   cn:"奔驰 SL65 AMG",  price:80000,  spd:290, acc:86, hdl:78, nos:76, color:"#22242a", color2:"#000000", style:"coupe" },
+  { name:"Pagani Zonda",                   cn:"帕加尼 风之子",  price:110000, spd:302, acc:90, hdl:88, nos:82, color:"#8a8f99", color2:"#3c4048", style:"hyper" },
+  { name:"Koenigsegg CC XR",               cn:"科尼赛克 CCXR",  price:250000, spd:322, acc:95, hdl:90, nos:90, color:"#e86a17", color2:"#6e2f04", style:"hyper" }
+];
+const NPC_CARS=[
+  { name:"Cop Car", cn:"警车", spd:285, acc:80, hdl:78, nos:70, color:"#e8e8e8", color2:"#1a2a6e", style:"cop" },
+  { name:"Undercover Cop Car", cn:"便衣警车", spd:280, acc:79, hdl:77, nos:68, color:"#2a2d33", color2:"#101216", style:"coupe" },
+  { name:"Taxi", cn:"出租车", spd:150, acc:45, hdl:55, nos:0, color:"#f2c41c", color2:"#8a6d08", style:"sedan" },
+  { name:"SUV", cn:"SUV", spd:140, acc:42, hdl:50, nos:0, color:"#5a6e46", color2:"#2c3620", style:"suv" },
+  { name:"Van", cn:"面包车", spd:130, acc:38, hdl:46, nos:0, color:"#b9bec6", color2:"#5f646c", style:"van" },
+  { name:"Hatch", cn:"两厢车", spd:145, acc:44, hdl:58, nos:0, color:"#7a4a8c", color2:"#3c2447", style:"hatch" },
+  { name:"Sedan", cn:"轿车", spd:148, acc:44, hdl:56, nos:0, color:"#4a6e8c", color2:"#22384c", style:"sedan" }
+];
+
+/* ---------- 改装（tunershop.bin 实测：4 组×4 级，价 1000/2000/3000/4000，倍率实测） ---------- */
+const MOD_CATS=[
+  { id:"engine", name:"引擎", en:"ENGINE",       mult:[1.03,1.05,1.07,1.10] },
+  { id:"accel",  name:"加速", en:"ACCELERATION", mult:[1.03,1.05,1.07,1.10] },
+  { id:"nitro",  name:"氮气", en:"NITROUS",      mult:[1.30,1.50,1.70,2.00] },
+  { id:"handl",  name:"操控", en:"HANDLING",     mult:[1.20,1.30,1.40,1.50] }
+];
+const MOD_PRICES=[1000,2000,3000,4000];
+
+/* ---------- 赛事类型（t_en 原文 9 种） ---------- */
+const TYPES={
+  sprint:   { name:"冲刺赛",   en:"SPRINT",          desc:"点对点赛，先过终点者胜。" },
+  circuit:  { name:"环形赛",   en:"CIRCUIT",         desc:"环形赛道跑满圈数，争第一。" },
+  timetrial:{ name:"计时赛",   en:"TIME TRIAL",      desc:"独自挑战目标时间，越快奖牌越高。" },
+  checkpoint:{name:"检查点赛", en:"CHECKPOINT",      desc:"时间耗尽前穿过所有检查点，每过一个补时。" },
+  knockout: { name:"淘汰赛",   en:"KNOCKOUT",        desc:"每圈淘汰末位，最后存活者胜。" },
+  speedtrap:{ name:"测速赛",   en:"SPEEDTRAP",       desc:"冲过测速相机攒罚款总额，最高者胜。" },
+  escape:   { name:"高速逃逸", en:"HIGHWAY ESCAPE",  desc:"警察在你尾巴上。躲开他们，冲过终点获胜。", role:"racer" },
+  chase:    { name:"高速追捕", en:"HIGHWAY CHASE",   desc:"你是警察：别让逃犯过终点逃逸，贴满追捕表截停他。", role:"cop" },
+  patrol:   { name:"巡逻模式", en:"PATROL MODE",     desc:"你是警察：时间耗尽前尽可能多地截停超速车。", role:"cop" }
+};
+
+/* ---------- 生涯 36 场（events.bin 头计数实证；奖励阶梯沿实测值域） ---------- */
+const REWARDS=[6000,7500,9500,11000,12500,14000,15000,17000,18500,20000,21500,23000,25000,27000,29000,30500,32000,33500,35000,36500,38000,39500,41000,42500,44000,45500,47000,48500,50000,51500,53000,54500,56000,57500,59000,72000];
+const STAGE_GATES=[0,25000,75000,150000,256000,384000]; /* 阶段总赏金门槛（后两档为 events.bin 实测值） */
+const EVENTS=[];
+(function(){
+  const plan=[
+    ["sprint","circuit","timetrial","checkpoint","sprint","speedtrap"],
+    ["circuit","sprint","checkpoint","knockout","escape","timetrial"],
+    ["speedtrap","circuit","sprint","chase","knockout","checkpoint"],
+    ["escape","sprint","circuit","patrol","timetrial","speedtrap"],
+    ["knockout","chase","checkpoint","circuit","escape","sprint"],
+    ["patrol","speedtrap","sprint","circuit","chase","escape"]
+  ];
+  for(let s=0;s<6;s++) for(let i=0;i<6;i++){
+    const idx=s*6+i, type=plan[s][i];
+    EVENTS.push({
+      id:idx, stage:s, slot:i, type,
+      env:(s+i)%5, variant:(s*2+i)%4, night:(idx%4===3),
+      laps: type==="circuit"||type==="knockout" ? 3 : 1,
+      reward:REWARDS[idx],
+      seed: 7300+idx*137
+    });
+  }
+})();
+
+/* ---------- 挑战模式 10 项（t_en 挑战表；指定车以 2D 版 8 车梯度替代，见关于页） ---------- */
+const CHALLENGES=[
+  { name:"UTILITY CHECK",          cn:"实用检验",   car:1, type:"timetrial", env:0, night:false },
+  { name:"HYPER-COMPETITIVE",      cn:"超级竞技",   car:3, type:"circuit",   env:3, night:false },
+  { name:"OVER-EXPOSED",           cn:"曝光过度",   car:2, type:"speedtrap", env:2, night:false },
+  { name:"WELL-BUILT MACHINES",    cn:"精工机器",   car:5, type:"sprint",    env:1, night:false },
+  { name:"ON THE CLOCK",           cn:"与时间赛跑", car:4, type:"checkpoint",env:0, night:true },
+  { name:"OPEN SEASON",            cn:"开放季节",   car:0, type:"patrol",    env:4, night:false, cop:true },
+  { name:"VERY FAST PICKET",       cn:"极速哨卡",   car:6, type:"knockout",  env:3, night:false },
+  { name:"HIGHWAY BATTLE",         cn:"高速决战",   car:7, type:"escape",    env:2, night:false },
+  { name:"SUBSTANCE OVER STYLE",   cn:"实力至上",   car:0, type:"sprint",    env:4, night:true },
+  { name:"THE FINAL PURSUIT",      cn:"最终追捕",   car:7, type:"chase",     env:0, night:true, cop:true }
+];
+
+/* ---------- 奖杯 24 项（t_en 全表） ---------- */
+const TROPHIES=[
+  { id:"podium",   name:"登上领奖台", en:"Podium Finish",        desc:"任意赛事获得奖牌" },
+  { id:"close",    name:"近距离接触", en:"Close Encounters",     desc:"撞击交通车 100 次", goal:100, cnt:"hitTraffic" },
+  { id:"freak",    name:"速度狂人",   en:"Speed Freak",          desc:"测速赛在最后检查点前达到要求速度" },
+  { id:"double",   name:"双重超越",   en:"Double Take",          desc:"一次氮气内至少超越 2 车", goal:2, cnt:"bestNosPass" },
+  { id:"keys",     name:"新车钥匙",   en:"Brand new keys",       desc:"解锁你的第一辆车" },
+  { id:"thrift",   name:"险胜忍者",   en:"Thrift Ninja",         desc:"以不到 0.25 秒优势获胜" },
+  { id:"country",  name:"横贯全境",   en:"Cross Country",        desc:"总里程达到 200 英里", goal:200, cnt:"miles" },
+  { id:"collector",name:"车辆收藏家", en:"Car collector",        desc:"解锁全部车辆" },
+  { id:"crusher",  name:"粉碎者",     en:"Crusher",              desc:"警察角色撞停被追车辆 50 次", goal:50, cnt:"copRams" },
+  { id:"longarm",  name:"法网恢恢",   en:"Long arm of the law",  desc:"警察角色开出 30 张罚单（截停 30 车）", goal:30, cnt:"tickets" },
+  { id:"prize",    name:"大奖",       en:"The Prize",            desc:"车手赛事全部金牌" },
+  { id:"heating",  name:"渐入佳境",   en:"Heating up!",          desc:"任意竞速赛事获得金牌" },
+  { id:"crash",    name:"首次大撞",   en:"First Big Crash",      desc:"在路上撞毁一次" },
+  { id:"safety",   name:"安全第一",   en:"Safety First!",        desc:"无碰撞完成一场比赛" },
+  { id:"mach1",    name:"1 马赫",     en:"MACH 1",               desc:"极速达到 402+ km/h" },
+  { id:"practice", name:"熟能生巧",   en:"Practice makes perfect", desc:"打破自己在任意赛事的最佳纪录" },
+  { id:"nosmaniac",name:"氮气狂人",   en:"Nitrous maniac",       desc:"使用氮气 100 次", goal:100, cnt:"nosUses" },
+  { id:"thrill",   name:"惊险寻求者", en:"Thrillseeker",         desc:"逆行总里程 160 公里", goal:160, cnt:"wrongKm" },
+  { id:"cadet",    name:"警员学员",   en:"Cadet",                desc:"任意警察赛事获得金牌" },
+  { id:"petrol",   name:"汽油头",     en:"Petrolhead",           desc:"在每辆竞速车与警车上各完成一场比赛" },
+  { id:"repeat",   name:"惯犯",       en:"Repeat Offender",      desc:"被捕 10 次", goal:10, cnt:"busts" },
+  { id:"topcop",   name:"顶级警察",   en:"Top Cop",              desc:"警察赛事全部金牌" },
+  { id:"vandal",   name:"破坏王",     en:"Vandal",               desc:"摧毁 500 个路边物件", goal:500, cnt:"objects" },
+  { id:"escapeart",name:"逃脱艺术家", en:"Escape Artist",        desc:"职业生涯避开 10 次路障", goal:10, cnt:"rbAvoid" },
+  { id:"iron",     name:"铁轮",       en:"Iron Wheels",          desc:"职业生涯避开 10 次钉刺带", goal:10, cnt:"spAvoid" },
+  { id:"need",     name:"极速之需",   en:"The Need... For Speed", desc:"全部赛事获得金牌" }
+];
+
+/* ---------- 存档 ---------- */
+const SAVE_KEY="nfs_mw_save_v1";
+function newSave(){
+  return {
+    bounty:0, cash:500, totalBounty:0,
+    car:0, owned:{ "0":true },
+    mods:{ "0":[0,0,0,0] },
+    events:{}, challenges:{}, tutDone:false,
+    counters:{ hitTraffic:0, bestNosPass:0, miles:0, copRams:0, tickets:0, nosUses:0, wrongKm:0, busts:0, objects:0, rbAvoid:0, spAvoid:0, crashes:0 },
+    trophies:{}, carsDriven:{}, copDriven:false,
+    opt:{ sound:true, vib:false, units:"kmh", ctrl:"btn" },
+    started:false
+  };
+}
+let S=newSave();
+function loadSave(){
+  try{ const raw=localStorage.getItem(SAVE_KEY); if(raw){ const o=JSON.parse(raw); if(o && o.events){ S=Object.assign(newSave(),o); S.counters=Object.assign(newSave().counters,o.counters||{}); S.opt=Object.assign(newSave().opt,o.opt||{}); return; } } }catch(e){}
+  S=newSave();
+}
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function stageUnlocked(s){ return S.totalBounty>=STAGE_GATES[s]; }
+function eventUnlocked(ev){
+  if(!stageUnlocked(ev.stage)) return false;
+  if(ev.slot===0) return true;
+  const prev=EVENTS[ev.id-1];
+  return !!(S.events[prev.id] && S.events[prev.id].medal>0);
+}
+function careerDone(){ return EVENTS.every(e=>S.events[e.id] && S.events[e.id].medal>0); }
+
+/* ---------- 进度码：MW1: 前缀 + base64 + 校验（坏码拒绝） ---------- */
+function exportCode(){
+  const data=JSON.stringify(S);
+  let sum=0; for(let i=0;i<data.length;i++) sum=(sum*31+data.charCodeAt(i))>>>0;
+  return "MW1:"+btoa(unescape(encodeURIComponent(data)))+"."+sum.toString(36);
+}
+function importCode(code){
+  try{
+    code=(code||"").trim(); if(!code.startsWith("MW1:")) return null;
+    const body=code.slice(4), dot=body.lastIndexOf("."); if(dot<0) return null;
+    const data=decodeURIComponent(escape(atob(body.slice(0,dot))));
+    let sum=0; for(let i=0;i<data.length;i++) sum=(sum*31+data.charCodeAt(i))>>>0;
+    if(sum.toString(36)!==body.slice(dot+1)) return null;
+    const o=JSON.parse(data); if(!o || !o.events) return null;
+    return Object.assign(newSave(),o);
+  }catch(e){ return null; }
+}
+
+/* ---------- 音效（WebAudio 合成，原包音效不嵌入） ---------- */
+let AC=null;
+function beep(freq,dur,type,vol,slide){
+  if(!S.opt.sound) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||"square"; o.frequency.value=freq;
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide), AC.currentTime+dur);
+    g.gain.value=vol||0.05; g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+function buzz(ms){ if(S.opt.vib && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
+
+/* ============================================================
+   赛道生成：分段路面（曲线/坡度），按种子配方生成
+   segLen=10m；circuit 闭环，sprint 点对点
+   ============================================================ */
+const SEG=10;               /* 每段 10 米 */
+const ROAD_W=1.05;          /* 半路宽（playerX 单位：±1 为路缘） */
+function buildTrack(seed, kind, lenClass){
+  const R=rng(seed);
+  const zones=[];
+  const total = kind==="circuit" ? 240+Math.floor(R()*60) : 300+lenClass*40+Math.floor(R()*60);
+  let remain=total;
+  zones.push({len:25,curve:0,hill:0});
+  remain-=25;
+  while(remain>0){
+    const pick=R();
+    let len=18+Math.floor(R()*30);
+    if(len>remain) len=remain;
+    let curve=0, hill=0;
+    if(pick<0.34){ curve=0; hill=(R()*2-1)*1.6; }
+    else if(pick<0.78){ curve=(1+Math.floor(R()*4))*(R()<0.5?-1:1); hill=(R()*2-1)*1.1; }
+    else { curve=(R()<0.5?-2:2); hill=0; if(len>24){ zones.push({len:12,curve:curve,hill:0}); zones.push({len:len-12,curve:-curve,hill:0}); remain-=len; continue; } }
+    zones.push({len,curve,hill});
+    remain-=len;
+  }
+  zones.push({len:20,curve:0,hill:0});
+  const segs=[];
+  let y=0;
+  zones.forEach(z=>{
+    for(let i=0;i<z.len;i++){
+      const t=z.len===1?1:i/(z.len-1), e=t*t*(3-2*t);
+      const prev=segs.length?segs[segs.length-1]:{curve:0,y:0};
+      const c=lerp(prev.curve,z.curve,e);
+      y+= lerp(0,z.hill,e)*0.9 + (segs.length? (z.hill*e)*0.0:0);
+      segs.push({ curve:c, y: y, objs:[] });
+    }
+  });
+  /* 平滑 y */
+  for(let k=0;k<3;k++) for(let i=1;i<segs.length-1;i++) segs[i].y=(segs[i-1].y+segs[i].y*2+segs[i+1].y)/4;
+  if(kind==="circuit"){ /* 闭环：把末端 y 拉回 0 */
+    const n=segs.length, yEnd=segs[n-1].y;
+    for(let i=0;i<n;i++) segs[i].y-= yEnd*(i/n);
+  }
+  /* 路边物件：每 6-11 段一个（转向牌/环境物，部分可撞毁） */
+  const R2=rng(seed^0x9e37);
+  for(let i=14;i<segs.length-8;i+= 6+Math.floor(R2()*6)){
+    const side=R2()<0.5?-1:1;
+    const destruct = R2()<0.4;
+    segs[i].objs.push({ side, off:1.55+R2()*0.9, kind: destruct?"sign":"env", hit:false, id:i });
+  }
+  return segs;
+}
+
+/* ============================================================
+   Canvas 渲染：伪 3D 投影（标准分段模型）
+   位置单位=米；段长 SEG=10m；路半宽 ROADW=11m；playerX 单位=米
+   ============================================================ */
+const cv=$("stage"), ctx=cv.getContext("2d");
+const W=480, H=360, DRAW=150, ROADW=11, CAMH=11.5, CAMD=0.84;
+let renderFrames=0;
+function projScale(z){ return CAMD/Math.max(6,z); }
+function segAt(R,idx){ const n=R.track.length; return R.track[((idx%n)+n)%n]; }
+function render(R){
+  renderFrames++;
+  const env=ENVS[R.env], night=R.night, segs=R.track, n=segs.length;
+  const baseIdx=Math.floor(R.pos/SEG);
+  const basePct=(R.pos%SEG)/SEG;
+  const baseY= lerp(segAt(R,baseIdx).y, segAt(R,baseIdx+1).y, basePct);
+  const camY= CAMH + baseY;
+  /* 天空 */
+  const skyG=ctx.createLinearGradient(0,0,0,H*0.55);
+  const sk=night?env.skyN:env.sky;
+  skyG.addColorStop(0,sk[0]); skyG.addColorStop(1,sk[1]);
+  ctx.fillStyle=skyG; ctx.fillRect(0,0,W,H);
+  if(night){ ctx.fillStyle="#dfe8f5"; for(let i=0;i<36;i++){ ctx.fillRect((i*97+R.env*31)%W,(i*57)%96,2,2);} }
+  drawSkyline(env, night, R.pos*0.008, H*0.52);
+  /* 分段投影 */
+  const scr=[];
+  let x=0, dx=-(segAt(R,baseIdx).curve*basePct);
+  for(let i=0;i<DRAW;i++){
+    const seg=segAt(R,baseIdx+i);
+    const z=i*SEG - basePct*SEG + 6;
+    const sc=projScale(z);
+    x+=dx; dx+=seg.curve*0.0022;
+    const cx= W/2 + (x - R.playerX) * sc * (W/2);
+    const cy= H/2 - sc * (seg.y - camY) * (H/2);
+    const rw= ROADW * sc * (W/2);
+    scr.push({ i, seg, x:cx, y:cy, w:rw, sc, z });
+  }
+  /* 路面（远→近） */
+  for(let i=DRAW-1;i>=1;i--){
+    const a=scr[i], b=scr[i-1];
+    if(a.y>=H+40) continue;
+    const gnd= night?env.groundN:env.ground;
+    ctx.fillStyle=gnd; ctx.fillRect(0, a.y, W, Math.max(1,b.y-a.y+1));
+    const rum= env.rumble[(Math.floor((baseIdx+i)/3)%2+2)%2];
+    quad(a.x-a.w*1.22, a.y, a.x+a.w*1.22, a.y, b.x-b.w*1.22, b.y, b.x+b.w*1.22, b.y, night?shade(rum,-42):rum);
+    quad(a.x-a.w, a.y, a.x+a.w, a.y, b.x-b.w, b.y, b.x+b.w, b.y, night?shade(env.road,-40):env.road);
+    if(Math.floor((baseIdx+i)/3)%2===0) quad(a.x-a.w*0.025, a.y, a.x+a.w*0.025, a.y, b.x-b.w*0.025, b.y, b.x+b.w*0.025, b.y, night?"#7d8062":"#e8e4c8");
+    if(i%9===0){ quad(a.x-a.w*0.72, a.y, a.x-a.w*0.62, a.y, b.x-b.w*0.72, b.y, b.x-b.w*0.62, b.y, night?"#7d8062":"#e8e4c8"); quad(a.x+a.w*0.62, a.y, a.x+a.w*0.72, a.y, b.x+b.w*0.62, b.y, b.x+b.w*0.72, b.y, night?"#7d8062":"#e8e4c8"); }
+  }
+  /* 路边物件 + 道具（远→近） */
+  for(let i=DRAW-1;i>=2;i--){
+    const ss=scr[i], seg=ss.seg;
+    for(const o of seg.objs){
+      if(o.hit) continue;
+      const ox= ss.x + o.side*(ss.w + (o.off-1.4)*ss.sc*1560);
+      const s= ss.sc*300;
+      if(s<2.5||s>300) continue;
+      drawRoadObject(env, o, ox, ss.y, s, night);
+    }
+    if(R.props) for(const p of R.props){
+      const pz=p.z-R.pos; if(pz<4) continue;
+      if(Math.floor(pz/SEG)!==i) continue;
+      drawProp(R,p,ss);
+    }
+  }
+  /* 车辆（远→近） */
+  const all=[];
+  for(const c of R.racers) all.push(c);
+  for(const c of R.traffic) all.push(c);
+  for(const c of R.cops) all.push(c);
+  all.sort((a,b)=>relZ(R,b)-relZ(R,a));
+  for(const c of all){
+    const rz=relZ(R,c);
+    if(rz<2||rz>DRAW*SEG-10) continue;
+    const f=rz/SEG, i0=clamp(Math.floor(f),0,DRAW-2), fr=f-i0;
+    const a=scr[i0], b=scr[i0+1];
+    const cx=lerp(a.x,b.x,fr)+ c.off*lerp(a.w,b.w,fr);
+    const cy=lerp(a.y,b.y,fr);
+    const pw= lerp(a.sc,b.sc,fr)*1560;
+    if(pw<4) continue;
+    drawCarShape(cx, cy, pw/1.5, c.def, c.kind==="cop", c.angle||0, R.time, c.busted);
+    if(c.kind==="cop" && R.role!=="cop"){ /* 警车顶灯反光 */
+      ctx.fillStyle="rgba(255,80,60,0.10)"; ctx.beginPath(); ctx.ellipse(cx,cy,pw*0.8,pw*0.3,0,0,7); ctx.fill();
+    }
+  }
+  /* 玩家车 */
+  drawPlayerCar(R, night);
+  drawHUD(R);
+}
+function relZ(R,c){
+  let dz=c.z - R.pos;
+  if(R.kind==="circuit"){ const L=R.trackLen; dz=((dz%L)+L)%L; if(dz>L*0.62) dz-=L; }
+  return dz;
+}
+function quad(x1,y1,x2,y2,x3,y3,x4,y4,color){
+  ctx.fillStyle=color; ctx.beginPath();
+  ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.lineTo(x4,y4); ctx.lineTo(x3,y3); ctx.closePath(); ctx.fill();
+}
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);
+  const r=clamp((n>>16)+amt,0,255), g=clamp(((n>>8)&255)+amt,0,255), b=clamp((n&255)+amt,0,255);
+  return "#"+((r<<16)|(g<<8)|b).toString(16).padStart(6,"0");
+}
+function drawSkyline(env, night, off, horizon){
+  ctx.save();
+  ctx.fillStyle= night? "rgba(8,12,22,0.92)" : "rgba(28,38,58,0.32)";
+  const bw=64;
+  for(let i=-1;i<9;i++){
+    const bx=i*bw - (off%bw);
+    const bh= 24+((Math.abs(i)*37+env.id.length*13)%40);
+    if(env.obj==="building"||env.id==="mclane"){ ctx.fillRect(bx, horizon-bh, bw-8, bh); }
+    else if(env.id==="desert"){ ctx.beginPath(); ctx.moveTo(bx,horizon); ctx.quadraticCurveTo(bx+bw/2,horizon-bh,bx+bw,horizon); ctx.fill(); }
+    else { ctx.beginPath(); ctx.moveTo(bx,horizon); ctx.lineTo(bx+bw/2,horizon-bh); ctx.lineTo(bx+bw,horizon); ctx.fill(); }
+  }
+  ctx.restore();
+}
+function drawRoadObject(env,o,x,y,s,night){
+  const kind= o.kind==="sign" ? "sign" : env.obj;
+  ctx.save(); ctx.translate(x,y);
+  if(kind==="sign"){
+    ctx.fillStyle="#5a4632"; ctx.fillRect(-s*0.03,-s*0.9,s*0.06,s*0.9);
+    ctx.fillStyle="#e8b400"; ctx.beginPath(); ctx.moveTo(0,-s*1.28); ctx.lineTo(s*0.36,-s*0.8); ctx.lineTo(-s*0.36,-s*0.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#1a1a1a"; ctx.font="bold "+Math.max(4,s*0.42)+"px sans-serif"; ctx.textAlign="center"; ctx.fillText("!",0,-s*0.86);
+  } else if(kind==="tree"||kind==="palm"){
+    ctx.fillStyle="#4a3826"; ctx.fillRect(-s*0.05,-s*0.7,s*0.1,s*0.7);
+    ctx.fillStyle= night?"#14401c":(kind==="palm"?"#2e8c46":"#1f6b2a");
+    ctx.beginPath(); ctx.ellipse(0,-s*0.95,s*0.42,s*0.34,0,0,7); ctx.fill();
+  } else if(kind==="cactus"){
+    ctx.fillStyle= night?"#175c2e":"#27a04b";
+    ctx.fillRect(-s*0.09,-s*1.0,s*0.18,s*1.0); ctx.fillRect(-s*0.3,-s*0.72,s*0.12,s*0.4); ctx.fillRect(s*0.18,-s*0.8,s*0.12,s*0.45);
+  } else if(kind==="building"){
+    ctx.fillStyle= night?"#131a28":"#6a7688"; ctx.fillRect(-s*0.42,-s*1.5,s*0.84,s*1.5);
+    ctx.fillStyle= night?"#ffd76a":"#aebdd2";
+    for(let r2=0;r2<4;r2++) for(let c2=0;c2<3;c2++) if((r2*3+c2)%3!==0) ctx.fillRect(-s*0.32+c2*s*0.24,-s*1.38+r2*s*0.3,s*0.13,s*0.16);
+  } else {
+    if((o.id%2)===0){ ctx.fillStyle=night?"#131a28":"#77828f"; ctx.fillRect(-s*0.36,-s*1.1,s*0.72,s*1.1); }
+    else { ctx.fillStyle="#4a3826"; ctx.fillRect(-s*0.05,-s*0.7,s*0.1,s*0.7); ctx.fillStyle=night?"#14401c":"#1f6b2a"; ctx.beginPath(); ctx.ellipse(0,-s*0.95,s*0.4,s*0.32,0,0,7); ctx.fill(); }
+  }
+  ctx.restore();
+}
+function drawProp(R,p,ss){
+  if(p.kind==="roadblock"){
+    for(const bx of p.lanes){
+      const pw=ss.sc*1560; if(pw<4) continue;
+      drawCarShape(ss.x+bx*ss.w, ss.y, pw/1.5, NPC_CARS[0], true, 0, R.time, false);
+    }
+  } else if(p.kind==="spikes"){
+    const wpx=ss.w*1.8, hh=Math.max(1.5,ss.sc*26);
+    ctx.fillStyle="#22242a"; ctx.fillRect(ss.x-wpx/2, ss.y-hh, wpx, hh);
+    ctx.fillStyle="#cfd6de"; const n2=Math.max(3,Math.floor(wpx/9));
+    for(let i=0;i<n2;i++){ const tx=ss.x-wpx/2+(i+0.5)*(wpx/n2); ctx.beginPath(); ctx.moveTo(tx-2,ss.y-hh); ctx.lineTo(tx+2,ss.y-hh); ctx.lineTo(tx,ss.y-hh-Math.max(2,ss.sc*44)); ctx.fill(); }
+  } else if(p.kind==="checkpoint"){
+    const s=ss.sc;
+    ctx.strokeStyle="#37e08b"; ctx.lineWidth=Math.max(2,s*60);
+    ctx.beginPath(); ctx.moveTo(ss.x-ss.w*1.05, ss.y); ctx.lineTo(ss.x-ss.w*1.05, ss.y-s*880); ctx.lineTo(ss.x+ss.w*1.05, ss.y-s*880); ctx.lineTo(ss.x+ss.w*1.05, ss.y); ctx.stroke();
+  } else if(p.kind==="camera"){
+    const s=ss.sc, cx=ss.x+ss.w*1.32;
+    ctx.fillStyle="#3a3f46"; ctx.fillRect(cx, ss.y-s*800, Math.max(2,s*44), s*800);
+    ctx.fillStyle="#e8ecf1"; ctx.fillRect(cx-s*110, ss.y-s*890, s*260, s*140);
+    ctx.fillStyle="#2f6bff"; ctx.fillRect(cx-s*70, ss.y-s*855, s*110, s*76);
+  }
+}
+function drawPlayerCar(R, night){
+  const def= R.role==="cop" ? NPC_CARS[0] : CARS[R.carIdx];
+  const tilt=R.input.left?-1:(R.input.right?1:0);
+  const s=122;
+  const x=W/2 + R.playerX*9.5 + tilt*7;
+  const y=H-6 + Math.sin(R.time*29)*R.speed*0.9;
+  if(night){ ctx.save(); ctx.globalAlpha=0.12; ctx.fillStyle="#ffe9a8";
+    ctx.beginPath(); ctx.moveTo(x-s*0.3,y-8); ctx.lineTo(x+s*0.3,y-8); ctx.lineTo(x+s*0.66,y-130); ctx.lineTo(x-s*0.66,y-130); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  drawCarShape(x, y, s, def, R.role==="cop", tilt, R.time, false, true);
+  if(R.nitroOn && R.speed>0.08){
+    ctx.save(); ctx.globalAlpha=0.85;
+    const fg=ctx.createLinearGradient(x,y,x,y+30);
+    fg.addColorStop(0,"rgba(120,200,255,0.95)"); fg.addColorStop(1,"rgba(255,120,30,0)");
+    ctx.fillStyle=fg;
+    const fl=16+Math.random()*12;
+    ctx.beginPath(); ctx.moveTo(x-s*0.27,y-1); ctx.lineTo(x-s*0.1,y+fl); ctx.lineTo(x,y-1); ctx.lineTo(x+s*0.1,y+fl); ctx.lineTo(x+s*0.27,y-1); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+}
+function drawCarShape(x,y,s,def,isCop,tilt,time,busted,isPlayer){
+  ctx.save(); ctx.translate(x,y); ctx.rotate((tilt||0)*0.03);
+  const wpx=s*1.5, hpx=s*0.62;
+  ctx.fillStyle="rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(0,2,wpx*0.52,hpx*0.16,0,0,7); ctx.fill();
+  ctx.fillStyle=def.color;
+  roundRect(-wpx/2,-hpx,wpx,hpx*0.72, s*0.09); ctx.fill();
+  ctx.fillStyle=def.color2;
+  roundRect(-wpx*0.36,-hpx*1.02,wpx*0.72,hpx*0.42, s*0.08); ctx.fill();
+  ctx.fillStyle="rgba(16,22,32,0.92)"; roundRect(-wpx*0.3,-hpx*0.98,wpx*0.6,hpx*0.3,s*0.05); ctx.fill();
+  if(def.style==="hyper"||def.style==="wedge"){ ctx.fillStyle=def.color2; ctx.fillRect(-wpx*0.52,-hpx*0.98,wpx*1.04,hpx*0.09); ctx.fillRect(-wpx*0.44,-hpx*0.9,s*0.05,hpx*0.24); ctx.fillRect(wpx*0.39,-hpx*0.9,s*0.05,hpx*0.24); }
+  if(def.style==="muscle"){ ctx.fillStyle=def.color2; ctx.fillRect(-wpx*0.3,-hpx*1.14,wpx*0.6,hpx*0.13); }
+  if(def.style==="suv"||def.style==="van"){ ctx.fillStyle=def.color2; roundRect(-wpx*0.4,-hpx*1.28,wpx*0.8,hpx*0.48,s*0.05); ctx.fill(); }
+  ctx.fillStyle= busted? "#5a1610" : "#ff2e2e";
+  ctx.fillRect(-wpx*0.44,-hpx*0.42,wpx*0.24,hpx*0.13); ctx.fillRect(wpx*0.2,-hpx*0.42,wpx*0.24,hpx*0.13);
+  ctx.fillStyle="#e8e8e8"; ctx.fillRect(-wpx*0.09,-hpx*0.4,wpx*0.18,hpx*0.14);
+  ctx.fillStyle="#0c0c0e";
+  ctx.fillRect(-wpx*0.52,-hpx*0.3,wpx*0.1,hpx*0.3); ctx.fillRect(wpx*0.42,-hpx*0.3,wpx*0.1,hpx*0.3);
+  if(isCop){
+    ctx.fillStyle="#101216"; ctx.fillRect(-wpx*0.5,-hpx*0.62,wpx,hpx*0.2);
+    ctx.fillStyle="#fff"; ctx.font="bold "+Math.max(3,s*0.13)+"px sans-serif"; ctx.textAlign="center"; ctx.fillText("POLICE",0,-hpx*0.46);
+    const ph=(Math.floor(time*4)%2===0);
+    ctx.fillStyle= ph?"#ff3b30":"#2f6bff"; ctx.fillRect(-wpx*0.2,-hpx*1.13,wpx*0.18,hpx*0.09);
+    ctx.fillStyle= ph?"#2f6bff":"#ff3b30"; ctx.fillRect(wpx*0.02,-hpx*1.13,wpx*0.18,hpx*0.09);
+  }
+  ctx.restore();
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+/* ============================================================
+   比赛引擎
+   cfg: { mode:'career'|'challenge'|'tutorial', type, env, night, laps, seed,
+          carIdx, role:'racer'|'cop', reward, evId, chId, stage }
+   ============================================================ */
+let R=null;
+function carStats(carIdx, modsArr){
+  const c=CARS[carIdx];
+  const m=modsArr||[0,0,0,0];
+  const mult=cat=>{ const lv=m[cat]; return lv>0? MOD_CATS[cat].mult[lv-1] : 1; };
+  return {
+    topMS: c.spd/3.6 * mult(0),
+    acc: (7.5 + c.acc*0.075) * mult(1),
+    hdl: (0.82 + c.hdl*0.0035) * mult(3),
+    nosPow: (0.55 + c.nos*0.008) * mult(2),
+    topKmh: c.spd * mult(0)
+  };
+}
+function startRace(cfg){
+  const isCircuit = cfg.type==="circuit"||cfg.type==="knockout";
+  const kind = isCircuit? "circuit":"sprint";
+  const track=buildTrack(cfg.seed, kind, cfg.stage||0);
+  const trackLen=track.length*SEG;
+  const laps= cfg.type==="circuit"||cfg.type==="knockout" ? (cfg.laps||3) : 1;
+  const totalDist= trackLen*laps;
+  const carIdx= cfg.carIdx!=null? cfg.carIdx : S.car;
+  const stats= cfg.role==="cop" ? { topMS:NPC_CARS[0].spd/3.6, acc:13.5, hdl:1.12, nosPow:1.1, topKmh:NPC_CARS[0].spd }
+                                : carStats(carIdx, (S.mods[String(carIdx)]||[0,0,0,0]));
+  const Rr=rng(cfg.seed^0x51f7);
+  R={
+    mode:cfg.mode, type:cfg.type, env:cfg.env, night:!!cfg.night, kind, track, trackLen, laps, totalDist,
+    carIdx, role:cfg.role||"racer", reward:cfg.reward||0, evId:cfg.evId, chId:cfg.chId, stage:cfg.stage||0,
+    pos:0, playerX:0, v:0, speed:0, phase:"count", countT:3.4, time:0, raceTime:0,
+    input:{ left:false, right:false, brake:false, nitro:false, sb:false, rb:false, sp:false },
+    nitro:0.55, sbMeter:0.6, sbActive:0, nitroOn:false, puncture:0,
+    racers:[], traffic:[], cops:[], props:[],
+    pursuit:{ active:false, meter:0, peak:0, coolT:0 },
+    lap:1, finished:false, finishTime:0, place:0, eliminated:[],
+    msg:"", msgT:0, msg2:"", msg2T:0,
+    cnt:{ nearMiss:0, objects:0, takedowns:0, crashes:0, demoCash:0, demoBounty:0, nosPass:0, nosBurnCars:new Set(), stops:0, fines:0 },
+    topKmh:0, dist:0, wrongDist:0, cleanRace:true,
+    cpIdx:0, timeLeft:0, camScores:[], camIdx:0, patrolT:0, target:null,
+    rbCd:0, spCd:0, rbTimer:14+Rr()*10, spTimer:26+Rr()*12,
+    tutStep:0, tutT:0, result:null, applied:false, auto:false,
+    trafficSeed:cfg.seed^0x77aa, lastTrafficZ:0, frame:0
+  };
+  /* 对手（竞速类） */
+  const raceTypes=["sprint","circuit","knockout","speedtrap"];
+  if(raceTypes.includes(cfg.type)){
+    const nR=5;
+    for(let i=0;i<nR;i++){
+      const ci=Math.max(0, Math.min(7, carIdx + (Rr()<0.5?-1:1)*Math.floor(Rr()*2) ));
+      const pace=(0.77 + (cfg.stage||0)*0.016 + (Rr()*0.05-0.025));
+      const z0=26+i*20+Rr()*8;
+      R.racers.push({ z: z0, startZ: z0, off:(Rr()*2-1)*5.5, v:0, topMS: stats.topMS*pace, def:CARS[ci], kind:"racer",
+        ci, progress:0, finished:false, finishTime:0, elim:false, laneSeed:Rr()*10, camSum:0, camN:0, totalled:0 });
+    }
+  }
+  /* 追捕/巡逻目标 */
+  if(cfg.type==="chase"||cfg.type==="patrol") spawnTarget(true);
+  if(cfg.type==="escape"){ R.pursuit.active=true; spawnCop(-60); spawnCop(-110); }
+  if(cfg.type==="checkpoint"){ setupCheckpoints(); }
+  if(cfg.type==="speedtrap"){ setupCameras(); }
+  if(cfg.type==="patrol"){ R.patrolT=180 + (cfg.stage||0)*6; }
+  R.stats=stats;
+  R.timeLeft = cfg.type==="checkpoint" ? 27 : 0;
+  showTouch(true, R.role==="cop");
+  return R;
+}
+function setupCheckpoints(){
+  const n=Math.max(4, Math.floor(R.totalDist/430));
+  for(let i=1;i<=n;i++) R.props.push({ z: i*(R.totalDist/(n+0.35)), kind:"checkpoint", passed:false });
+}
+function setupCameras(){
+  const n=Math.max(4, Math.floor(R.totalDist/430));
+  for(let i=1;i<=n;i++) R.props.push({ z: i*(R.totalDist/(n+0.3)), kind:"camera", passed:false });
+  R.camScores=R.racers.map(()=>0);
+}
+function spawnTarget(first){
+  const Rr=rng((R?R.trafficSeed:99)+ (R?R.cnt.stops*77:0) + (first?1:500));
+  const topKmh= (R.type==="patrol"? 192 + R.stage*5 : 212 + R.stage*8) + Rr()*12;
+  const tz=R.pos + 290 + Rr()*110;
+  R.target={ z: tz, startZ: tz, off:(Rr()*2-1)*4, v:0, topMS: topKmh/3.6,
+    def: CARS[1+Math.floor(Rr()*7)], kind:"target", progress:0, finished:false, totalled:0, puncture:0, laneSeed:Rr()*10 };
+  R.racers=[R.target];
+  say("目标出现：追上他！", 2.2);
+}
+function spawnCop(zoff){
+  const Rr=rng(Date.now()%100000 + R.cops.length*131);
+  R.cops.push({ z: R.pos+zoff, off:(Rr()*2-1)*5, v:R.v*0.8, topMS:0, def: NPC_CARS[R.cops.length%2], kind:"cop", totalled:0, laneSeed:Rr()*10 });
+}
+function say(t,dur){ R.msg=t; R.msgT=dur||2; }
+function say2(t,dur){ R.msg2=t; R.msg2T=dur||2; }
+
+/* ---------- 主步进 ---------- */
+function stepRace(dt){
+  if(!R||R.phase==="over") return;
+  R.time+=dt; R.frame++;
+  if(R.msgT>0) R.msgT-=dt;
+  if(R.msg2T>0) R.msg2T-=dt;
+  if(R.phase==="count"){
+    R.countT-=dt;
+    if(R.countT<=0){ R.phase="run"; say("GO!",1); beep(880,0.25,"square",0.06); }
+    renderStep(); return;
+  }
+  let ts=1;
+  if(R.sbActive>0){ ts=0.35; R.sbActive-=dt; if(R.sbActive<0)R.sbActive=0; }
+  const d=dt*ts;
+  R.raceTime+=d;
+  stepPlayer(d, dt);
+  stepRacers(d);
+  stepTraffic(d);
+  stepCops(d);
+  stepProps(d);
+  stepMode(d, dt);
+  renderStep();
+}
+function renderStep(){ if(typeof window!=="undefined" && window.__SKIP_RENDER){ renderFrames++; return; } render(R); }
+function curSeg(R){ return segAt(R, Math.floor(R.pos/SEG)); }
+function stepPlayer(d, dtReal){
+  const st=R.stats||(R.stats= R.role==="cop"? {topMS:NPC_CARS[0].spd/3.6,acc:13.5,hdl:1.12,nosPow:1.1,topKmh:NPC_CARS[0].spd} : carStats(R.carIdx,(S.mods[String(R.carIdx)]||[0,0,0,0])));
+  const inp=R.input;
+  const seg=curSeg(R);
+  const speedPct= R.v/st.topMS;
+  /* 子弹时间触发 */
+  if(inp.sb && R.sbMeter>0.25 && R.sbActive<=0){ R.sbActive=1.6; R.sbMeter-=0.25; beep(220,0.3,"sine",0.07,-120); }
+  /* 氮气 */
+  R.nitroOn = inp.nitro && R.nitro>0.02 && R.v>4;
+  if(R.nitroOn){
+    R.nitro=Math.max(0,R.nitro-0.30*d);
+    if(!R._nosCounted){ R._nosCounted=true; S.counters.nosUses++; }
+    if(R.frame%30===0){ /* 燃烧中超车计数在 stepRacers 中判定 */ }
+  } else R._nosCounted=false;
+  if(!R.nitroOn) R.nitro=Math.min(1, R.nitro + 0.016*d);
+  R.sbMeter=Math.min(1, R.sbMeter + 0.012*d);
+  let top=st.topMS * (R.nitroOn?1.13:1) * (R.puncture>0?0.55:1);
+  const offroad= Math.abs(R.playerX)>ROADW;
+  if(offroad) top*=0.5;
+  let acc= st.acc * (R.nitroOn? (1.5+st.nosPow*0.35):1);
+  if(R.v<top) R.v=Math.min(top, R.v + acc*d*(1 - R.v/(top*1.25)) );
+  else R.v=Math.max(top, R.v - 26*d);
+  if(inp.brake) R.v=Math.max(0, R.v - 30*d);
+  if(offroad) R.v=Math.max(0,R.v - 9*d);
+  /* 转向 */
+  const steer=(inp.left?-1:0)+(inp.right?1:0);
+  const hdlF= st.hdl * (R.puncture>0?0.62:1);
+  R.playerX += steer * d * (7.5 + R.v*0.62) * hdlF;
+  R.playerX -= seg.curve * speedPct * d * 7.2;
+  R.playerX=clamp(R.playerX,-17.5,17.5);
+  if(R.puncture>0) R.puncture-=d;
+  const adv=R.v*d;
+  R.pos+=adv; R.dist+=adv;
+  if(R.playerX<-6) R.wrongDist+=adv;
+  R.speed= R.v/st.topMS;
+  const kmh=R.v*3.6;
+  if(kmh>R.topKmh) R.topKmh=kmh;
+  /* 路边物件碰撞 */
+  if(Math.abs(R.playerX)>ROADW+0.6){
+    const s2=curSeg(R);
+    for(const o of s2.objs){
+      if(o.hit) continue;
+      const ox=o.side*(ROADW+ (o.off-1.4)*6.5);
+      if(Math.sign(ox)===Math.sign(R.playerX) && Math.abs(Math.abs(R.playerX)-Math.abs(ox))<3.4){
+        o.hit=true;
+        if(o.kind==="sign"){
+          R.cnt.objects++; R.cleanRace=false;
+          if(R.role==="cop"){ copPenalty("破坏财物受罚！"); }
+          else { R.cnt.demoCash+=150; R.cnt.demoBounty+=120; R.nitro=Math.min(1,R.nitro+0.1); say("破坏奖励！ Demolition!",1.2); }
+          R.v*=0.86; beep(140,0.15,"sawtooth",0.06); buzz(40);
+        }
+      }
+    }
+  }
+}
+function copPenalty(why){
+  R.pursuit.meter=Math.max(0,R.pursuit.meter-0.12);
+  R.cnt.fines+=200; say(why+" 罚款 $200",1.6); beep(180,0.2,"sawtooth",0.05);
+}
+function stepRacers(d){
+  const segBase=Math.floor(R.pos/SEG);
+  for(const c of R.racers){
+    if(c.elim||c.finished) continue;
+    if(c.totalled>0){ c.totalled-=d; c.v=Math.max(0,c.v-14*d); c.z+=c.v*d; c.progress=c.z-(c.startZ||0); continue; }
+    const cs=segAt(R, Math.floor(c.z/SEG));
+    let top=c.topMS * (1 - Math.min(0.30, Math.abs(cs.curve)*0.045));
+    /* 橡皮筋：与玩家差距过大时微调 */
+    const gap=(c.z - (c.startZ||0)) - R.pos;
+    if(gap>260) top*=0.965; else if(gap<-260) top*=1.03;
+    if(c.puncture>0){ top*=0.55; c.puncture-=d; }
+    /* 对手也会被交通车堵住（与玩家同等待遇） */
+    if(c.kind==="racer"){ for(const t of R.traffic){ const dz=t.z-c.z; if(t.dir>0&&dz>0&&dz<15&&Math.abs(t.off-c.off)<4.2){ top=Math.min(top, t.v*1.02); } } }
+    c.v += (top-c.v)*Math.min(1, 0.5*d) + (c.v<top? 4.5*d:0);
+    if(c.v>top) c.v=top;
+    /* 车道：跟随弯道 + 躲避交通 */
+    let targetOff= Math.sin(c.laneSeed + c.z*0.004)*4.2 - cs.curve*0.55;
+    for(const t of R.traffic){
+      const dz=t.z-c.z;
+      if(dz>0&&dz<42&&Math.abs(t.off-c.off)<5) targetOff= t.off + (c.off<=t.off?-5.5:5.5);
+    }
+    c.off += clamp(targetOff-c.off, -7*d, 7*d);
+    c.off=clamp(c.off,-8.6,8.6);
+    const prevZ=c.z;
+    c.z+=c.v*d; c.progress=c.z-(c.startZ||0);
+    if(c.kind!=="target" && R.type==="speedtrap"){
+      for(const p of R.props){ if(p.kind==="camera" && prevZ<p.z && c.z>=p.z){ c.camSum=(c.camSum||0)+c.v*3.6; } }
+    }
+    if(c.progress>=R.totalDist && !c.finished){ c.finished=true; c.finishTime=R.raceTime; }
+    /* 与玩家碰撞 */
+    const rz=c.z-R.pos;
+    if(Math.abs(rz)<6.5 && Math.abs(c.off-R.playerX)<3.6 && R.phase==="run"){
+      if(R.role==="cop" && c.kind==="target"){
+        R.pursuit.meter=Math.min(1,R.pursuit.meter+0.15);
+        S.counters.copRams++; c.v*=0.55; R.v*=0.8;
+        say("撞击目标！追捕表上升",1.1); crashFx();
+      } else if(R.nitroOn && R.v>c.v*1.06){
+        c.totalled=2.6; c.v*=0.3; R.cnt.takedowns++;
+        R.nitro=Math.min(1,R.nitro+0.18);
+        say(c.kind==="target"?"目标被撞停！":"撞毁对手！ Totalled!",1.3); crashFx();
+        if(R.nitroPassMark==null||R.raceTime-R.nitroPassMark>4){ R._nosPassRun=0; }
+        R.nitroPassMark=R.raceTime;
+      } else {
+        R.v*=0.62; c.v*=0.92; R.cnt.crashes++; R.cleanRace=false;
+        say("碰撞！ Crashed!",1); crashFx();
+      }
+      c.z+= 3;
+    }
+    /* 擦身超车 */
+    if(c.kind!=="target" && rz<0 && rz>-9 && (c._pm==null) && Math.abs(c.off-R.playerX)<6.5 && R.v>16){
+      c._pm=1; R.cnt.nearMiss++; R.nitro=Math.min(1,R.nitro+0.13); R.sbMeter=Math.min(1,R.sbMeter+0.1);
+      say("擦身超车！ Near Miss!",0.9);
+      if(R.nitroOn){ R._nosPassRun=(R._nosPassRun||0)+1; if(R._nosPassRun>S.counters.bestNosPass) S.counters.bestNosPass=R._nosPassRun; }
+    }
+    if(rz>4) c._pm=null;
+  }
+}
+function crashFx(){ beep(90,0.22,"sawtooth",0.08); buzz(70); const f=$("flash"); if(f){ f.style.opacity=0.5; setTimeout(()=>f.style.opacity=0,60); } }
+function stepTraffic(d){
+  /* 维持前方车流密度 */
+  const horizon=R.pos + DRAW*SEG + 300;
+  R.lastTrafficZ=Math.max(R.lastTrafficZ, R.pos+200);
+  const density = (R.type==="timetrial"||R.type==="checkpoint")? 0.5 : 0.65;
+  while(R.lastTrafficZ<horizon){
+    R.lastTrafficZ += 130 + Math.random()*190;
+    if(Math.random()>density) continue;
+    const oncoming = (R.kind==="sprint" && Math.random()<0.16);
+    const def=NPC_CARS[2+Math.floor(Math.random()*5)];
+    R.traffic.push({ z:R.lastTrafficZ, off: oncoming? -(5.5+Math.random()*3.5) : (Math.random()*11-5.5),
+      v: def.spd/3.6*(0.75+Math.random()*0.3), topMS:def.spd/3.6, def, kind:"traffic", dir: oncoming?-1:1, totalled:0 });
+  }
+  for(const t of R.traffic){
+    if(t.totalled>0){ t.totalled-=d; continue; }
+    t.z += (t.dir<0? -t.v : t.v)*d;
+    const rz=relZ(R,t);
+    if(Math.abs(rz)<6.5 && Math.abs(t.off-R.playerX)<3.5 && R.phase==="run"){
+      if(R.nitroOn && R.v>t.v*1.25 && t.dir>0){ t.totalled=3; R.cnt.takedowns++; say("撞毁车辆！",1); }
+      else {
+        R.v*=0.58; R.cnt.crashes++; R.cleanRace=false; S.counters.hitTraffic++;
+        if(R.role==="cop") copPenalty("撞击交通车受罚！");
+        say("撞上车辆！",1); crashFx();
+      }
+      t.z+= (t.dir<0?-4:4);
+    }
+    if(t.dir>0 && !t._pm && rz<0&&rz>-9&&Math.abs(t.off-R.playerX)<6.5&&R.v>16){ t._pm=1; R.cnt.nearMiss++; R.nitro=Math.min(1,R.nitro+0.13); say("擦身超车！ Near Miss!",0.9); }
+    if(rz>4) t._pm=null;
+  }
+  R.traffic=R.traffic.filter(t=>{ const rz=relZ(R,t); return rz>-160 && rz<DRAW*SEG+420; });
+}
+function stepCops(d){
+  if(R.role==="cop"){ stepCopProps(d); return; }
+  const P=R.pursuit;
+  const heatEvent = R.type==="escape";
+  const raceHeat = ["sprint","circuit","knockout","speedtrap","checkpoint"].includes(R.type) && R.stage>=1;
+  if(!P.active){
+    if(heatEvent){
+      R._escapeCd=(R._escapeCd==null? 9 : R._escapeCd-d);
+      if(R._escapeCd<=0){ P.active=true; P.meter=Math.max(P.meter,0.15); spawnCop(-70); spawnCop(-120); say("警察又追上来了！",1.6); }
+    } else if(raceHeat && R.raceTime>14){
+      P.active=true; R._copFactor=0.94; spawnCop(-130); if(R.stage>=4) spawnCop(-200);
+      say("警察来了！ The chase is on!",2);
+    }
+    if(!P.active) return;
+  }
+  let nearest=1e9;
+  for(const c of R.cops){
+    if(c.totalled>0){ c.totalled-=d; c.v=Math.max(0,c.v-16*d); c.z+=c.v*d; continue; }
+    const dz=R.pos-c.z;
+    const cs=segAt(R, Math.floor(c.z/SEG));
+    let top= R.stats.topMS * (dz>90? 1.07 : dz>30? 1.015 : 0.995) * (R._copFactor||0.99) * (1-Math.min(0.22,Math.abs(cs.curve)*0.035));
+    c.v += clamp(top-c.v, -18*d, 7*d);
+    c.z+=c.v*d;
+    let targetOff=R.playerX + Math.sin(R.time*0.7+c.laneSeed)*1.2;
+    c.off += clamp(targetOff-c.off, -8*d, 8*d);
+    const rz=c.z-R.pos;
+    nearest=Math.min(nearest, Math.abs(rz));
+    if(Math.abs(rz)<10 && Math.abs(c.off-R.playerX)<7){
+      P.meter=Math.min(1, P.meter + d*(heatEvent?0.135:0.055));
+      P.peak=Math.max(P.peak,P.meter);
+    }
+    if(Math.abs(rz)<7.5 && Math.abs(c.off-R.playerX)<4.4 && (c.ramCd||0)<=0){
+      c.ramCd=0.9;
+      P.meter=Math.min(1,P.meter+0.10); R.v*=0.94; c.v*=0.9; say("警察撞击你！",0.8); crashFx();
+      c.z-=3;
+    }
+    if(c.ramCd>0) c.ramCd-=d;
+    if(rz<-420){ c.z=R.pos-160-Math.random()*60; c.v=R.v*0.7; } /* 掉队警车传送回追击圈 */
+    if(R.nitroOn && Math.abs(rz)<7.5 && Math.abs(c.off-R.playerX)<4.4 && R.v>c.v*1.05){
+      c.totalled=4; R.cnt.takedowns++; R.nitro=Math.min(1,R.nitro+0.22); say("警车被撞停！",1.2);
+    }
+  }
+  if(nearest>46){ P.meter=Math.max(0,P.meter - d*0.085); P.coolT+=d; } else P.coolT=0;
+  if(P.meter<=0 && P.coolT>2.5){
+    P.active=false; R.cops.length=0; P.coolT=0;
+    R.cnt.escapes=(R.cnt.escapes||0)+1;
+    say("逃脱追捕！ Pursuit evaded",2); R.nitro=Math.min(1,R.nitro+0.3);
+    if(heatEvent){ R._escapeCd=16; }
+  }
+
+  /* 路障/钉刺 */
+  if(P.active && R.raceTime>12){
+    R.rbTimer-=d; R.spTimer-=d;
+    if(R.rbTimer<=0){ R.rbTimer=24+Math.random()*16; spawnRoadblock(R.pos+680); }
+    if(R.spTimer<=0){ R.spTimer=30+Math.random()*16; spawnSpikes(R.pos+620); }
+  }
+  if(P.meter>=1){ P.bustT=(P.bustT||0)+d; if(P.bustT>(heatEvent?1.0:2.2)) bustPlayer(); } else P.bustT=0;
+}
+function spawnRoadblock(z){
+  const gapLane=[-7.4,0,7.4][Math.floor(Math.random()*3)];
+  const lanes=[-7.4,0,7.4].filter(l=>l!==gapLane);
+  R.props.push({ kind:"roadblock", z, lanes, gapLane, resolved:false });
+  say("前方路障！ Roadblock ahead!",1.6);
+}
+function spawnSpikes(z){
+  const gapC=(Math.random()*12-6);
+  R.props.push({ kind:"spikes", z, gapC, resolved:false });
+  say("前方钉刺带！ Spikes ahead!",1.6);
+}
+function stepProps(d){
+  for(const p of R.props){
+    if(p.passed||p.resolved||p.forTarget) continue;
+    const rz=p.z-R.pos;
+    if(p.kind==="checkpoint" && rz<=0){ p.passed=true; R.cpIdx++; R.timeLeft+=13; say("检查点 +13秒！",0.9); beep(990,0.12,"square",0.05); }
+    if(p.kind==="camera" && rz<=0){
+      p.passed=true; R.camIdx++;
+      const spd=R.v*3.6;
+      R.camPlayerSum=(R.camPlayerSum||0)+spd;
+      if(spd>=R.stats.topKmh*0.9) R._freak=true;
+      say("测速 "+Math.round(spd)+" km/h！",0.9); beep(1200,0.08,"square",0.05);
+    }
+    if(p.kind==="roadblock" && rz<=0){
+      p.resolved=true;
+      let hitCar=false;
+      for(const l of p.lanes) if(Math.abs(R.playerX-l)<4.2) hitCar=true;
+      if(hitCar){
+        R.v*=0.3; R.pursuit.meter=Math.min(1,R.pursuit.meter+0.28); R.cnt.crashes++; R.cleanRace=false;
+        say("撞上路障！",1.2); crashFx();
+        if(R.role==="cop"&&R.target){ /* 警察模式：路障拦目标在 stepCopProps 处理 */ }
+      } else {
+        S.counters.rbAvoid++;
+        if(R.v>R.stats.topMS*0.55) say("冲破路障！ Breakthrough!",1.3); else say("绕过路障！",1);
+      }
+    }
+    if(p.kind==="spikes" && rz<=0){
+      p.resolved=true;
+      if(Math.abs(R.playerX-p.gapC)>3.4){
+        R.puncture=6; say("爆胎！ Tire puncture!",1.6); beep(160,0.3,"sawtooth",0.07); buzz(90);
+      } else { S.counters.spAvoid++; say("躲开钉刺带！",1); }
+    }
+  }
+  R.props=R.props.filter(p=> (p.z-R.pos)>-60 );
+}
+function stepCopProps(d){
+  /* 警察模式：玩家部署的路障/钉刺作用于目标 */
+  const t=R.target; if(!t) return;
+  if(R.input.rb && R.rbCd<=0){ R.rbCd=11; R.props.push({ kind:"roadblock", z: t.z+250, lanes:[-7.4,0,7.4].filter((_,i)=>i!==Math.floor(Math.random()*3)), gapC:0, forTarget:true, resolved:false }); say("已布设路障！",1.1); beep(700,0.1,"square",0.05); }
+  if(R.input.sp && R.spCd<=0){ R.spCd=11; R.props.push({ kind:"spikes", z: t.z+210, gapC:(Math.random()*12-6), forTarget:true, resolved:false }); say("已布设钉刺带！",1.1); beep(700,0.1,"square",0.05); }
+  R.rbCd=Math.max(0,R.rbCd-d); R.spCd=Math.max(0,R.spCd-d);
+  for(const p of R.props){
+    if(p.resolved||!p.forTarget) continue;
+    if(t.z>=p.z){
+      p.resolved=true;
+      if(p.kind==="roadblock"){ t.totalled=Math.max(t.totalled,2.2); t.v*=0.3; R.pursuit.meter=Math.min(1,R.pursuit.meter+0.38); say("路障拦住了目标！",1.3); }
+      else { t.puncture=5; R.pursuit.meter=Math.min(1,R.pursuit.meter+0.22); say("目标爆胎！",1.3); }
+    }
+  }
+  /* 贴近涨表 */
+  const dz=t.z-R.pos;
+  if(dz>-26 && dz<12 && Math.abs(t.off-R.playerX)<7.5){
+    R.pursuit.meter=Math.min(1,R.pursuit.meter + d*0.24);
+  } else {
+    R.pursuit.meter=Math.max(0.05, R.pursuit.meter - d*0.02);
+  }
+}
+function bustPlayer(){
+  S.counters.busts++;
+  finishRace({ win:false, medal:0, reason:"被捕了！ Busted!", bounty:0, cash:0 });
+}
+/* ---------- 模式结算 ---------- */
+function playerPlace(){
+  let place=1;
+  for(const c of R.racers){ if(c.kind==="target") continue; if(!c.elim && c.progress>R.pos) place++; }
+  return place;
+}
+function stepMode(d, dtReal){
+  const T=R.type;
+  if(T==="tutorial"){ stepTutorial(d); }
+  /* 圈数 */
+  if(R.kind==="circuit"){
+    const lapNow=Math.floor(R.pos/R.trackLen)+1;
+    if(lapNow>R.lap){ R.lap=lapNow; if(R.lap<=R.laps) say("第 "+R.lap+" 圈 / 共 "+R.laps+" 圈",1.4);
+      if(T==="knockout") knockoutElim();
+    }
+  }
+  if(T==="checkpoint"){
+    R.timeLeft-=d;
+    if(R.timeLeft<=0){ finishRace({ win:false, medal:0, reason:"时间耗尽！", bounty:0, cash:0 }); return; }
+  }
+  if(T==="patrol"){
+    R.patrolT-=d;
+    if(R.pursuit.meter>=1){ stopTarget(); }
+    if(R.patrolT<=0){ patrolFinish(); return; }
+    if(R.target && R.target.progress>R.totalDist+3000){ /* 目标逃远：换下一个 */ R.cnt.escapes=(R.cnt.escapes||0)+1; say("目标逃脱！ Suspect escaped",1.4); spawnTarget(false); R.pursuit.meter=0.1; }
+  }
+  if(T==="chase"){
+    if(R.pursuit.meter>=1){ chaseFinish(true); return; }
+    if(R.target && R.target.progress>=R.totalDist){ chaseFinish(false); return; }
+  }
+  if(T==="knockout"){
+    const winner=R.racers.find(c=>c.finished&&!c.elim);
+    if(winner && R.pos<R.totalDist){ finishRace({ win:false, medal:2, reason:"对手率先冲线，你获得第 2 名", bounty:Math.round(R.reward*0.7), cash:400, place:2 }); return; }
+  }
+  if(T==="escape"||T==="sprint"||T==="circuit"||T==="timetrial"||T==="checkpoint"||T==="speedtrap"||T==="knockout"){
+    if(R.pos>=R.totalDist && !R.finished){
+      R.finished=true; R.finishTime=R.raceTime;
+      finishByType();
+    }
+  }
+}
+function knockoutElim(){
+  /* 每圈淘汰末位 */
+  const alive=R.racers.filter(c=>!c.elim&&c.kind!=="target");
+  if(!alive.length) return;
+  const standings=alive.map(c=>({c, prog:c.progress})).sort((a,b)=>a.prog-b.prog);
+  const playerLast = R.pos<standings[0].prog;
+  if(playerLast){
+    const medal= alive.length<=1?2 : alive.length===2?1 : 0;
+    finishRace({ win:false, medal, reason:"你被淘汰了！ Knocked out!", bounty:Math.round(R.reward*(medal===2?0.7:medal===1?0.5:0.2)), cash:120 });
+    return;
+  }
+  const last=standings[0].c;
+  last.elim=true; R.eliminated.push(last);
+  say("一名车手被淘汰！ 已出局 "+R.eliminated.length+" 人",1.4);
+}
+function stopTarget(){
+  S.counters.tickets++;
+  R.cnt.stops++;
+  say("截停车辆！ +1 罚单",1.5); beep(760,0.15,"square",0.06);
+  R.pursuit.meter=0.12;
+  spawnTarget(false);
+}
+function chaseFinish(stopped){
+  if(stopped){
+    S.counters.tickets++;
+    const frac=R.target? R.target.progress/R.totalDist : 0;
+    const medal= frac<0.35?3 : frac<0.6?2 : 1;
+    finishRace({ win:true, medal, reason:"目标已被截停！", bounty:Math.round(R.reward*(medal===3?1:medal===2?0.7:0.5)), cash:400+medal*220 });
+  } else {
+    finishRace({ win:false, medal:0, reason:"嫌疑人逃脱！ Suspect escaped", bounty:0, cash:0 });
+  }
+}
+function patrolFinish(){
+  const need=2+Math.ceil(R.stage*0.6);
+  const stops=R.cnt.stops;
+  const medal= stops>=need+3?3 : stops>=need+1?2 : stops>=need?1 : 0;
+  finishRace({ win:medal>0, medal, reason:"巡逻结束：截停 "+stops+" 辆（奖牌线 "+need+" 辆）",
+    bounty: medal? Math.round(R.reward*(medal===3?1:medal===2?0.7:0.5)) : 0, cash: medal? 300+stops*160:0 });
+}
+function ttTargets(){
+  const pace=R.stats.topMS;
+  return { gold: R.totalDist/(pace*0.815), silver: R.totalDist/(pace*0.755), bronze: R.totalDist/(pace*0.695) };
+}
+function finishByType(){
+  const T=R.type, place=playerPlace();
+  if(T==="sprint"||T==="circuit"){
+    const medal= place===1?3: place===2?2: place===3?1:0;
+    finishRace({ win:place===1, medal, reason:"完赛名次：第 "+place+" 名",
+      bounty: Math.round(R.reward*(medal===3?1:medal===2?0.7:medal===1?0.5:0.08)), cash: medal? 350+ (4-place)*130 : 90, place });
+  }
+  else if(T==="knockout"){
+    finishRace({ win:true, medal:3, reason:"你是最后的赢家！", bounty:R.reward, cash:800, place:1 });
+  }
+  else if(T==="timetrial"){
+    const tg=ttTargets(), t=R.finishTime;
+    const medal= t<=tg.gold?3: t<=tg.silver?2: t<=tg.bronze?1:0;
+    finishRace({ win:medal>0, medal, reason:"用时 "+fmtTime(t)+"（金牌线 "+fmtTime(tg.gold)+"）",
+      bounty: Math.round(R.reward*(medal===3?1:medal===2?0.7:medal===1?0.5:0)), cash: medal? 300+medal*160:0 });
+  }
+  else if(T==="checkpoint"){
+    const left=R.timeLeft;
+    const medal= left>=13?3: left>=7?2: 1;
+    finishRace({ win:true, medal, reason:"全部检查点通过！剩余 "+left.toFixed(1)+" 秒",
+      bounty: Math.round(R.reward*(medal===3?1:medal===2?0.7:0.5)), cash: 320+medal*170 });
+  }
+  else if(T==="speedtrap"){
+    const scores=R.racers.map(c=>c.camSum||0);
+    const mine=R.camPlayerSum||0;
+    let place=1; for(const sc of scores) if(sc>mine) place++;
+    const medal= place===1?3: place===2?2: place===3?1:0;
+    if(R._freak) unlockTrophy("freak");
+    finishRace({ win:place===1, medal, reason:"测速总分 "+Math.round(mine)+" km/h，第 "+place+" 名",
+      bounty: Math.round(R.reward*(medal===3?1:medal===2?0.7:medal===1?0.5:0.08)), cash: medal? 350+(4-place)*130:90, place });
+  }
+  else if(T==="escape"){
+    const peak=R.pursuit.peak;
+    const medal= peak<0.55?3: peak<0.82?2:1;
+    finishRace({ win:true, medal, reason:"成功逃逸抵达终点！（追捕表峰值 "+Math.round(peak*100)+"%）",
+      bounty: Math.round(R.reward*(medal===3?1:medal===2?0.7:0.5)), cash: 420+medal*180 });
+  }
+}
+function stepTutorial(d){
+  const steps=[
+    { z:60,  txt:"你的车会自动加速到极速。" },
+    { z:300, txt:"按 ▼ 或 8 刹车；◀ ▶ 或 4/6 转向。" },
+    { z:650, txt:"小心迎面来车！" },
+    { z:1000, txt:"按 OK 或 5 启动子弹时间（Speedbreaker）。" },
+    { z:1400, txt:"按 ▲ 或 2 使用氮气。氮气会随时间回复，擦身超车、撞毁物件、撞停警车都能加速回复。" },
+    { z:2000, txt:"警察可能拦截你：追捕表在警察接近时上涨，涨满就被捕；拉开距离可使其消退。" },
+    { z:2600, txt:"注意：警察会布设路障与钉刺带！" },
+    { z:3200, txt:"干得好！教程完成——去赢赛事、赚赏金、解锁新车吧。" }
+  ];
+  while(R.tutStep<steps.length && R.pos>steps[R.tutStep].z){ say(steps[R.tutStep].txt, 4.2); R.tutStep++; }
+  if(R.tutStep===4 && !R._tutCop){ R._tutCop=true; R.pursuit.active=true; spawnCop(-80); }
+  if(R.pos>=R.totalDist && !R.finished){
+    R.finished=true;
+    finishRace({ win:true, medal:3, reason:"教程完成！", bounty:600, cash:200, tutorial:true });
+  }
+}
+function finishRace(res){
+  if(R.phase==="over") return;
+  R.phase="over"; R.result=res;
+  /* 里程与全局计数 */
+  S.counters.miles += R.dist/1609.34;
+  S.counters.wrongKm += R.wrongDist/1000;
+  if(R.cleanRace && res.win) unlockTrophy("safety");
+  if(R.topKmh>=402) unlockTrophy("mach1");
+  if(res.win && res.medal===3){
+    if(R.role==="cop") unlockTrophy("cadet"); else unlockTrophy("heating");
+  }
+  if(R.mode!=="tutorial"){
+    if(R.role==="cop") S.copDriven=true; else S.carsDriven[String(R.carIdx)]=true;
+  }
+  persist();
+  onRaceOver(res);
+}
+
+/* ============================================================
+   HUD
+   ============================================================ */
+function drawHUD(R){
+  ctx.save();
+  ctx.textAlign="left";
+  const kmh=R.v*3.6;
+  const dispV= S.opt.units==="mph"? Math.round(kmh*0.621) : Math.round(kmh);
+  const unit= S.opt.units==="mph"? "MPH":"km/h";
+  /* 顶部信息条 */
+  ctx.fillStyle="rgba(4,6,10,0.55)"; ctx.fillRect(0,0,W,30);
+  ctx.fillStyle="#ffcf4d"; ctx.font="bold 14px sans-serif";
+  let leftTxt="";
+  if(R.type==="circuit"||R.type==="knockout") leftTxt="第 "+Math.min(R.lap,R.laps)+"/"+R.laps+" 圈 · 第 "+playerPlace()+" 名";
+  else if(R.type==="sprint"||R.type==="speedtrap") leftTxt= R.racers.length? "第 "+playerPlace()+" 名" : "";
+  else if(R.type==="timetrial") leftTxt="用时 "+fmtTime(R.raceTime);
+  else if(R.type==="checkpoint") leftTxt="检查点 "+R.cpIdx+"/"+R.props.filter(p=>p.kind==="checkpoint").length;
+  else if(R.type==="escape") leftTxt="逃逸进度 "+Math.floor(R.pos/R.totalDist*100)+"%";
+  else if(R.type==="chase") leftTxt=R.target? "目标距离 "+Math.max(0,Math.round((R.target.z-R.pos)))+"m" : "";
+  else if(R.type==="patrol") leftTxt="已截停 "+R.cnt.stops+" 辆";
+  else if(R.type==="tutorial") leftTxt="教程";
+  ctx.fillText(leftTxt, 10, 20);
+  ctx.textAlign="right"; ctx.fillStyle="#e8ecf1";
+  ctx.fillText(fmtTime(R.raceTime), W-10, 20);
+  ctx.textAlign="left";
+  /* 特殊计时 */
+  ctx.textAlign="center";
+  if(R.type==="checkpoint"){ ctx.font="bold 26px sans-serif"; ctx.fillStyle= R.timeLeft<8?"#ff5a3c":"#37e08b"; ctx.fillText(Math.max(0,R.timeLeft).toFixed(1), W/2, 58); }
+  if(R.type==="patrol"){ ctx.font="bold 22px sans-serif"; ctx.fillStyle="#ffcf4d"; ctx.fillText("剩余 "+Math.max(0,R.patrolT).toFixed(0)+" 秒", W/2, 58); }
+  if(R.type==="speedtrap"){ ctx.font="bold 15px sans-serif"; ctx.fillStyle="#aee2ff"; ctx.fillText("测速总分 "+Math.round(R.camPlayerSum||0), W/2, 52); }
+  /* 追捕表 */
+  if(R.pursuit.active || R.role==="cop"){
+    const mw=190, mx=(W-mw)/2;
+    ctx.fillStyle="rgba(4,6,10,0.6)"; ctx.fillRect(mx-6,34,mw+12,17);
+    ctx.fillStyle="#3a3f46"; ctx.fillRect(mx,40,mw,6);
+    const mg=ctx.createLinearGradient(mx,0,mx+mw,0);
+    mg.addColorStop(0,"#2f6bff"); mg.addColorStop(0.6,"#ffb52e"); mg.addColorStop(1,"#ff3b30");
+    ctx.fillStyle=mg; ctx.fillRect(mx,40,mw*R.pursuit.meter,6);
+    ctx.fillStyle="#fff"; ctx.font="bold 10px sans-serif";
+    ctx.fillText(R.role==="cop"?"追捕表 PURSUIT":"被追捕 PURSUIT", W/2, 38);
+    if(R.role==="cop"){ ctx.font="11px sans-serif"; ctx.fillStyle="#d8dde6"; ctx.fillText("路障 "+(R.rbCd>0?Math.ceil(R.rbCd)+"s":"就绪[1]")+" · 钉刺 "+(R.spCd>0?Math.ceil(R.spCd)+"s":"就绪[3]"), W/2, 64); }
+  }
+  /* 进度条 */
+  if(R.type!=="patrol"){
+    const pw=200, px=(W-pw)/2;
+    ctx.fillStyle="rgba(4,6,10,0.5)"; ctx.fillRect(px-4,H-16,pw+8,9);
+    ctx.fillStyle="#3a3f46"; ctx.fillRect(px,H-13,pw,3.5);
+    ctx.fillStyle="#ffcf4d"; ctx.fillRect(px,H-13,pw*clamp(R.pos/R.totalDist,0,1),3.5);
+    if(R.kind==="sprint") for(const c of R.racers){ if(c.kind==="target")continue; ctx.fillStyle="#e8ecf1"; ctx.fillRect(px+pw*clamp(c.progress/R.totalDist,0,1)-1,H-14.5,2,6); }
+  }
+  /* 速度表（右下） */
+  ctx.textAlign="right";
+  ctx.fillStyle="#fff"; ctx.font="bold 34px sans-serif";
+  ctx.fillText(dispV, W-14, H-38);
+  ctx.font="12px sans-serif"; ctx.fillStyle="#aeb9c6"; ctx.fillText(unit, W-14, H-22);
+  /* 氮气条 */
+  ctx.fillStyle="rgba(4,6,10,0.55)"; ctx.fillRect(W-134,H-16,120,8);
+  ctx.fillStyle="#274b66"; ctx.fillRect(W-132,H-14.5,116,5);
+  ctx.fillStyle= R.nitroOn? "#7fd4ff":"#37a8e0"; ctx.fillRect(W-132,H-14.5,116*R.nitro,5);
+  ctx.font="10px sans-serif"; ctx.fillStyle="#aee2ff"; ctx.fillText("氮气", W-14, H-20);
+  /* 子弹时间条（左下） */
+  ctx.textAlign="left";
+  ctx.fillStyle="rgba(4,6,10,0.55)"; ctx.fillRect(10,H-16,100,8);
+  ctx.fillStyle="#463a66"; ctx.fillRect(12,H-14.5,96,5);
+  ctx.fillStyle="#b79aff"; ctx.fillRect(12,H-14.5,96*R.sbMeter,5);
+  ctx.font="10px sans-serif"; ctx.fillStyle="#ddc8ff"; ctx.fillText("子弹时间", 12, H-20);
+  if(R.puncture>0){ ctx.font="bold 15px sans-serif"; ctx.fillStyle="#ff5a3c"; ctx.fillText("爆胎！", 12, H-44); }
+  /* 中央消息 */
+  ctx.textAlign="center";
+  if(R.msgT>0 && R.msg){ ctx.font="bold 21px sans-serif"; ctx.fillStyle="#ffe9a8"; ctx.strokeStyle="rgba(0,0,0,0.7)"; ctx.lineWidth=4; ctx.strokeText(R.msg,W/2,96); ctx.fillText(R.msg,W/2,96); }
+  if(R.msg2T>0 && R.msg2){ ctx.font="14px sans-serif"; ctx.fillStyle="#d8dde6"; ctx.fillText(R.msg2,W/2,120); }
+  /* 倒计时 */
+  if(R.phase==="count"){
+    const n3=Math.ceil(R.countT);
+    ctx.fillStyle="rgba(0,0,0,0.35)"; ctx.fillRect(0,0,W,H);
+    for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(W/2-44+i*44, 130, 15, 0, 7); ctx.fillStyle= (3-n3)>=i? (n3===1?"#37e08b":"#ff3b30") : "#3a3f46"; ctx.fill(); }
+    ctx.font="bold 44px sans-serif"; ctx.fillStyle="#fff";
+    ctx.fillText(R.countT>0.6? String(Math.min(3,n3)) : "GO!", W/2, 210);
+  }
+  if(R.sbActive>0){ ctx.fillStyle="rgba(120,80,255,0.10)"; ctx.fillRect(0,0,W,H); }
+  ctx.restore();
+}
+
+/* ============================================================
+   奖杯
+   ============================================================ */
+function unlockTrophy(id){
+  if(S.trophies[id]) return;
+  S.trophies[id]=true; persist();
+  const t=TROPHIES.find(t=>t.id===id);
+  if(t) toast("🏆 奖杯解锁："+t.name);
+  beep(1046,0.14,"square",0.05); setTimeout(()=>beep(1318,0.2,"square",0.05),130);
+}
+function checkCounterTrophies(){
+  for(const t of TROPHIES){
+    if(!t.cnt||S.trophies[t.id]) continue;
+    const v=S.counters[t.cnt]||0;
+    if(v>=(t.goal||1)) unlockTrophy(t.id);
+  }
+  if(S.events && EVENTS.every(e=>{ const r=S.events[e.id]; return r&&r.medal>0; })) {}
+  const racerGold=EVENTS.filter(e=>!["chase","patrol"].includes(e.type)).every(e=>{ const r=S.events[e.id]; return r&&r.medal===3; });
+  const copGold=EVENTS.filter(e=>["chase","patrol"].includes(e.type)).every(e=>{ const r=S.events[e.id]; return r&&r.medal===3; });
+  const allGold=EVENTS.every(e=>{ const r=S.events[e.id]; return r&&r.medal===3; });
+  if(racerGold) unlockTrophy("prize");
+  if(copGold) unlockTrophy("topcop");
+  if(allGold) unlockTrophy("need");
+  if(Object.keys(S.carsDriven).length>=8 && S.copDriven) unlockTrophy("petrol");
+}
+
+/* ============================================================
+   UI：菜单系统（对齐前作 ovl 规范）
+   ============================================================ */
+let toastTimer=null;
+function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none",2400); }
+function showOvl(id){
+  for(const o of ["ovlTitle","ovlMenu","ovlCard"]) $(o).classList.toggle("on", o===id);
+  if(!id) for(const o of ["ovlTitle","ovlMenu","ovlCard"]) $(o).classList.remove("on");
+}
+let MENU=null; /* {title, items:[{label,right,desc,dis,act}], sel, onBack} */
+function openMenu(title, items, onBack){
+  MENU={ title, items, sel:0, onBack };
+  showOvl("ovlMenu");
+  $("menuTitle").textContent=title;
+  renderMenu();
+}
+function renderMenu(){
+  const list=$("menuList"); list.innerHTML="";
+  MENU.items.forEach((it,i)=>{
+    const d=document.createElement("div");
+    d.className="mbtn"+(i===MENU.sel?" sel":"")+(it.dis?" dis":"");
+    d.innerHTML=(it.kb? '<span class="kb-badge">'+it.kb+'</span>':"")+escapeHtml(it.label)+(it.right? '<span class="r">'+escapeHtml(it.right)+'</span>':"");
+    d.onclick=()=>{ MENU.sel=i; renderMenu(); menuOk(); };
+    list.appendChild(d);
+  });
+  const cur=MENU.items[MENU.sel];
+  $("menuDesc").textContent= cur? (cur.desc||"") : "";
+  updateSoft();
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function menuMove(dir){ if(!MENU) return; const n=MENU.items.length; MENU.sel=((MENU.sel+dir)%n+n)%n; beep(660,0.05,"square",0.03); renderMenu(); }
+function menuOk(){
+  if(!MENU) return;
+  const it=MENU.items[MENU.sel];
+  if(!it||it.dis) return;
+  beep(880,0.06,"square",0.04);
+  if(it.act) it.act();
+}
+function menuBack(){ if(MENU&&MENU.onBack){ const f=MENU.onBack; MENU=null; f(); } else if(MENU){ MENU=null; showTitle(); } }
+function openCard(html){ showOvl("ovlCard"); $("cardBox").innerHTML=html; MENU=null; updateSoft(); }
+function updateSoft(){
+  const racing= R && R.phase!=="over" && !MENU && !$("ovlCard").classList.contains("on") && !$("ovlTitle").classList.contains("on") && !$("ovlMenu").classList.contains("on");
+  $("softL").textContent= racing? "暂停" : "选项";
+  $("softC").textContent="选择";
+  $("softR").textContent= MENU? "返回" : (racing? "暂停":"返回");
+}
+/* ---------- 标题 ---------- */
+function showTitle(){
+  MENU=null; showOvl("ovlTitle");
+  const items=[
+    { label:"赛事地图（生涯）", kb:"1", act:openMap },
+    { label:"挑战模式", kb:"2", act:openChallenges },
+    { label:"车库", kb:"3", act:openGarage },
+    { label:"奖杯", kb:"4", act:openTrophies },
+    { label:"教程", kb:"5", act:startTutorial },
+    { label:"选项", kb:"6", act:openOptions },
+    { label:"帮助", kb:"7", act:openHelp },
+    { label:"关于", kb:"8", act:openAbout }
+  ];
+  const list=$("titleMenu"); list.innerHTML="";
+  items.forEach((it,i)=>{
+    const d=document.createElement("div");
+    d.className="mbtn";
+    d.innerHTML='<span class="kb-badge">'+it.kb+'</span>'+it.label;
+    d.onclick=it.act;
+    list.appendChild(d);
+  });
+  $("stLeft").textContent="极品飞车-最高通缉 · 赏金 "+Math.round(S.bounty)+" · "+fmtMoney(S.cash);
+  updateSoft();
+}
+/* ---------- 赛事地图 ---------- */
+function medalMark(m){ return m===3?"🥇":m===2?"🥈":m===1?"🥉":"·"; }
+function openMap(){
+  const items=[];
+  for(let s=0;s<6;s++){
+    const un=stageUnlocked(s);
+    items.push({ label:"— 第 "+(s+1)+" 阶段 —", right: un? (STAGE_GATES[s]? "已解锁":"") : "需总赏金 "+STAGE_GATES[s], dis:true, desc: un? "本阶段赛事已开放。" : "累计赏金达到 "+STAGE_GATES[s]+" 解锁本阶段（当前总赏金 "+Math.round(S.totalBounty)+"）。" });
+    for(const ev of EVENTS.filter(e=>e.stage===s)){
+      const rec=S.events[ev.id];
+      const eu=eventUnlocked(ev);
+      items.push({
+        label:(rec?medalMark(rec.medal):"·")+" "+TYPES[ev.type].name+" · "+ENVS[ev.env].name+(ev.night?"（夜）":""),
+        right: eu? fmtBounty(ev.reward) : "🔒",
+        desc: eu? eventDesc(ev) : "未解锁：先完成前一场赛事。",
+        dis:!eu,
+        act:()=>confirmEvent(ev)
+      });
+    }
+  }
+  openMenu("赛事地图 · FAIRHAVEN 费尔黑文", items, showTitle);
+}
+function eventDesc(ev){
+  const rec=S.events[ev.id];
+  return TYPES[ev.type].en+" "+TYPES[ev.type].name+"｜"+TYPES[ev.type].desc+
+    "\n环境："+ENVS[ev.env].name+(ev.type==="circuit"||ev.type==="knockout"? "｜圈数："+ev.laps+" 圈":"")+
+    "｜金牌赏金："+fmtBounty(ev.reward)+
+    (rec? "\n最佳成绩："+(rec.best? (ev.type==="timetrial"? fmtTime(rec.best) : "第 "+rec.best+" 名/达标") : "—")+"｜已获奖牌："+["无","铜","银","金"][rec.medal] : "\n尚未完赛。")+
+    "\n出战车辆："+CARS[S.car].cn+"（在车库更换）";
+}
+function confirmEvent(ev){
+  openCard("<h3>"+TYPES[ev.type].name+" · "+ENVS[ev.env].name+"</h3><p>"+escapeHtml(eventDesc(ev)).replace(/\n/g,"<br>")+"</p>"+
+    "<div class='rowbtns'><div class='mbtn' id='cbGo'>开始比赛</div><div class='mbtn' id='cbBack'>返回</div></div>");
+  $("cbGo").onclick=()=>{ showOvl(null); startCareerEvent(ev); };
+  $("cbBack").onclick=()=>openMap();
+}
+function startCareerEvent(ev){
+  startRace({ mode:"career", evId:ev.id, type:ev.type, env:ev.env, night:ev.night, laps:ev.laps,
+    seed:ev.seed, reward:ev.reward, stage:ev.stage, role: TYPES[ev.type].role||"racer", carIdx:S.car });
+}
+/* ---------- 挑战 ---------- */
+function openChallenges(){
+  const items=CHALLENGES.map((ch,i)=>{
+    const rec=S.challenges[i];
+    return { label:(rec?medalMark(rec):"·")+" "+ch.name+" · "+ch.cn, right: TYPES[ch.type].name,
+      desc: ch.name+"（"+ch.cn+"）｜"+TYPES[ch.type].desc+"\n指定车辆："+CARS[ch.car].cn+"｜环境："+ENVS[ch.env].name+(ch.night?"（夜）":"")+"\n挑战表出自原版语言包；指定车以 2D 版车辆梯度替代（见关于页）。",
+      act:()=>{ showOvl(null); startRace({ mode:"challenge", chId:i, type:ch.type, env:ch.env, night:ch.night, laps:3,
+        seed:9100+i*173, reward:5000+i*2500, stage:Math.floor(i/2), role: ch.cop?"cop":(TYPES[ch.type].role||"racer"), carIdx:ch.car }); } };
+  });
+  openMenu("挑战模式 CHALLENGE", items, showTitle);
+}
+/* ---------- 车库 ---------- */
+function statRow(name,val){ return "<div style='font-size:12px;color:#aeb9c6'>"+name+" "+Math.round(val)+"</div><div class='statbar'><i style='width:"+clamp(val,0,100)+"%'></i></div>"; }
+function openGarage(){
+  const items=CARS.map((c,i)=>{
+    const owned=!!S.owned[String(i)];
+    return { label:(S.car===i?"▶ ":"")+c.cn, right: owned? (S.car===i?"出战中":"已拥有") : fmtBounty(c.price),
+      desc: c.name+"\n极速 "+c.spd+" km/h｜加速 "+c.acc+"｜操控 "+c.hdl+"｜氮气 "+c.nos+(owned?"":"\n购买需要赏金 "+c.price+"（当前 "+Math.round(S.bounty)+"）。赢赛事与破坏奖励可赚赏金。"),
+      act:()=>carDetail(i) };
+  });
+  items.push({ label:"改装店", right:fmtMoney(S.cash), desc:"为当前车辆购买改装（现金结算）。4 个类别 × 4 级，价格与倍率照原版 tunershop.bin 实测。", act:openMods });
+  openMenu("车库 GARAGE", items, showTitle);
+}
+function carDetail(i){
+  const c=CARS[i], owned=!!S.owned[String(i)];
+  const mods=S.mods[String(i)]||[0,0,0,0];
+  const st=carStats(i,mods);
+  openCard("<h3>"+escapeHtml(c.name)+"</h3>"+
+    statRow("极速 SPD", st.topKmh/3.4)+statRow("加速 ACCEL", c.acc*multOf(mods,1))+statRow("操控 HANDLING", c.hdl*multOf(mods,3)/1.5)+statRow("氮气 NITRO", c.nos*multOf(mods,2)/2)+
+    "<p>原厂极速 "+c.spd+" km/h｜含改装极速 "+Math.round(st.topKmh)+" km/h｜价格："+(c.price? fmtBounty(c.price):"初始车辆")+"</p>"+
+    "<div class='rowbtns'>"+
+    (owned? "<div class='mbtn' id='cbUse'>"+(S.car===i?"出战中":"设为出战车")+"</div>" : "<div class='mbtn' id='cbBuy'>购买（"+fmtBounty(c.price)+"）</div>")+
+    "<div class='mbtn' id='cbMods'>改装</div><div class='mbtn' id='cbBack'>返回</div></div>");
+  const use=$("cbUse"), buy=$("cbBuy");
+  if(use) use.onclick=()=>{ S.car=i; persist(); toast("出战车辆："+c.cn); openGarage(); };
+  if(buy) buy.onclick=()=>{
+    if(S.bounty>=c.price){ S.bounty-=c.price; S.owned[String(i)]=true; S.mods[String(i)]=[0,0,0,0]; persist(); unlockTrophy("keys");
+      if(CARS.every((_,k)=>S.owned[String(k)])) unlockTrophy("collector");
+      toast("已购买 "+c.cn+"！"); carDetail(i);
+    } else toast("赏金不足！还差 "+Math.round(c.price-S.bounty));
+  };
+  $("cbMods").onclick=()=>openMods(i);
+  $("cbBack").onclick=()=>openGarage();
+}
+function multOf(mods,cat){ const lv=mods[cat]; return lv>0? MOD_CATS[cat].mult[lv-1]:1; }
+function openMods(carIdx){
+  const i= carIdx!=null? carIdx : S.car;
+  const c=CARS[i];
+  if(!S.mods[String(i)]) S.mods[String(i)]=[0,0,0,0];
+  const mods=S.mods[String(i)];
+  const items=MOD_CATS.map((mc,ci)=>{
+    const lv=mods[ci];
+    return { label: mc.name+" "+mc.en, right: lv>=4? "满级" : ("Lv."+lv+" → "+fmtMoney(MOD_PRICES[lv])),
+      desc: c.cn+" 的"+mc.name+"改装：当前 Lv."+lv+(lv>0? "（倍率 ×"+mc.mult[lv-1]+"）":"（原厂）")+(lv<4? "\n下一级倍率 ×"+mc.mult[lv]+"，价格 "+fmtMoney(MOD_PRICES[lv])+"（现金，当前 "+fmtMoney(S.cash)+"）。" : "\n已满级。"),
+      dis: lv>=4,
+      act:()=>{
+        if(S.cash>=MOD_PRICES[lv]){ S.cash-=MOD_PRICES[lv]; mods[ci]++; persist(); toast(mc.name+" 升至 Lv."+mods[ci]); openMods(i); }
+        else toast("现金不足！");
+      } };
+  });
+  items.push({ label:"← 返回车库", act:()=>carDetail(i) });
+  openMenu("改装店 TUNER SHOP · "+c.cn, items, ()=>carDetail(i));
+}
+/* ---------- 奖杯 ---------- */
+function openTrophies(){
+  const items=TROPHIES.map(t=>{
+    const got=!!S.trophies[t.id];
+    let prog="";
+    if(t.cnt){ const v=S.counters[t.cnt]||0; prog=" （"+(t.cnt==="miles"? v.toFixed(0): Math.floor(v))+"/"+t.goal+"）"; }
+    return { label:(got?"🏆 ":"🔒 ")+t.name, right:t.en, desc: t.desc+prog+(got?"\n已解锁。":"\n未解锁。"), dis:false, act:()=>{} };
+  });
+  openMenu("奖杯 TROPHIES（"+Object.keys(S.trophies).length+"/"+TROPHIES.length+"）", items, showTitle);
+}
+/* ---------- 选项/帮助/关于 ---------- */
+function openOptions(){
+  const items=[
+    { label:"声音", right:S.opt.sound?"开":"关", desc:"开关音效（WebAudio 合成）。", act:()=>{ S.opt.sound=!S.opt.sound; persist(); openOptions(); } },
+    { label:"震动", right:S.opt.vib?"开":"关", desc:"碰撞时震动（需设备支持）。", act:()=>{ S.opt.vib=!S.opt.vib; persist(); openOptions(); } },
+    { label:"速度单位", right:S.opt.units==="kmh"?"km/h":"MPH", desc:"原版选项 Units：MI/KM 切换。", act:()=>{ S.opt.units=S.opt.units==="kmh"?"mph":"kmh"; persist(); openOptions(); } },
+    { label:"转向方式", right:ctrlMode()==="wheel"?"方向盘":"按键", desc:"触屏转向：按键＝左下◀/右下▶按钮＋按住画面左/右半区转向；方向盘＝左下角小方向盘拖动转向。屏幕中央不再被控件遮挡。物理键位不变。", act:()=>{ S.opt.ctrl=ctrlMode()==="wheel"?"btn":"wheel"; persist(); openOptions(); } },
+    { label:"教程", right:"", desc:"重玩教学关（原版：教程可从选项随时重玩）。", act:startTutorial },
+    { label:"进度码", right:"MW1:", desc:"导出/导入进度码（跨设备迁移存档）。坏码会被拒绝。", act:openCode },
+    { label:"重置存档", right:"⚠", desc:"永久删除全部进度（原版 Reset Data）。", act:()=>{
+      openCard("<h3>重置存档</h3><p>警告：这将永久删除全部赏金、车辆、奖牌与奖杯进度，无法恢复。</p><div class='rowbtns'><div class='mbtn' id='cbYes'>确认重置</div><div class='mbtn' id='cbNo'>取消</div></div>");
+      $("cbYes").onclick=()=>{ S=newSave(); persist(); toast("存档已重置"); showTitle(); };
+      $("cbNo").onclick=openOptions;
+    } }
+  ];
+  openMenu("选项 OPTIONS", items, showTitle);
+}
+function openCode(){
+  openCard("<h3>进度码</h3><p>导出：复制下面的码妥善保存。</p><textarea readonly id='codeOut'>"+escapeHtml(exportCode())+"</textarea>"+
+    "<p style='margin-top:8px'>导入：粘贴进度码后按导入。格式不对或校验失败会被拒绝，原存档不受影响。</p><textarea id='codeIn' placeholder='MW1:...'></textarea>"+
+    "<div class='rowbtns'><div class='mbtn' id='cbImp'>导入</div><div class='mbtn' id='cbBack'>返回</div></div>");
+  $("cbImp").onclick=()=>{
+    const o=importCode($("codeIn").value);
+    if(o){ S=o; persist(); toast("导入成功"); showTitle(); }
+    else toast("进度码无效，已拒绝");
+  };
+  $("cbBack").onclick=openOptions;
+}
+function openHelp(){
+  openCard("<h3>帮助 HOW TO PLAY</h3><p>（译自原版帮助原文）</p><ul>"+
+  "<li>菜单：用 ◀ ▶ ▲ ▼、OK 与软键导航。</li>"+
+  "<li>转向：◀/▶ 或 4/6；刹车：▼ 或 8；氮气：▲ 或 2；子弹时间：OK 或 5。</li>"+
+  "<li>你的车会自动加速到极速。小心迎面来车！</li>"+
+  "<li>氮气会随时间缓慢回复；擦身超车、撞毁路牌等物件、撞停警车可加速回复。</li>"+
+  "<li>追捕表：警察追捕时出现，警察接近或撞击你时上涨，涨满即被捕；拉开距离可使其消退，消空即逃脱。警察会布设路障与钉刺带。</li>"+
+  "<li>警察角色：按 1 布路障、按 3 布钉刺；破坏公共财物与撞击交通车将被处罚。</li>"+
+  "<li>赢赛事赚赏金；赏金用于解锁新赛事与新车；现金用于改装。</li></ul>"+
+  "<div class='rowbtns'><div class='mbtn' id='cbBack'>返回</div></div>");
+  $("cbBack").onclick=showTitle;
+}
+function openAbout(){
+  openCard("<h3>关于本复刻</h3><p>原作：Need For Speed Most Wanted（EA Mobile / Firemonkeys / Tequila Mobile，J2ME v0.0.12，2D 版，240×320）。本站以 2D 版 jar 为底本复刻；3D 版仅作考古对照。</p>"+
+  "<p style='margin-top:6px'><b>原包实证：</b>9 种赛事类型与胜利条件（语言包原文）；36 场赛事计数（events.bin）；20 条赛道＝5 环境×4（tracks.bin 与天际线图）；8 辆玩家车车名与 7 条赏金价（30,000–250,000，cars.bin 记录 +60）；改装 4 组×4 级价格 $1,000–$4,000 与倍率 1.03–2.00（tunershop.bin）；追捕表/路障/钉刺/氮气回复/子弹时间/警察 1·3 键部署（帮助原文）；24 项奖杯全表；阶段解锁文案与 256,000/384,000 赏金门槛值（events.bin）。</p>"+
+  "<p style='margin-top:6px'><b>复刻标定（待核）：</b>本站介绍称 4 模式/6 赛道/10 车，与 jar 实证不符，以 jar 为准。events.bin 逐场字段（圈数/奖牌门限）未全部确证：36 场按 6 阶段×6 场编排、奖励沿实测阶梯 6,000–72,000、奖牌门限按类型标定。车辆四维与物理参数按 cars.bin 定点参数相对值标定，记录↔车名按价格/性能梯度对应。改装组↔属性映射（组1→极速、组2→加速、组3→氮气、组4→操控）未确证。挑战表配车为跨版本共享文本，2D 包无对应图资，指定车以本版 8 车替代，第 10 项挑战名为复刻补名。车辆与场景均为自绘矢量造型，不含原包图资与音频。</p>"+
+  "<div class='rowbtns'><div class='mbtn' id='cbBack'>返回</div></div>");
+  $("cbBack").onclick=showTitle;
+}
+/* ---------- 教程 ---------- */
+function startTutorial(){
+  showOvl(null);
+  startRace({ mode:"tutorial", type:"tutorial", env:0, night:false, laps:1, seed:5150, reward:0, stage:0, role:"racer", carIdx:S.car });
+}
+/* ---------- 结算 ---------- */
+function onRaceOver(res){
+  if(R.applied) return; R.applied=true;
+  showTouch(false,false);
+  /* 奖励落盘 */
+  let bountyGain=res.bounty||0, cashGain=(res.cash||0);
+  S.bounty+=bountyGain; S.totalBounty+=bountyGain;
+  S.cash=Math.max(0, S.cash + cashGain + R.cnt.demoCash - (R.cnt.fines||0));
+  S.bounty+=R.cnt.demoBounty;
+  if(R.mode==="career" && R.evId!=null){
+    const prev=S.events[R.evId]||{ medal:0, best:null };
+    const rec={ medal: Math.max(prev.medal, res.medal||0), best: prev.best };
+    if(res.medal>0){
+      if(R.type==="timetrial"){ if(rec.best==null||R.finishTime<rec.best){ if(rec.best!=null) unlockTrophy("practice"); rec.best=R.finishTime; } }
+      else if(R.type==="sprint"||R.type==="circuit"||R.type==="speedtrap"){ rec.best=res.place||prev.best; }
+      /* 险胜判定 */
+      if(res.win && (R.type==="sprint"||R.type==="circuit")){
+        const opp=R.racers.filter(c=>c.finished).sort((a,b)=>a.finishTime-b.finishTime)[0];
+        if(opp && Math.abs(opp.finishTime-R.finishTime)<0.25) unlockTrophy("thrift");
+      }
+    }
+    S.events[R.evId]=rec;
+  }
+  if(R.mode==="challenge" && R.chId!=null){
+    S.challenges[R.chId]=Math.max(S.challenges[R.chId]||0, res.medal||0);
+  }
+  if(R.mode==="tutorial" && res.win) S.tutDone=true;
+  if(res.medal>0) unlockTrophy("podium");
+  checkCounterTrophies();
+  persist();
+  /* 结算卡 */
+  const medalTxt=["无奖牌","🥉 铜牌","🥈 银牌","🥇 金牌"][res.medal||0];
+  let html="<h3>比赛结果</h3><p>"+escapeHtml(res.reason||"")+"</p>"+
+    "<p style='margin-top:4px'>奖牌：<b style='color:#ffcf4d'>"+medalTxt+"</b></p>"+
+    "<p>赛事赏金 +"+Math.round(bountyGain)+"｜现金 +"+Math.round(cashGain)+
+    (R.cnt.demoBounty||R.cnt.demoCash? "｜破坏奖励 赏金+"+R.cnt.demoBounty+" 现金+$"+R.cnt.demoCash:"")+
+    (R.cnt.fines? "｜警察罚款 -$"+R.cnt.fines:"")+"</p>"+
+    "<p>用时 "+fmtTime(R.raceTime)+"｜极速 "+Math.round(R.topKmh)+" km/h｜擦身超车 "+R.cnt.nearMiss+"｜撞毁对手 "+R.cnt.takedowns+"｜摧毁物件 "+R.cnt.objects+"</p>"+
+    "<p>当前：赏金 "+Math.round(S.bounty)+"（总 "+Math.round(S.totalBounty)+"）｜现金 "+fmtMoney(S.cash)+"</p>"+
+    "<div class='rowbtns'><div class='mbtn' id='cbRetry'>再来一场</div><div class='mbtn' id='cbNext'>返回</div></div>";
+  openCard(html);
+  $("cbRetry").onclick=()=>{ showOvl(null); restartRace(); };
+  $("cbNext").onclick=()=>{ const m=R.mode; R=null; if(m==="career") openMap(); else if(m==="challenge") openChallenges(); else showTitle(); };
+}
+function restartRace(){
+  if(!R) { showTitle(); return; }
+  const keep={ mode:R.mode, type:R.type, env:R.env, night:R.night, laps:R.laps, seed:9100, reward:R.reward, stage:R.stage, role:R.role, carIdx:R.carIdx, evId:R.evId, chId:R.chId };
+  if(R.mode==="career"&&R.evId!=null){ const ev=EVENTS[R.evId]; keep.seed=ev.seed; }
+  if(R.mode==="challenge"&&R.chId!=null){ keep.seed=9100+R.chId*173; }
+  if(R.mode==="tutorial"){ startTutorial(); return; }
+  startRace(keep);
+}
+/* ---------- 暂停 ---------- */
+function pauseRace(){
+  if(!R||R.phase==="over") return;
+  R._paused=true;
+  openCard("<h3>暂停</h3><div class='rowbtns' style='flex-direction:column'>"+
+    "<div class='mbtn' id='cbResume'>继续比赛</div>"+
+    "<div class='mbtn' id='cbRestart'>重新开始</div>"+
+    "<div class='mbtn' id='cbSound'>声音："+(S.opt.sound?"开":"关")+"</div>"+
+    "<div class='mbtn' id='cbQuit'>退出到主菜单</div></div>");
+  $("cbResume").onclick=()=>{ R._paused=false; showOvl(null); showTouch(true,R.role==="cop"); };
+  $("cbRestart").onclick=()=>{ R._paused=false; showOvl(null); restartRace(); };
+  $("cbSound").onclick=()=>{ S.opt.sound=!S.opt.sound; persist(); pauseRace(); };
+  $("cbQuit").onclick=()=>{ R=null; showTouch(false,false); showTitle(); };
+}
+
+/* ============================================================
+   输入：物理键盘 / 机身键 / 触屏
+   ============================================================ */
+/* 转向方式：btn=按键（◀▶按钮/画面半区点按），wheel=左下角小方向盘 */
+function ctrlMode(){ return (S && S.opt && S.opt.ctrl) || "btn"; }
+const touchSteer={left:false,right:false};
+const btnSteer={left:false,right:false};
+function showTouch(on, isCop){
+  const wheel=ctrlMode()==="wheel";
+  $("tL").classList.toggle("on", !!on && !wheel);
+  $("tR").classList.toggle("on", !!on && !wheel);
+  $("tWheel").classList.toggle("on", !!on && wheel);
+  for(const id of ["tBrake","tNitro","tSB"]) $(id).classList.toggle("on", !!on);
+  for(const id of ["tRB","tSP"]) $(id).classList.toggle("on", !!on&&!!isCop);
+  if(!on){ touchSteer.left=false; touchSteer.right=false; }
+  updateSoft();
+}
+function keyState(code, down){
+  if(R && R.phase!=="over" && !$("ovlCard").classList.contains("on")){
+    if(code==="left"){ R.input.left=down; btnSteer.left=down; }
+    else if(code==="right"){ R.input.right=down; btnSteer.right=down; }
+    else if(code==="down") R.input.brake=down;
+    else if(code==="up") R.input.nitro=down;
+    else if(code==="2") R.input.nitro=down;
+    else if(code==="4"){ R.input.left=down; btnSteer.left=down; }
+    else if(code==="6"){ R.input.right=down; btnSteer.right=down; }
+    else if(code==="8") R.input.brake=down;
+    else if(code==="1") R.input.rb=down;
+    else if(code==="3") R.input.sp=down;
+    else if(code==="5"&&down) R.input.sb=true;
+    else if(code==="5"&&!down) R.input.sb=false;
+    else if(code==="ok"&&down) R.input.sb=true;
+    else if(code==="ok"&&!down) R.input.sb=false;
+  }
+  if(down){
+    if(MENU){
+      if(code==="up"||code==="2") menuMove(-1);
+      else if(code==="down"||code==="8") menuMove(1);
+      else if(code==="ok"||code==="5") menuOk();
+      else if(code==="back") menuBack();
+    } else if($("ovlTitle").classList.contains("on")){
+      const map={ "1":openMap, "2":openChallenges, "3":openGarage, "4":openTrophies, "5":startTutorial, "6":openOptions, "7":openHelp, "8":openAbout };
+      if(map[code]) map[code]();
+    }
+  }
+}
+const KEYMAP={ ArrowLeft:"left", ArrowRight:"right", ArrowUp:"up", ArrowDown:"down", Enter:"ok", Escape:"back",
+  Digit1:"1", Digit2:"2", Digit3:"3", Digit4:"4", Digit5:"5", Digit6:"6", Digit7:"7", Digit8:"8", Digit9:"9", Digit0:"0",
+  Numpad1:"1", Numpad2:"2", Numpad3:"3", Numpad4:"4", Numpad5:"5", Numpad6:"6", Numpad7:"7", Numpad8:"8", Numpad9:"9", Numpad0:"0",
+  KeyA:"left", KeyD:"right", KeyW:"up", KeyS:"down" };
+document.addEventListener("keydown", e=>{
+  const code=KEYMAP[e.code]; if(!code) return;
+  if(["left","right","up","down"].includes(code)) e.preventDefault();
+  if(code==="back"){ if(R&&R.phase!=="over"&&R.mode){ pauseRace(); } else if(MENU) menuBack(); return; }
+  keyState(code,true);
+});
+document.addEventListener("keyup", e=>{ const code=KEYMAP[e.code]; if(code) keyState(code,false); });
+function bindHold(el, code){
+  const on=e=>{ e.preventDefault(); keyState(code,true); };
+  const off=e=>{ e.preventDefault(); keyState(code,false); };
+  el.addEventListener("pointerdown", on);
+  el.addEventListener("pointerup", off); el.addEventListener("pointerleave", off); el.addEventListener("pointercancel", off);
+  el.addEventListener("click", e=>e.preventDefault());
+}
+function bindTap(el, fn){
+  el.addEventListener("click", e=>{ e.preventDefault(); fn(); });
+}
+function buildControls(){
+  const kp=$("keypad");
+  const keys=[["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0",""],["#",""]];
+  kp.innerHTML="";
+  for(const [k,sub] of keys){
+    const d=document.createElement("div");
+    d.className="key"; d.innerHTML=k+(sub? "<small>"+sub+"</small>":"<small>&nbsp;</small>");
+    if(k==="*") bindTap(d, ()=>{ if(MENU) menuBack(); });
+    else if(k==="#") bindTap(d, ()=>{ if(R&&R.phase!=="over") pauseRace(); });
+    else bindHold(d, k);
+    kp.appendChild(d);
+  }
+  document.querySelectorAll(".dpad button").forEach(b=> bindHold(b, b.dataset.k));
+  bindHold($("tL"),"left"); bindHold($("tR"),"right"); bindHold($("tBrake"),"down"); bindHold($("tNitro"),"up");
+  bindHold($("tSB"),"5"); bindHold($("tRB"),"1"); bindHold($("tSP"),"3");
+  bindTap($("softC"), ()=>{ if(MENU) menuOk(); else if(R&&R.phase!=="over"){ R.input.sb=true; setTimeout(()=>R&&(R.input.sb=false),120); } });
+  bindTap($("softL"), ()=>{ if(R&&R.phase!=="over"&&!MENU) pauseRace(); else if(MENU) menuOk(); });
+  bindTap($("softR"), ()=>{ if(MENU) menuBack(); else if(R&&R.phase!=="over") pauseRace(); });
+  bindTap($("callB"), ()=>{ if(MENU) menuBack(); });
+  bindTap($("callA"), ()=>{});
+}
+
+/* ============================================================
+   自动驾驶（测试/演示用）：预判弯道、避让、氮气管理、追捕攻防
+   ============================================================ */
+function autoInput(){
+  const inp={ left:false, right:false, brake:false, nitro:false, sb:false, rb:false, sp:false };
+  if(!R||R.phase!=="run") return inp;
+  const seg=segAt(R, Math.floor(R.pos/SEG)+ Math.floor(R.v*0.055)+3 );
+  const segNow=curSeg(R);
+  let target= seg.curve*2.2 + segNow.curve*0.6;
+  /* 避让前方车辆 */
+  const all=[...R.traffic, ...R.racers, ...R.cops];
+  for(const c of all){
+    const rz=relZ(R,c);
+    if(rz>4&&rz<64&&Math.abs(c.off-R.playerX)<6){
+      target= c.off + (R.playerX<=c.off? -6.4: 6.4);
+      if(rz<26&&R.v>c.v*1.12) inp.nitro=false;
+      if(rz<20&&R.v>c.v*1.3) inp.brake=true;
+    }
+  }
+  if(R.role==="cop"&&R.target){
+    const tdz=R.target.z-R.pos;
+    target=R.target.off;
+    if(tdz>40) inp.nitro=true;
+    if(tdz<22 && R.v>R.target.v+4) inp.brake=true; /* 咬住目标：别冲过头 */
+    if(R.rbCd<=0 && tdz<340 && tdz>60) inp.rb=true;
+    if(R.spCd<=0 && tdz<300 && tdz>60) inp.sp=true;
+  }
+  if(R.role!=="cop"&&R.pursuit.active){
+    let copNear=null;
+    for(const c of R.cops){ const rz=c.z-R.pos; if(rz>-26&&rz<10) copNear=c; }
+    if(copNear){ target= copNear.off + (R.playerX<=copNear.off? 7.5:-7.5); inp.nitro= R.nitro>0.25; }
+  }
+  /* 路障/钉刺规避 */
+  for(const p of R.props){
+    const rz=p.z-R.pos;
+    if(rz>10&&rz<130){
+      if(p.kind==="spikes") target=p.gapC;
+      if(p.kind==="roadblock") target=p.gapLane;
+    }
+  }
+  target=clamp(target,-9.6,9.6);
+  if(R.playerX<target-0.7) inp.right=true;
+  else if(R.playerX>target+0.7) inp.left=true;
+  const sharp=Math.max(Math.abs(seg.curve),Math.abs(segNow.curve));
+  if(sharp>3.4 && R.speed>0.88){ inp.brake=true; }
+  else if(sharp<1.4 && R.speed<0.985 && R.nitro>0.3){ inp.nitro=true; }
+  if(sharp>=4.2 && R.speed>0.8 && R.sbMeter>0.55 && R.sbActive<=0) inp.sb=true;
+  return inp;
+}
+
+/* ============================================================
+   主循环与启动
+   ============================================================ */
+let lastT=0, demoR=null;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.05,(ts-lastT)/1000||0.016); lastT=ts;
+  if(R && !R._paused){ if(R.auto){ const ai=autoInput(); Object.assign(R.input, ai); } else { R.input.left=btnSteer.left||touchSteer.left; R.input.right=btnSteer.right||touchSteer.right; } stepRace(dt); }
+  else if(!R){ renderBackdrop(ts); }
+}
+function renderBackdrop(ts){
+  if(!demoR){
+    demoR={ track:buildTrack(777,"sprint",2), env:3, night:false, pos:0, playerX:0, time:0, racers:[], traffic:[], cops:[], props:[], kind:"sprint",
+      totalDist:1e9, trackLen:1e9, pursuit:{active:false,meter:0}, input:{}, nitro:0.6, sbMeter:0.5, sbActive:0, puncture:0, v:18, speed:0.4, raceTime:0, type:"sprint", role:"racer", carIdx:0, stats:{topMS:70}, msg:"", msgT:0, msg2:"", msg2T:0, phase:"run", cnt:{}, lap:1, laps:1, frame:0 };
+  }
+  demoR.time+=0.016; demoR.pos+=18*0.016;
+  const seg=segAt(demoR, Math.floor(demoR.pos/SEG));
+  demoR.playerX= clamp(-seg.curve*1.6, -6, 6);
+  render(demoR);
+}
+loadSave();
+buildControls();
+/* 小方向盘（方向盘模式）：按下定初始侧，横向拖动转向，松手回正 */
+const twEl=$("tWheel");
+let wheelPtr=null, wheelX0=0, wheelSide=1, zonePtr=null;
+function wheelApply(dx){
+  const d = dx<=-12? -1 : dx>=12? 1 : wheelSide;
+  touchSteer.left=d<0; touchSteer.right=d>0;
+  const rot=Math.max(-42,Math.min(42, dx!==0? dx : d*24))*0.8;
+  twEl.style.transform="rotate("+Math.round(rot)+"deg)";
+}
+function wheelEnd(e){
+  if(wheelPtr!==null && e.pointerId!==undefined && e.pointerId!==wheelPtr) return;
+  wheelPtr=null;
+  if(zonePtr===null){ touchSteer.left=false; touchSteer.right=false; }
+  twEl.style.transform="rotate(0deg)";
+}
+twEl.addEventListener("pointerdown", e=>{ e.preventDefault(); wheelPtr=e.pointerId; wheelX0=e.clientX; const r=twEl.getBoundingClientRect(); wheelSide=(e.clientX-(r.left+r.width/2))<0? -1:1; wheelApply(0); });
+twEl.addEventListener("pointermove", e=>{ if(e.pointerId===wheelPtr) wheelApply(e.clientX-wheelX0); });
+twEl.addEventListener("pointerup", wheelEnd); twEl.addEventListener("pointercancel", wheelEnd); twEl.addEventListener("pointerleave", wheelEnd);
+/* 画面半区转向（按键模式）：按住画面左半向左、右半向右，松手回正 */
+cv.addEventListener("pointerdown", e=>{ if(ctrlMode()!=="btn" || !R || R.phase==="over" || $("ovlCard").classList.contains("on")) return; zonePtr=e.pointerId; const r=cv.getBoundingClientRect(); const lf=(e.clientX-r.left)<r.width/2; touchSteer.left=lf; touchSteer.right=!lf; });
+function zoneEnd(e){
+  if(zonePtr!==null && e.pointerId!==undefined && e.pointerId!==zonePtr) return;
+  zonePtr=null;
+  if(wheelPtr===null){ touchSteer.left=false; touchSteer.right=false; }
+}
+cv.addEventListener("pointerup", zoneEnd); cv.addEventListener("pointercancel", zoneEnd); cv.addEventListener("pointerleave", zoneEnd);
+showTitle();
+requestAnimationFrame(loop);
+if(!S.tutDone && !S.started){
+  S.started=true; persist();
+  openCard("<h3>欢迎来到费尔黑文</h3><p>赢赛事赚赏金，赏金能解锁新赛事与新车；破坏财物有额外奖励。要先玩一遍教程吗？（原版首启询问）</p><div class='rowbtns'><div class='mbtn' id='cbTut'>玩教程</div><div class='mbtn' id='cbSkip'>直接开始</div></div>");
+  $("cbTut").onclick=startTutorial;
+  $("cbSkip").onclick=showTitle;
+}
+
+/* 测试接口 */
+const NFW={ get S(){return S;}, get R(){return R;},
+  startRace, stepRace, autoInput, render,
+  EVENTS, CARS, ENVS, CHALLENGES, TROPHIES, MOD_CATS, NPC_CARS,
+  exportCode, importCode, persist, carStats,
+  stageUnlocked, eventUnlocked, careerDone,
+  newSave:()=>{ S=newSave(); persist(); return S; },
+  setSave:o=>{ S=o; persist(); },
+  get renderFrames(){ return renderFrames; },
+  unlockTrophy };
+if(typeof window!=="undefined") window.NFW=NFW;
+</script>
+</body>
+</html>
