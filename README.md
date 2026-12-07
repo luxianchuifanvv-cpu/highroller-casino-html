@@ -12,6 +12,7 @@
 | 狂野飙车6 火线追击 | [asphalt-6/index.html](asphalt-6/index.html) | 9 种赛事、10 城市、10 级联赛、22 辆车，生涯 250 星 |
 | 极品飞车 最高通缉（2D） | [nfs-most-wanted/index.html](nfs-most-wanted/index.html) | Fairhaven 地图选关 + 赏金经济，36 场赛事、14 辆车 |
 | 帝国时代3 亚洲王朝 | [aoe3-asian-dynasties/index.html](aoe3-asian-dynasties/index.html) | 17 个战役任务（日本 9 + 中国 8）、24 单位、18 建筑、15 张遭遇战地图 |
+| 植物大战僵尸 | [plants-vs-zombies/index.html](plants-vs-zombies/index.html) | 腾讯 QQ 游戏中心 J2ME 中文版复刻：冒险 50 关（白天/夜晚/水池/浓雾/屋顶）、7 个迷你游戏、挑战模式、图鉴商店齐全 |
 
 ## 说明
 
