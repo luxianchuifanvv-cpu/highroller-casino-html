@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>植物大战僵尸 Plants vs Zombies（J2ME 复刻）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#0b0d12; color:#e8ecf1; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+  body { min-height:100vh; padding:10px 6px 0; }
+  .station-head { max-width:480px; margin:0 auto 10px; padding:0 4px; }
+  .station-head .t { font-size:19px; font-weight:700; letter-spacing:1px; color:#7ec850; }
+  .station-head .s { font-size:12px; color:#8b96a5; margin-top:2px; }
+  .station-status { max-width:480px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#aeb9c6; display:flex; justify-content:space-between; }
+  .phone { max-width:480px; margin:0 auto; background:linear-gradient(180deg,#1d2b16,#0e150a); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+  .screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:480/360; }
+  canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#000; touch-action:none; }
+  .ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:12px; z-index:5; overflow:auto; }
+  .ovl.on { display:flex; }
+  #ovlTitle { background:radial-gradient(ellipse at 50% 28%, #2d4d1e 0%, #12240c 58%, #070d04 100%); }
+  #ovlTitle .logo { font-size:34px; font-weight:900; color:#b8f26d; letter-spacing:2px; text-shadow:0 0 18px #5da32a, 0 3px 0 #1d3a0e; line-height:1.1; }
+  #ovlTitle .logo .z { color:#e8b4b4; text-shadow:0 0 18px #a32a2a, 0 3px 0 #3a0e0e; }
+  #ovlTitle .sub { margin-top:5px; color:#a9d18e; font-size:13px; letter-spacing:3px; }
+  #ovlTitle .eng { margin-top:2px; color:#7d8b74; font-size:10.5px; letter-spacing:2px; }
+  .menulist { margin-top:12px; display:flex; flex-direction:column; gap:6px; width:86%; }
+  .mbtn { position:relative; background:rgba(24,44,14,.92); border:1px solid #4a7a2e; color:#eaf7d8; border-radius:8px; padding:8px 12px; font-size:15px; cursor:pointer; text-align:center; }
+  .mbtn:active { background:#3c5a24; }
+  .mbtn.dis { opacity:.38; pointer-events:none; }
+  .mbtn.sel { outline:2px solid #b8f26d; background:rgba(52,86,28,.95); }
+  .mbtn .r { float:right; color:#ffd98a; font-size:12.5px; }
+  .mbtn .kb { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#2f6bff; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px; }
+  #ovlMenu, #ovlSeed, #ovlAlm, #ovlShop, #ovlAbout, #ovlHelp, #ovlOpt, #ovlPause, #ovlEnd, #ovlMini, #ovlChal { background:rgba(4,8,3,.92); justify-content:flex-start; padding-top:10px; }
+  .mtitle { color:#b8f26d; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start; }
+  .msub { align-self:flex-start; color:#9fb08f; font-size:12px; margin-top:3px; line-height:1.5; }
+  .mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.65; color:#e8f3d8; background:rgba(20,36,12,.9); border:1px solid #4a7a2e; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap; }
+  .cardbox { background:linear-gradient(180deg,#16280e,#0a1206); border:2px solid #4a7a2e; border-radius:12px; padding:13px; width:94%; max-height:94%; overflow:auto; text-align:left; }
+  .cardbox h3 { color:#b8f26d; font-size:16px; margin-bottom:8px; letter-spacing:1px; }
+  .cardbox p, .cardbox li { font-size:13px; line-height:1.7; color:#e8f3d8; }
+  .cardbox ul { padding-left:18px; }
+  .rowbtns { display:flex; gap:8px; margin-top:12px; }
+  .rowbtns .mbtn { flex:1; text-align:center; }
+  .seedgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:100%; margin-top:10px; }
+  .seedcard { background:rgba(28,52,16,.9); border:1px solid #4a7a2e; border-radius:8px; padding:6px 2px 5px; font-size:11.5px; color:#eaf7d8; cursor:pointer; text-align:center; line-height:1.35; }
+  .seedcard .ic { font-size:22px; display:block; }
+  .seedcard .cost { color:#ffd76a; font-size:11px; }
+  .seedcard.sel { outline:2px solid #ffd76a; background:rgba(72,96,30,.95); }
+  .seedcard.locked { opacity:.32; pointer-events:none; }
+  .seedcard.cds { opacity:.55; }
+  .almlist { width:100%; margin-top:8px; text-align:left; }
+  .almitem { background:rgba(24,44,14,.85); border:1px solid #3c5f26; border-radius:8px; padding:7px 9px; margin-bottom:6px; font-size:12.5px; line-height:1.55; color:#e8f3d8; }
+  .almitem b { color:#ffd76a; }
+  .almitem .ic { font-size:18px; margin-right:4px; }
+  .tabs { display:flex; gap:6px; margin-top:8px; width:100%; }
+  .tabs .mbtn { flex:1; padding:6px 4px; font-size:13px; }
+  .toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(10,18,6,.94); border:1px solid #4a7a2e; color:#eaf7d8; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4; }
+  .softbar { display:flex; gap:8px; margin-top:10px; }
+  .softbtn { flex:1; background:#1d2b16; color:#d8e8c8; border:1px solid #3c5f26; border-radius:9px; padding:7px 2px; font-size:13.5px; text-align:center; cursor:pointer; position:relative; }
+  .softbtn:active { background:#33481f; }
+  .softbtn.on { outline:2px solid #ffd76a; color:#ffd76a; }
+  .kbd-hint { max-width:480px; margin:8px auto 0; padding:0 6px 12px; font-size:11.5px; line-height:1.7; color:#77846d; }
+  .kbd-hint b { color:#a9c493; }
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">🌻 植物大战僵尸</div><div class="s">Plants vs Zombies · PopCap 2012 J2ME 中文版 HTML 复刻 · 第 7 款</div></div>
+<div class="station-status"><span id="saveStatus">存档：读取中…</span><span id="coinStatus">🪙 0</span></div>
+<div class="phone">
+  <div class="screen">
+    <canvas id="stage" width="480" height="360"></canvas>
+    <div class="flash" id="flash"></div>
+    <div class="toast" id="toast"></div>
+    <div class="ovl on" id="ovlTitle">
+      <div class="logo">植物大战<span class="z">僵尸</span></div>
+      <div class="sub">种植物 · 布防线 · 守住你的房子</div>
+      <div class="eng">PLANTS VS ZOMBIES · J2ME REMAKE</div>
+      <div class="menulist" id="titleMenu"></div>
+    </div>
+    <div class="ovl" id="ovlMenu"><div class="mtitle" id="menuTitle">菜单</div><div class="msub" id="menuSub"></div><div class="menulist" id="menuList"></div><div class="mdesc" id="menuDesc" style="display:none"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="menuBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlSeed"><div class="mtitle" id="seedTitle">选择你的植物吧！</div><div class="msub" id="seedSub"></div><div class="seedgrid" id="seedGrid"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="seedBack">← 返回</button><button class="mbtn" id="seedStart">开始游戏 ▶</button></div></div>
+    <div class="ovl" id="ovlAlm"><div class="mtitle">图鉴</div><div class="msub">记载所有你遇到的植物和僵尸（说明文字照录原版语言包）</div><div class="tabs"><button class="mbtn" id="almTabP">🌻 植物</button><button class="mbtn" id="almTabZ">🧟 僵尸</button></div><div class="almlist" id="almList"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="almBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlShop"><div class="mtitle">商店</div><div class="msub" id="shopSub"></div><div class="almlist" id="shopList"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="shopBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlAbout"><div class="mtitle">关于</div><div class="cardbox" id="aboutBox"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="aboutBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlHelp"><div class="mtitle">帮助</div><div class="cardbox" id="helpBox"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="helpBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlOpt"><div class="mtitle">选项</div><div class="menulist" id="optList"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="optBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlPause"><div class="mtitle">暂停</div><div class="menulist" id="pauseList"></div></div>
+    <div class="ovl" id="ovlEnd"><div class="mtitle" id="endTitle">胜利！</div><div class="mdesc" id="endDesc"></div><div class="menulist" id="endList"></div></div>
+  </div>
+  <div class="softbar">
+    <div class="softbtn" id="btnShovel">🪏 铲子</div>
+    <div class="softbtn" id="btnSpeed">⏩ 加速</div>
+    <div class="softbtn" id="btnPause">⏸ 暂停</div>
+    <div class="softbtn" id="btnMenu">☰ 菜单</div>
+  </div>
+</div>
+<div class="kbd-hint">操作：<b>点卡片再点草坪</b>种植物 · 点 <b>☀️</b> 收阳光 · <b>1–9</b> 选卡 <b>方向键</b>移光标 <b>回车/5</b> 种植 · <b>3</b> 提前开波 · <b>0</b> 商店 · <b>Esc</b> 暂停。阳光 9 秒未点会自动收。</div>
+<script>
+'use strict';
+/* ================================================================
+   植物大战僵尸 J2ME 复刻 —— 单文件版
+   原版：PopCap Games《植物大战僵尸》J2ME 中文版 v01.25.2
+   （腾讯 QQ 游戏中心，2013-01-31 构建，240x320）
+   考古见 ARCHAEOLOGY.md。植物/僵尸名与说明照录 jar 语言包；
+   数值取 PC 原版通行口径（jar 字节码常量未逐项解码），见关于页。
+   ================================================================ */
+
+// ---------- 工具 ----------
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function mulberry32(seed){ let t=seed>>>0; return function(){ t+=0x6D2B79F5; let r=Math.imul(t^t>>>15,1|t); r^=r+Math.imul(r^r>>>7,61|r); return ((r^r>>>14)>>>0)/4294967296; }; }
+
+// ---------- 植物表（39 种，名与说明照录 jar 语言包 t-eng） ----------
+const PLANTS=[
+{id:'peashooter',name:'豌豆射手',icon:'🌱',cost:100,hp:300,cd:7.5,desc:'豌豆射手，你的第一道防线，发射豌豆攻击僵尸。',kind:'shooter',fire:{dmg:20,rate:1.5,pt:'pea'}},
+{id:'sunflower',name:'向日葵',icon:'🌻',cost:50,hp:300,cd:7.5,desc:'向日葵，为你生产更多阳光的基础作物。尽可能多地种植吧！',kind:'producer',produce:{sun:25,interval:12}},
+{id:'cherrybomb',name:'樱桃炸弹',icon:'🍒',cost:150,hp:300,cd:30,desc:'樱桃炸弹，能炸掉一定范围内的全部僵尸。',kind:'bomb',bomb:{dmg:1800,range:1,fuse:1}},
+{id:'wallnut',name:'坚果',icon:'🥜',cost:50,hp:4000,cd:20,desc:'坚果拥有足以保护其它植物的坚硬外壳。',kind:'wall'},
+{id:'potatomine',name:'土豆地雷',icon:'🥔',cost:25,hp:300,cd:20,desc:'土豆地雷具有强大的威力，但是他们需要点时间来启动自己。',kind:'mine',mine:{dmg:1800,arm:12}},
+{id:'snowpea',name:'寒冰射手',icon:'🧊',cost:175,hp:300,cd:7.5,desc:'寒冰射手会发射寒冰豌豆攻击敌人，并具有减速效果。',kind:'shooter',fire:{dmg:20,rate:1.5,pt:'snow',slow:0.5,slowT:8}},
+{id:'chomper',name:'大嘴花',icon:'😮',cost:150,hp:300,cd:7.5,desc:'大嘴花可以一口吞掉一整只僵尸，但在他们咀嚼僵尸的时候很脆弱。',kind:'chomper',chew:20},
+{id:'repeater',name:'双重射手',icon:'🌿',cost:200,hp:300,cd:7.5,desc:'双重射手可以一次发射两颗豌豆。',kind:'shooter',fire:{dmg:20,rate:1.5,pt:'pea',count:2}},
+{id:'squash',name:'窝瓜',icon:'🎃',cost:50,hp:300,cd:20,desc:'窝瓜会压扁第一个接近它的僵尸。',kind:'squash',squash:{dmg:1800,range:1}},
+{id:'jalapeno',name:'火爆辣椒',icon:'🌶️',cost:125,hp:300,cd:30,desc:'火爆辣椒可以摧毁一整条线上的僵尸。',kind:'bomb',bomb:{dmg:1800,range:0,row:true,fuse:1}},
+{id:'puffshroom',name:'小喷菇',icon:'🍄',cost:0,hp:300,cd:7.5,desc:'小喷菇是免费的，不过射程很近。',kind:'shroom',night:true,fire:{dmg:20,rate:1.5,pt:'spore',range:3}},
+{id:'sunshroom',name:'阳光菇',icon:'🌞',cost:25,hp:300,cd:7.5,desc:'阳光菇开始提供少量阳光，稍后提供正常数量阳光。',kind:'producer',night:true,produce:{sun:15,sun2:25,grow:45,interval:10}},
+{id:'fumeshroom',name:'大喷菇',icon:'💨',cost:75,hp:300,cd:7.5,desc:'大喷菇喷出的气泡可以穿透铁丝网门。',kind:'shroom',night:true,fire:{dmg:20,rate:2,pt:'fume',range:4,pierce:true}},
+{id:'gravebuster',name:'咬咬碑',icon:'🪦',cost:75,hp:300,cd:7.5,desc:'咬咬碑会吃掉墓碑。',kind:'gravebuster'},
+{id:'hypnoshroom',name:'迷糊菇',icon:'🌀',cost:75,hp:300,cd:7.5,desc:'当僵尸吃下迷糊菇后，他将会调转方向为你作战。',kind:'hypno'},
+{id:'scaredyshroom',name:'胆小菇',icon:'😨',cost:25,hp:300,cd:7.5,desc:'胆小菇是一种远程射手，敌人接近后会躲起来。',kind:'shroom',night:true,fire:{dmg:20,rate:1.5,pt:'spore',range:6,shy:2}},
+{id:'iceshroom',name:'冰川菇',icon:'❄️',cost:75,hp:300,cd:7.5,desc:'冰川菇，能短暂的冻结屏幕上所有僵尸。',kind:'bomb',night:true,bomb:{dmg:0,freeze:8,all:true,fuse:1}},
+{id:'doomshroom',name:'末日菇',icon:'💣',cost:125,hp:300,cd:30,desc:'末日菇可以摧毁大范围的僵尸，并留下一个不能种植物的大弹坑。',kind:'bomb',night:true,bomb:{dmg:1800,range:2,fuse:1.5,crater:true}},
+{id:'spikeweed',name:'地刺',icon:'📍',cost:100,hp:300,cd:7.5,desc:'地刺可以扎破轮胎，并对踩到他的僵尸造成伤害。',kind:'spike',spike:{dmg:20,rate:0.5}},
+{id:'blover',name:'三叶草',icon:'🍀',cost:100,hp:300,cd:7.5,desc:'三叶草，能吹走所有的气球僵尸，也可以把雾吹散。',kind:'blover'},
+{id:'lilypad',name:'莲叶',icon:'🍃',cost:25,hp:300,cd:7.5,desc:'莲叶可以让你在它上面种植非水生植物。',kind:'base',water:true},
+{id:'torchwood',name:'火炬树桩',icon:'🪵',cost:175,hp:300,cd:7.5,desc:'火炬树桩可以把穿过他的豌豆变成火球，让豌豆造成两倍伤害。',kind:'torch'},
+{id:'threepeater',name:'三重射手',icon:'🌱',cost:300,hp:300,cd:7.5,desc:'三重射手可以在三条线上同时射出豌豆。',kind:'shooter',fire:{dmg:20,rate:1.5,pt:'pea',rows:[-1,0,1]}},
+{id:'seashroom',name:'水兵菇',icon:'🌊',cost:0,hp:300,cd:7.5,desc:'水兵菇，能够发射短程孢子的水生植物。',kind:'shroom',aquatic:true,fire:{dmg:20,rate:1.5,pt:'spore',range:2}},
+{id:'kernelpult',name:'玉米投手',icon:'🌽',cost:100,hp:300,cd:7.5,desc:'玉米投手，可以投掷玉米粒和黄油。',kind:'shooter',fire:{dmg:20,rate:1.5,pt:'kernel',butter:0.25}},
+{id:'cabbagepult',name:'卷心菜投手',icon:'🥬',cost:100,hp:300,cd:7.5,desc:'卷心菜投手可以投掷卷心菜。',kind:'shooter',fire:{dmg:40,rate:2,pt:'cabbage'}},
+{id:'tallnut',name:'高坚果',icon:'🌰',cost:125,hp:8000,cd:20,desc:'高坚果是重型壁垒植物，而且不会被跳过。',kind:'wall'},
+{id:'melonpult',name:'西瓜投手',icon:'🍉',cost:300,hp:300,cd:7.5,desc:'西瓜投手可以对成群的僵尸造成巨大伤害。',kind:'shooter',fire:{dmg:80,rate:3,pt:'melon',splash:1}},
+{id:'starfruit',name:'星星果',icon:'⭐',cost:125,hp:300,cd:7.5,desc:'星星果可以向五个方向发射小星星。',kind:'shooter',fire:{dmg:20,rate:1.5,pt:'star',rows:[-1,0,1],back:true}},
+{id:'cactus',name:'仙人掌',icon:'🌵',cost:125,hp:300,cd:7.5,desc:'仙人掌发射的穿刺弹可以用来打击地面和空中目标。',kind:'shooter',fire:{dmg:20,rate:1.5,pt:'spike',air:true}},
+{id:'plantern',name:'路灯花',icon:'💡',cost:25,hp:300,cd:7.5,desc:'路灯花，能照亮一片区域，为你驱散战场迷雾。',kind:'plantern',light:2},
+{id:'magnetshroom',name:'磁力菇',icon:'🧲',cost:100,hp:300,cd:7.5,desc:'磁力菇，吸走僵尸的金属防具。',kind:'magnet',magnet:{range:3,rate:8}},
+{id:'pumpkin',name:'南瓜头',icon:'🎃',cost:125,hp:4000,cd:20,desc:'南瓜头，可以用他的外壳保护其他植物。',kind:'pumpkin'},
+{id:'garlic',name:'大蒜',icon:'🧄',cost:50,hp:400,cd:7.5,desc:'大蒜可以让僵尸改变前进的路线。',kind:'garlic'},
+{id:'wintermelon',name:'冰西瓜投手',icon:'🍉',cost:200,hp:300,cd:7.5,desc:'冰西瓜投手可以对成群的僵尸造成巨大伤害。',kind:'shooter',fire:{dmg:80,rate:3,pt:'melon',splash:1,slow:0.5,slowT:8}},
+{id:'cobcannon',name:'玉米加农炮',icon:'🌽',cost:500,hp:300,cd:30,desc:'玉米加农炮，定期向僵尸最密集的一行开炮。',kind:'cannon',wide:2,cannon:{dmg:1800,rate:5,splash:1}},
+{id:'gatlingpea',name:'机枪射手',icon:'🔫',cost:250,hp:300,cd:7.5,desc:'机枪射手，一次发射四颗豌豆。',kind:'shooter',fire:{dmg:20,rate:1.5,pt:'pea',count:4}},
+{id:'cattail',name:'猫尾草',icon:'🐱',cost:225,hp:300,cd:7.5,desc:'猫尾草，发射追踪尖刺，打哪行都行。',kind:'shooter',aquatic:true,fire:{dmg:20,rate:1.5,pt:'homing',homing:true}},
+{id:'flowerpot',name:'花盆',icon:'🪴',cost:25,hp:300,cd:7.5,desc:'花盆可以让你在屋顶上种植植物。',kind:'base',roof:true},
+];
+const PLANT_BY_ID={}; PLANTS.forEach(p=>PLANT_BY_ID[p.id]=p);
+
+// ---------- 僵尸表（19 种，名与说明照录 jar 语言包） ----------
+const ZOMBIES=[
+{id:'basic',name:'普通僵尸',icon:'🧟',hp:200,armor:0,speed:11,dps:50,weight:10,desc:'最常见的僵尸，慢悠悠地走向你的房子。'},
+{id:'flag',name:'旗子僵尸',icon:'🚩',hp:200,armor:0,speed:14,dps:50,weight:0,desc:'旗子僵尸标志着即将来袭的一“波”大规模僵尸群。'},
+{id:'cone',name:'路障僵尸',icon:'🚧',hp:200,armor:360,speed:11,dps:50,weight:8,desc:'他的路障头盔，使他两倍坚韧于普通僵尸。'},
+{id:'pole',name:'撑杆僵尸',icon:'🦯',hp:340,armor:0,speed:15,dps:50,weight:6,desc:'撑杆僵尸利用撑杆跃过障碍物。',vault:true},
+{id:'bucket',name:'铁桶僵尸',icon:'🪣',hp:200,armor:1100,speed:11,dps:50,weight:7,desc:'他的铁桶头盔能极大程度地承受伤害。'},
+{id:'door',name:'铁门僵尸',icon:'🚪',hp:200,armor:1100,speed:11,dps:50,weight:5,desc:'他的铁丝网门是有效的盾牌。'},
+{id:'football',name:'橄榄球僵尸',icon:'🏈',hp:1600,armor:0,speed:17,dps:50,weight:4,desc:'橄榄球僵尸的表演秀。'},
+{id:'dancer',name:'舞者僵尸',icon:'💃',hp:500,armor:0,speed:12,dps:50,weight:3,desc:'舞者僵尸和人类(在世或者死去的)如有雷同，纯属巧合。',summon:true},
+{id:'backup',name:'伴舞僵尸',icon:'🕺',hp:300,armor:0,speed:14,dps:50,weight:0,desc:'当舞者僵尸摇摆时，这种僵尸四个结伙出现。'},
+{id:'jack',name:'小丑僵尸',icon:'🤡',hp:500,armor:0,speed:13,dps:50,weight:3,desc:'这种僵尸带着个会爆炸的弹簧小丑盒子。',explode:10},
+{id:'newspaper',name:'报纸僵尸',icon:'📰',hp:250,armor:350,speed:11,dps:50,weight:5,desc:'他的报纸只能提供有限的防御。',enrage:true},
+{id:'gargantuar',name:'巨人僵尸',icon:'🧌',hp:3000,armor:0,speed:8,dps:1000,weight:2,desc:'巨人僵尸是一种巨型僵尸。',smash:true},
+{id:'ladder',name:'梯子僵尸',icon:'🪜',hp:300,armor:500,speed:12,dps:50,weight:4,desc:'梯子僵尸能爬过障碍物。',climb:true},
+{id:'catapult',name:'投石车僵尸',icon:'🏗️',hp:1200,armor:0,speed:10,dps:50,weight:3,desc:'投石车僵尸操作着重型机器。',lob:true},
+{id:'bungee',name:'蹦蹦僵尸',icon:'🪂',hp:400,armor:0,speed:12,dps:50,weight:3,desc:'蹦蹦僵尸能跳过你的防守。',bungee:true},
+{id:'balloon',name:'气球僵尸',icon:'🎈',hp:500,armor:0,speed:13,dps:50,weight:3,desc:'气球僵尸漂浮在空中，躲过大多数攻击。',fly:true},
+{id:'snorkel',name:'潜水僵尸',icon:'🤿',hp:500,armor:0,speed:11,dps:50,weight:4,desc:'潜水僵尸可以在水下前行。',swim:true},
+{id:'dolphin',name:'海豚僵尸骑士',icon:'🐬',hp:700,armor:0,speed:14,dps:50,weight:3,desc:'海豚僵尸骑士善于利用你水池防御的弱点。',vault:true,aqua:true},
+];
+const ZOMBIE_BY_ID={}; ZOMBIES.forEach(z=>ZOMBIE_BY_ID[z.id]=z);
+
+// ---------- 解锁表（jar 只给名表，未给逐关解锁表；顺序按 PC 原版标定，见关于页） ----------
+const UNLOCK={1:'peashooter',2:'sunflower',3:'cherrybomb',4:'wallnut',5:'potatomine',6:'snowpea',7:'chomper',8:'repeater',9:'squash',10:'jalapeno',11:'sunshroom',12:'puffshroom',13:'fumeshroom',14:'gravebuster',15:'hypnoshroom',16:'scaredyshroom',17:'iceshroom',18:'doomshroom',19:'spikeweed',20:'blover',21:'lilypad',22:'torchwood',23:'threepeater',24:'seashroom',25:'kernelpult',26:'cabbagepult',27:'tallnut',28:'melonpult',29:'starfruit',30:'cactus',31:'plantern',32:'magnetshroom',33:'pumpkin',34:'garlic',35:'wintermelon',36:'cobcannon',37:'gatlingpea',38:'cattail',39:'flowerpot'};
+const ZUNLOCK={1:['basic'],3:['flag'],4:['cone'],6:['pole'],8:['bucket'],13:['door'],16:['football'],18:['dancer'],21:['snorkel'],23:['dolphin'],25:['ladder'],28:['catapult'],31:['balloon'],33:['bungee'],35:['newspaper'],38:['jack'],41:['gargantuar']};
+function unlockedPlants(level){ const out=[]; for(let L=1;L<=Math.min(level,50);L++){ if(UNLOCK[L]) out.push(UNLOCK[L]); } return out; }
+function unlockedZombies(level){ const out=new Set(['basic']); for(let L=1;L<=level;L++){ (ZUNLOCK[L]||[]).forEach(z=>out.add(z)); } return [...out]; }
+const WORLD_NAMES=['白天草坪','夜晚草坪','后院水池','浓雾水池','屋顶'];
+const MINIGAMES=[
+{id:'bowling',name:'坚果保龄球',icon:'🎳',unlock:10,desc:'传送带送来坚果，点一行滚出去，撞翻僵尸！红坚果会爆炸。撑过 8 波。'},
+{id:'slot',name:'拉霸',icon:'🎰',unlock:20,desc:'花 25 阳光拉一次，随机得植物卡或阳光奖励，用摇来的植物撑过 10 波。'},
+{id:'fastrun',name:'僵尸快跑',icon:'💨',unlock:25,desc:'僵尸速度翻倍，阳光产出也更快。撑过 10 波。'},
+{id:'unbreakable',name:'坚不可摧',icon:'🛡️',unlock:30,desc:'无尽防守：阳光翻倍，波次不断，看你能撑几波（10 波算通关）。'},
+{id:'invisible',name:'隐形战争',icon:'👻',unlock:35,desc:'僵尸隐形，靠近植物或被打中才现形。撑过 10 波。'},
+{id:'unstoppable',name:'无坚不摧',icon:'💥',unlock:40,desc:'你的植物伤害翻倍，僵尸血量 1.5 倍。撑过 12 波。'},
+{id:'swap',name:'斗转星移',icon:'🔀',unlock:45,desc:'每 25 秒草坪上的植物随机换位，阳光翻倍。撑过 10 波。'},
+];
+// ---------- 存档 ----------
+const SAVE_KEY='pvz_j2me_v1';
+function defaultSave(){ return { level:1, coins:0, shop:{slots:0,autosun:false,lucky:false}, bestChallenge:0, miniDone:{}, settings:{sound:true,autosun:true}, seenPlants:['peashooter'], seenZombies:['basic'] }; }
+function loadSave(){ try{ const raw=(typeof localStorage!=='undefined')?localStorage.getItem(SAVE_KEY):null; if(raw){ const o=JSON.parse(raw); if(o && typeof o.level==='number') return Object.assign(defaultSave(),o,{shop:Object.assign({slots:0,autosun:false,lucky:false},o.shop||{}),settings:Object.assign({sound:true,autosun:true},o.settings||{})}); } }catch(e){} return defaultSave(); }
+function persistSave(s){ try{ if(typeof localStorage!=='undefined') localStorage.setItem(SAVE_KEY, JSON.stringify(s)); }catch(e){} }
+
+// ---------- 棋盘常量 ----------
+const ROWS=5, COLS=9, CELL=52, LAWN_X=8, LAWN_Y=50, TOP_H=46;
+function cellX(c){ return LAWN_X + c*CELL; }
+function cellCX(c){ return LAWN_X + c*CELL + CELL/2; }
+function cellY(r){ return LAWN_Y + r*ROWS*0 + r*CELL; }
+function cellCY(r){ return LAWN_Y + r*CELL + CELL/2; }
+function worldOf(level){ return Math.min(4, Math.floor((level-1)/10)); }
+function isPoolRow(level,r){ const w=worldOf(level); return (w===2||w===3) && (r===2||r===3); }
+function isNight(level){ const w=worldOf(level); return w===1||w===3; }
+function isFog(level){ return worldOf(level)===3; }
+function isRoof(level){ return worldOf(level)===4; }
+
+// ---------- 引擎（纯逻辑，无 DOM，可在 Node 下测试） ----------
+class Engine{
+  constructor(opts){
+    opts=opts||{};
+    this.rng=mulberry32(opts.seed||(Math.random()*1e9|0));
+    this.mode=opts.mode||'adventure';       // adventure | challenge | mini
+    this.level=opts.level||1;
+    this.miniId=opts.miniId||null;
+    this.save=opts.save||defaultSave();
+    this.cheatSun=opts.sun||0;
+    this.world=worldOf(this.level);
+    this.wavesTotal = this.mode==='challenge' ? 999 : (this.mode==='mini' ? (this.miniId==='bowling'?8:(this.miniId==='unstoppable'?12:10)) : 6+this.world*2);
+    this.wave=0; this.waveT=0; this.spawnQueue=[]; this.spawnT=0;
+    this.time=0; this.status='prep';        // prep | play | win | lose
+    // 开局阳光按世界标定：白天 250 / 夜间 250 / 水池 300 / 浓雾 300 / 屋顶 500（含莲叶/花盆税；屋顶每株都要花盆，税最重）
+    this.sun = this.cheatSun || (this.mode==='mini'&&this.miniId==='slot' ? 150 : (this.mode==='adventure' ? [250,250,300,300,500][this.world] : 150));
+    this.score=0; this.kills=0; this.coinsEarned=0;
+    this.plants=[];   // {id,r,c,hp,maxHp,t,base,baseHp,pumpkin,pumpkinHp,armed,age,state,...}
+    this.zombies=[];  // {id,r,x,hp,armor,slowT,frozenT,state,eatT,vaulted,hypno,sub,flyT,...}
+    this.projs=[];    // {r,x,y,vx,dmg,kind,slow,slowT,splash,stun,target}
+    this.suns=[];     // {x,y,ty,value,t,fall}
+    this.coins=[];    // {x,y,value,t}
+    this.nuts=[];     // 保龄球坚果 {r,x,vx,dmg,red}
+    this.mowers=[0,1,2,3,4].map(r=>({r,x:LAWN_X-14,used:false,run:false}));
+    this.lastDeath={};   // "r,c" -> 植物死亡时间（AI 补种节流用）
+    this.graves=[];   // {r,c}
+    this.craters=[];  // {r,c}
+    this.skyT=6; this.bowlT=2.5; this.swapT=25;
+    this.cards=[];    // 种子卡 {id, cd, cdMax}
+    this.selected=-1; this.shovelMode=false;
+    this.slots = 8 + (this.save.shop?this.save.shop.slots||0:0);
+    this.msg=''; this.msgT=0;
+    this.dmgMul = (this.mode==='mini'&&this.miniId==='unstoppable') ? 2 : 1;
+    this.zhpMul = (this.mode==='mini'&&this.miniId==='unstoppable') ? 1.5 : 1;
+    this.sunMul = (this.mode==='mini'&&(this.miniId==='fastrun'||this.miniId==='unbreakable'||this.miniId==='swap')) ? 2 : 1;
+    this.zspdMul = (this.mode==='mini'&&this.miniId==='fastrun') ? 2 : 1;
+    this.invisible = (this.mode==='mini'&&this.miniId==='invisible');
+    if(this.mode==='mini'&&this.miniId==='bowling'){ this.slots=0; this.cards=[]; }
+    else if(this.mode==='mini'&&this.miniId==='slot'){ this.slots=0; this.cards=[]; this.sun=150; }
+    else this.setCards((opts.cards||this.defaultCards()).slice(0,this.slots));
+    if(isNight(this.level)&&this.mode==='adventure') this.placeGraves();
+    if(this.mode==='challenge'){ this.setCards(unlockedPlants(50).filter(id=>!['flowerpot','lilypad'].includes(id)).slice(0,8)); this.slots=8; }
+  }
+  defaultCards(){
+    const un=unlockedPlants(this.level);
+    const has=id=>un.includes(id);
+    const deck=[];
+    const add=id=>{ if(has(id)&&!deck.includes(id)) deck.push(id); };
+    // 必带：阳光、射手、墙、地雷、炸弹（缺了炸弹/地雷，盲区僵尸就无解）
+    if(isNight(this.level)) add('sunshroom'); else add('sunflower');
+    add('peashooter');
+    add('wallnut');
+    add('potatomine');
+    add('cherrybomb');
+    // 世界必带：水池要莲叶，屋顶要花盆
+    if(isPoolRow(this.level,2)) add('lilypad');
+    if(isRoof(this.level)) add('flowerpot');
+    // 夜间带小喷菇（0 阳光免费射手）顶替寒冰射手：夜晚没天上阳光，免费火力比减速更值钱
+    if(isNight(this.level)) add('puffshroom');
+    // 补位：按强度（西瓜投手溅射克制后期扎堆，排在寒冰射手之前）
+    ['repeater','melonpult','wintermelon','snowpea','jalapeno','squash','tallnut','fumeshroom','puffshroom','threepeater','cabbagepult','kernelpult','cactus','starfruit','magnetshroom','chomper','spikeweed','garlic','pumpkin','blover','seashroom','cattail','gatlingpea','iceshroom','doomshroom','hypnoshroom','scaredyshroom','gravebuster','plantern','cobcannon'].forEach(add);
+    return deck.slice(0,this.slots);
+  }
+  setCards(ids){ this.cards=ids.map(id=>({id,cd:0,cdMax:PLANT_BY_ID[id].cd})); }
+  placeGraves(){
+    const n=3+Math.floor(this.rng()*3);
+    for(let i=0;i<n;i++){ const r=Math.floor(this.rng()*5), c=4+Math.floor(this.rng()*5);
+      if(!this.graves.some(g=>g.r===r&&g.c===c)) this.graves.push({r,c}); }
+  }
+  zombiePool(){
+    if(this.mode==='challenge') return unlockedZombies(50);
+    return unlockedZombies(this.level);
+  }
+  // ---- 波次 ----
+  startWave(){
+    if(this.status==='prep'){ this.status='play'; }
+    if(this.wave>=this.wavesTotal) return;
+    this.wave++;
+    const pool=this.zombiePool();
+    let n=1+Math.floor(this.wave*0.6)+Math.floor(this.level/10);
+    if(this.wave===1) n=Math.min(n,2);
+    if(this.mode==='mini'&&this.miniId==='bowling') n=Math.min(10,2+this.wave);
+    if(this.wave%3===0||this.wave===this.wavesTotal) n=Math.ceil(n*1.4);
+    if(this.wave===this.wavesTotal) n+=3;
+    n=Math.min(n,14);
+    const q=[];
+    for(let i=0;i<n;i++){
+      let id=pool[Math.floor(this.rng()*pool.length)];
+      // 权重：普通僵尸更常见，巨人/舞者稀有；第 1-2 波不刷舞者/巨人（给玩家留出布防时间）
+      const w=ZOMBIE_BY_ID[id].weight||5;
+      if(this.rng()*10>w) id='basic';
+      if(this.wave<=2&&(id==='dancer'||id==='gargantuar')) id='basic';
+      if(id==='flag'&&this.wave%3!==0&&this.wave!==this.wavesTotal) id='basic';
+      if(id==='backup') id='basic';
+      q.push(id);
+    }
+    if(this.wave%3===0||this.wave===this.wavesTotal) q.unshift('flag');
+    if(this.wave===this.wavesTotal&&this.level>=41) q.push('gargantuar');
+    if(this.wave===this.wavesTotal&&this.level>=18) q.push('dancer');
+    this.spawnQueue=q; this.spawnT=0.5;
+    this.msg=this.wave===this.wavesTotal?'最后一波攻势！':'一大群僵尸即将来袭！'; this.msgT=2.5;
+  }
+  spawnZombie(id){
+    let r=Math.floor(this.rng()*5);
+    // 潜水/海豚只在水池行；气球任意行
+    if(id==='snorkel'||id==='dolphin'){ const pr=[2,3]; r=pr[Math.floor(this.rng()*2)]; }
+    const def=ZOMBIE_BY_ID[id];
+    const z={id,r,x:LAWN_X+COLS*CELL+16+this.rng()*30,hp:Math.round(def.hp*this.zhpMul),armor:Math.round((def.armor||0)*this.zhpMul),slowT:0,frozenT:0,state:'walk',eatT:0,vaulted:false,hypno:false,sub:false,flyT:0,sumT:12,fuse:def.explode||0,ammo:5,lobT:3,chewT:0,garlicT:0,visible:!this.invisible,stealT:0,targetPlant:null};
+    if(id==='balloon') z.yOff=-20;
+    if(id==='bungee'){
+      // 蹦极：瞄准一株植物，从天而降偷走它
+      const ps=this.plants.filter(p=>!p.dead&&p.kind!=='spike');
+      if(ps.length){ const t=ps[Math.floor(this.rng()*ps.length)]; z.r=t.r; z.x=cellCX(t.c); z.state='descend'; z.stealT=2; z.targetPlant=t; }
+    }
+    this.zombies.push(z);
+  }
+  // ---- 种植 ----
+  cellPlant(r,c){ return this.plants.find(p=>!p.dead&&p.r===r&&p.c===c&&p.kind!=='pumpkin'&&p.kind!=='base'); }
+  cellBase(r,c){ const p=this.plants.find(p=>!p.dead&&p.r===r&&p.c===c&&p.kind==='base'); return p||null; }
+  cellPumpkin(r,c){ return this.plants.find(p=>!p.dead&&p.r===r&&p.c===c&&p.kind==='pumpkin'); }
+  hasGrave(r,c){ return this.graves.some(g=>g.r===r&&g.c===c); }
+  hasCrater(r,c){ return this.craters.some(g=>g.r===r&&g.c===c); }
+  canPlant(id,r,c){
+    const def=PLANT_BY_ID[id]; if(!def) return '没有这种植物';
+    if(r<0||r>4||c<0||c>COLS-1) return '超出草坪';
+    if(this.hasCrater(r,c)) return '弹坑不能种植物';
+    if(this.hasGrave(r,c)&&id!=='gravebuster') return '先用咬咬碑吃掉墓碑';
+    const top=this.cellPlant(r,c), base=this.cellBase(r,c);
+    if(id==='gravebuster') return this.hasGrave(r,c)?null:'只能种在墓碑上';
+    if(id==='pumpkin'){
+      if(!top||top.kind==='spike') return '南瓜头需要套在别的植物上';
+      if(this.cellPumpkin(r,c)) return '已经有南瓜头了';
+      return null;
+    }
+    if(top) return '这里已经有植物了';
+    if(def.wide){ if(c+1>=COLS) return '加农炮需要两个格子'; if(this.cellPlant(r,c+1)||this.cellPumpkin(r,c+1)) return '旁边格子被占了'; }
+    if(isRoof(this.level)){
+      if(id==='flowerpot'){ if(base) return '已经有花盆了'; return null; }
+      if(!base) return '屋顶要先种花盆';
+      return null;
+    }
+    if(isPoolRow(this.level,r)){
+      if(id==='lilypad'){ if(base) return '已经有莲叶了'; return null; }
+      if(def.aquatic) return null;
+      if(!base) return '水面要先种莲叶';
+      return null;
+    }
+    if(def.aquatic) return '水生植物只能种在水里';
+    if(id==='lilypad') return '莲叶只能种在水面';
+    if(id==='flowerpot') return '花盆只能种在屋顶';
+    return null;
+  }
+  plant(id,r,c){
+    const err=this.canPlant(id,r,c); if(err) return err;
+    const def=PLANT_BY_ID[id];
+    if(this.sun<def.cost) return '阳光不够';
+    const card=this.cards.find(cd=>cd.id===id);
+    if(card&&card.cd>0) return '还在冷却';
+    this.sun-=def.cost;
+    if(card) card.cd=card.cdMax;
+    const p={id,r,c,hp:def.hp,maxHp:def.hp,t:0.5+this.rng()*0.5,age:0,dead:false,kind:def.kind,armed:false,state:'idle',chewT:0,fuseT:def.bomb?def.bomb.fuse:0,wide:def.wide||1,base:null};
+    if(id==='potatomine') p.armed=false;
+    if(id==='lilypad'||id==='flowerpot') p.kind='base';
+    this.plants.push(p);
+    return null;
+  }
+  shovel(r,c){
+    const pk=this.cellPumpkin(r,c);
+    if(pk){ pk.dead=true; return '挖掉了南瓜头'; }
+    const top=this.cellPlant(r,c);
+    if(top){ top.dead=true; const b=this.cellBase(r,c); return '挖掉了'+PLANT_BY_ID[top.id].name; }
+    const b=this.cellBase(r,c);
+    if(b){ b.dead=true; return '挖掉了'+PLANT_BY_ID[b.id].name; }
+    return '这里没有植物';
+  }
+  collectSunAt(x,y){
+    for(let i=this.suns.length-1;i>=0;i--){ const s=this.suns[i];
+      if(Math.abs(s.x-x)<20&&Math.abs(s.y-y)<20){ this.sun+=s.value; this.suns.splice(i,1); return true; } }
+    return false;
+  }
+  collectAllSun(){ let n=0; this.suns.forEach(s=>{ this.sun+=s.value; n++; }); this.suns=[]; return n; }
+  collectAllCoins(){ let n=0; this.coins.forEach(cn=>{ this.save.coins+=cn.value; this.coinsEarned+=cn.value; n++; }); this.coins=[]; return n; }
+  // ---- 迷你游戏：保龄球 / 拉霸 ----
+  rollBowling(r){
+    if((this.bowlQueue||0)<=0) return false;
+    this.bowlQueue--;
+    const red=(((this.bowlNuts||0))%4===3);
+    this.nuts.push({r,x:LAWN_X+10,y:cellCY(r),vx:150,dmg:red?300:120,red});
+    return true;
+  }
+  updateNuts(dt){
+    for(const n of this.nuts){
+      n.x+=n.vx*dt;
+      for(const z of this.zombies){
+        if(z.dead||z.r!==n.r||z.fly) continue;
+        if(Math.abs(z.x-n.x)<18){ if(n.red) this.explodeAt(n.r,Math.floor((z.x-LAWN_X)/CELL),0,n.dmg); else this.damageZombie(z,n.dmg); n.dead=true; break; }
+      }
+      if(n.x>LAWN_X+COLS*CELL+20) n.dead=true;
+    }
+    this.nuts=this.nuts.filter(n=>!n.dead);
+  }
+  spinSlot(){
+    if(this.sun<25) return false;
+    this.sun-=25;
+    const roll=this.rng();
+    if(roll<0.55){
+      const pool=unlockedPlants(Math.min(50,10+this.wave));
+      const id=pool[Math.floor(this.rng()*pool.length)];
+      this.cards.push({id,cd:0,cdMax:PLANT_BY_ID[id].cd});
+      if(this.cards.length>8) this.cards.shift();
+      this.msg='拉霸摇出：'+PLANT_BY_ID[id].name; this.msgT=2;
+    } else if(roll<0.85){ this.sun+=100; this.msg='拉霸：+100 阳光！'; this.msgT=2; }
+    else { this.sun+=250; this.msg='拉霸：大奖 +250 阳光！'; this.msgT=2; }
+    return true;
+  }
+  // ---- 主步进 ----
+  step(dt){
+    if(this.status==='win'||this.status==='lose') return;
+    dt=Math.min(dt,0.1);
+    this.time+=dt;
+    if(this.msgT>0) this.msgT-=dt;
+    // 卡冷却
+    this.cards.forEach(cd=>{ if(cd.cd>0) cd.cd-=dt; });
+    // 天上掉阳光（白天）
+    if(!isNight(this.level)){
+      this.skyT-=dt;
+      if(this.skyT<=0){ this.skyT=5+this.rng()*2; const x=LAWN_X+30+this.rng()*(COLS*CELL-60); this.suns.push({x,y:LAWN_Y-10,ty:LAWN_Y+40+this.rng()*180,value:25*Math.max(1,this.sunMul),t:0,fall:true}); }
+    }
+    // 保龄球传送带
+    if(this.mode==='mini'&&this.miniId==='bowling'){
+      this.bowlT-=dt;
+      if(this.bowlT<=0){ this.bowlT=2; this.bowlNuts=(this.bowlNuts||0)+1; this.bowlQueue=(this.bowlQueue||0)+1; }
+    }
+    // 斗转星移
+    if(this.mode==='mini'&&this.miniId==='swap'){
+      this.swapT-=dt;
+      if(this.swapT<=0){ this.swapT=25; const ps=this.plants.filter(p=>!p.dead&&p.kind!=='base'); for(let i=ps.length-1;i>0;i--){ const j=Math.floor(this.rng()*(i+1)); const a=ps[i],b=ps[j]; const tr=a.r,tc=a.c; a.r=b.r;a.c=b.c;b.r=tr;b.c=tc; } this.msg='斗转星移！植物换位了！'; this.msgT=2; }
+    }
+    // 波次推进
+    if(this.status==='play'){
+      if(this.spawnQueue.length){ this.spawnT-=dt; if(this.spawnT<=0){ this.spawnT=1.1+this.rng()*0.8; this.spawnZombie(this.spawnQueue.shift()); } }
+      else if(this.zombies.length===0){
+        if(this.wave>=this.wavesTotal){ this.winLevel(); return; }
+        this.waveT+=dt;
+        if(this.waveT>12){ this.waveT=0; this.startWave(); }
+      }
+    }
+    this.updatePlants(dt);
+    this.updateZombies(dt);
+    this.updateProjs(dt);
+    this.updateSuns(dt);
+    this.updateCoins(dt);
+    this.updateMowers(dt);
+    this.updateNuts(dt);
+    for(const p of this.plants){ if(p.dead&&!p.deathLogged){ p.deathLogged=true; this.lastDeath[p.r+','+p.c]=this.time; } }
+    this.plants=this.plants.filter(p=>!p.dead);
+    this.zombies=this.zombies.filter(z=>!z.dead);
+    // 失败判定在 updateZombies 里触发
+  }
+  winLevel(){
+    this.status='win';
+    const bonus=50+this.level*10;
+    this.save.coins+=bonus+this.coinsEarned; this.coinsEarned=0;
+    this.score+=this.kills*10+this.level*100;
+    if(this.mode==='adventure'){
+      if(UNLOCK[this.level+1]) this.save.seenPlants.push(UNLOCK[this.level+1]);
+      if(this.level>=this.save.level&&this.level<50) this.save.level=this.level+1;
+      if(this.level===50) this.save.level=50;
+      const mg=MINIGAMES.find(m=>m.unlock===this.level+1);
+      if(mg) this.save.miniDone[mg.id]=this.save.miniDone[mg.id]||false;
+    }
+    if(this.mode==='mini') this.save.miniDone[this.miniId]=true;
+    if(this.mode==='challenge') this.save.bestChallenge=Math.max(this.save.bestChallenge,this.wave);
+    persistSave(this.save);
+  }
+  loseLevel(){ this.status='lose'; if(this.mode==='challenge') this.save.bestChallenge=Math.max(this.save.bestChallenge,this.wave); persistSave(this.save); }
+  updatePlants(dt){
+    const night=isNight(this.level)||this.mode!=='adventure';
+    for(const p of this.plants){
+      if(p.dead) continue;
+      const def=PLANT_BY_ID[p.id]; p.age+=dt;
+      if(p.kind==='base'){ continue; }
+      if(def.night&&!night&&this.mode==='adventure'){ p.sleeping=true; continue; } // 蘑菇白天睡觉
+      p.sleeping=false;
+      p.t-=dt;
+      if(p.kind==='producer'){
+        if(p.t<=0){ p.t=def.produce.interval;
+          const v=p.id==='sunshroom'?(p.age>def.produce.grow?def.produce.sun2:def.produce.sun):def.produce.sun;
+          this.suns.push({x:cellCX(p.c),y:cellCY(p.r)-10,ty:cellCY(p.r)-10,value:v*Math.max(1,this.sunMul),t:0,fall:false});
+        }
+      } else if(def.fire){
+        if(p.t<=0){
+          const f=def.fire;
+          if(f.shy){ const near=this.zombies.some(z=>!z.dead&&z.r===p.r&&z.x-cellCX(p.c)<f.shy*CELL&&z.x>cellCX(p.c)); if(near){ p.t=0.5; p.hiding=true; continue; } p.hiding=false; }
+          if(f.homing){
+            const tgt=this.nearestZombie(); if(tgt){ this.projs.push({r:p.r,x:cellCX(p.c),y:cellCY(p.r),vx:0,vy:0,dmg:f.dmg*this.dmgMul,kind:'homing',target:tgt,speed:190}); p.t=f.rate; }
+            else p.t=0.4;
+            continue;
+          }
+          const rows=f.rows||[0];
+          let fired=false;
+          for(const dr of rows){
+            const rr=p.r+dr; if(rr<0||rr>4) continue;
+            const inRange=this.zombies.some(z=>!z.dead&&z.r===rr&&z.x>cellX(p.c)&&(!f.range||z.x-cellX(p.c)<=f.range*CELL)&&(f.air||!z.fly||f.pt==='spike'));
+            if(inRange){ this.fireProj(p,rr,f); fired=true; }
+          }
+          if(fired) p.t=f.rate; else p.t=0.3;
+        }
+      } else if(p.kind==='magnet'){
+        if(p.t<=0){ p.t=def.magnet.rate;
+          const cand=this.zombies.filter(z=>!z.dead&&Math.abs(z.r-p.r)<=1&&z.x-cellCX(p.c)<=def.magnet.range*CELL&&z.x>cellCX(p.c)&&(z.armor>0||z.id==='pole'||z.id==='ladder'));
+          if(cand.length){ const z=cand[0]; z.armor=0; if(z.id==='pole'||z.id==='ladder') z.vaulted=true; }
+        }
+      } else if(p.kind==='chomper'){
+        if(p.chewT>0){ p.chewT-=dt; continue; }
+        const victim=this.zombies.find(z=>!z.dead&&z.r===p.r&&z.x-cellCX(p.c)<CELL*0.9&&z.x>cellCX(p.c)&&!z.fly&&z.id!=='gargantuar'&&!z.hypno);
+        if(victim){ victim.dead=true; this.onZombieKilled(victim); p.chewT=def.chew; }
+      } else if(p.kind==='mine'){
+        if(!p.armed&&p.age>=def.mine.arm){ p.armed=true; }
+        if(p.armed){ const z=this.zombies.find(z=>!z.dead&&z.r===p.r&&Math.abs(z.x-cellCX(p.c))<CELL/2&&!z.fly);
+          if(z){ this.explodeAt(p.r,p.c,0,def.mine.dmg); p.dead=true; } }
+      } else if(p.kind==='squash'){
+        const z=this.zombies.find(z=>!z.dead&&z.r===p.r&&z.x-cellCX(p.c)<CELL*1.1&&z.x>cellCX(p.c)&&!z.fly);
+        if(z){ this.explodeAt(p.r,Math.floor((z.x-LAWN_X)/CELL),0,def.squash.dmg); p.dead=true; }
+      } else if(p.kind==='bomb'){
+        if(p.fuseT>0){ p.fuseT-=dt; if(p.fuseT<=0){ this.detonate(p); p.dead=true; } }
+      } else if(p.kind==='blover'){
+        // 种下即生效
+        this.zombies.forEach(z=>{ if(z.id==='balloon'&&!z.dead){ z.dead=true; this.onZombieKilled(z); } });
+        if(isFog(this.level)) this.fogCleared=true;
+        p.dead=true;
+      } else if(p.kind==='gravebuster'){
+        const g=this.graves.find(g=>g.r===p.r&&g.c===p.c);
+        if(g){ p.eatT=(p.eatT||0)+dt; if(p.eatT>=4){ this.graves=this.graves.filter(x=>x!==g); p.dead=true; } }
+        else p.dead=true;
+      } else if(p.kind==='cannon'){
+        if(p.t<=0){ p.t=def.cannon.rate;
+          let bestR=-1,bestN=-1;
+          for(let r=0;r<5;r++){ const n=this.zombies.filter(z=>!z.dead&&z.r===r).length; if(n>bestN){bestN=n;bestR=r;} }
+          if(bestN>0){ const zs=this.zombies.filter(z=>!z.dead&&z.r===bestR); const mid=zs[Math.floor(zs.length/2)];
+            this.explodeAt(bestR,Math.floor((mid.x-LAWN_X)/CELL),def.cannon.splash,def.cannon.dmg); }
+        }
+      } else if(p.kind==='spike'){
+        // 地刺：踩到的僵尸持续掉血（在 updateZombies 里结算）
+      }
+    }
+  }
+  fireProj(p,rr,f){
+    const n=f.count||1;
+    for(let i=0;i<n;i++){
+      this.projs.push({r:rr,x:cellCX(p.c)+i*4,y:cellCY(rr)-4-i*2,vx:150,dmg:f.dmg*this.dmgMul,kind:f.pt,slow:f.slow||0,slowT:f.slowT||0,splash:f.splash||0,butter:f.butter||0,air:!!f.air,pierce:!!f.pierce,rangeLeft:(f.range||9)*CELL});
+    }
+    if(f.back){ this.projs.push({r:p.r,x:cellCX(p.c)-8,y:cellCY(p.r)-4,vx:-150,dmg:f.dmg*this.dmgMul,kind:f.pt,rangeLeft:9*CELL}); }
+  }
+  nearestZombie(){
+    let best=null,bd=1e9;
+    for(const z of this.zombies){ if(z.dead||z.fly) continue; const d=Math.abs(z.x-240); if(d<bd){bd=d;best=z;} }
+    return best;
+  }
+  explodeAt(r,c,range,dmg){
+    for(const z of this.zombies){
+      if(z.dead) continue;
+      const zc=Math.floor((z.x-LAWN_X)/CELL);
+      if(Math.abs(z.r-r)<=range&&Math.abs(zc-c)<=range){ this.damageZombie(z,dmg); }
+    }
+  }
+  detonate(p){
+    const def=PLANT_BY_ID[p.id];
+    if(def.bomb.all){ this.zombies.forEach(z=>{ if(!z.dead){ if(def.bomb.freeze) z.frozenT=def.bomb.freeze; else this.damageZombie(z,def.bomb.dmg); } }); return; }
+    if(def.bomb.row){ this.zombies.forEach(z=>{ if(!z.dead&&z.r===p.r) this.damageZombie(z,def.bomb.dmg); }); return; }
+    this.explodeAt(p.r,p.c,def.bomb.range,def.bomb.dmg);
+    if(def.bomb.crater) this.craters.push({r:p.r,c:p.c});
+  }
+  damageZombie(z,dmg){
+    if(z.dead) return;
+    if(z.armor>0){ const a=Math.min(z.armor,dmg); z.armor-=a; dmg-=a; if(z.armor<=0&&z.id==='newspaper') z.enraged=true; }
+    if(dmg>0) z.hp-=dmg;
+    z.visible=true;
+    if(z.hp<=0){ z.dead=true; this.onZombieKilled(z); }
+  }
+  onZombieKilled(z){
+    this.kills++; this.score+=10;
+    const roll=this.rng();
+    const lucky=this.save.shop&&this.save.shop.lucky?1.5:1;
+    if(roll<0.18*lucky) this.coins.push({x:z.x,y:cellCY(z.r),value:10,t:0});
+    else if(roll<0.23*lucky) this.coins.push({x:z.x,y:cellCY(z.r),value:50,t:0});
+  }
+  updateZombies(dt){
+    for(const z of this.zombies){
+      if(z.dead) continue;
+      const def=ZOMBIE_BY_ID[z.id];
+      if(z.frozenT>0){ z.frozenT-=dt; continue; }
+      if(z.slowT>0) z.slowT-=dt;
+      // 蹦极：下降偷植物
+      if(z.state==='descend'){ z.stealT-=dt; if(z.stealT<=0){ const t=z.targetPlant; if(t&&!t.dead){ t.dead=true; } z.dead=true; this.kills++; } continue; }
+      // 催眠僵尸：往右走，吃僵尸
+      if(z.hypno){
+        const prey=this.zombies.find(o=>!o.dead&&o!==z&&!o.hypno&&o.r===z.r&&o.x>z.x&&o.x-z.x<CELL);
+        if(prey){ z.eatT+=dt; if(z.eatT>3){ this.damageZombie(prey,1000); z.eatT=0; } }
+        else { z.x+=def.speed*0.7*dt; if(z.x>LAWN_X+COLS*CELL+40){ z.dead=true; } }
+        continue;
+      }
+      const spd=def.speed*(z.slowT>0?0.5:1)*(z.enraged?2:1)*this.zspdMul;
+      // 投石车：停下扔篮球
+      if(def.lob&&z.x<LAWN_X+COLS*CELL-140&&z.ammo>0){
+        z.lobT-=dt;
+        if(z.lobT<=0){ z.lobT=4; z.ammo--;
+          const targets=this.plants.filter(p=>!p.dead&&p.r===z.r&&p.kind!=='spike');
+          if(targets.length){ const t=targets[Math.floor(this.rng()*targets.length)]; t.hp-=100; if(t.hp<=0) t.dead=true; }
+        }
+        continue;
+      }
+      // 舞者召唤伴舞
+      if(def.summon){ z.sumT-=dt; if(z.sumT<=0){ z.sumT=12;
+        for(let i=0;i<4;i++){ if(this.zombies.filter(o=>o.id==='backup').length<4){ const b={id:'backup',r:clamp(z.r+[-1,1][i%2],0,4),x:z.x+20+i*14,hp:300,armor:0,slowT:0,frozenT:0,state:'walk',eatT:0,vaulted:false,hypno:false,sub:false,visible:true}; this.zombies.push(b); } }
+      }}
+      // 小丑爆炸
+      if(def.explode){ z.fuse-=dt; if(z.fuse<=0){ const zc=Math.floor((z.x-LAWN_X)/CELL); this.plants.forEach(p=>{ if(!p.dead&&Math.abs(p.r-z.r)<=1&&Math.abs(p.c-zc)<=1){ p.hp-=1000; if(p.hp<=0) p.dead=true; } }); z.dead=true; continue; } }
+      // 潜水：水池行且靠右时潜水（免疫豌豆）；啃植物时会浮出水面
+      if(z.id==='snorkel'&&isPoolRow(this.level,z.r)&&z.x>LAWN_X+COLS*CELL*0.7) z.sub=true; else if(z.id==='snorkel') z.sub=false;
+      // 前方植物？
+      const aheadX=z.x-14;
+      const c=Math.floor((aheadX-LAWN_X)/CELL);
+      let target=null;
+      if(c>=0&&c<COLS){
+        const pk=this.cellPumpkin(z.r,c);
+        const top=this.cellPlant(z.r,c);
+        if(pk) target=pk; else if(top) target=top;
+        if(!target){ const b=this.cellBase(z.r,c); if(b) target=b; }
+      }
+      if(z.id==='snorkel'&&target) z.sub=false; // 啃植物时浮出水面，可被打
+      // 跳跃/攀爬类：第一次遇到植物跳过去
+      if(target&&(def.vault||def.climb)&&!z.vaulted&&!z.fly){
+        z.vaulted=true; z.state='vault'; z.vaultT=0.8; z.vaultFrom=z.x; continue;
+      }
+      if(z.state==='vault'){ z.vaultT-=dt; z.x-=spd*2.2*dt; if(z.vaultT<=0) z.state='walk'; continue; }
+      if(target){
+        // 大蒜：咬两秒换行
+        if(target.id==='garlic'){ z.garlicT+=dt; target.hp-=def.dps*dt; if(target.hp<=0) target.dead=true;
+          if(z.garlicT>2){ z.garlicT=0; z.r=clamp(z.r+(this.rng()<0.5?-1:1),0,4); }
+          continue; }
+        // 迷糊菇：吃下后倒戈
+        if(target.id==='hypnoshroom'){ target.dead=true; z.hypno=true; z.hp=Math.max(z.hp,100); continue; }
+        // 地刺不挡路（踩过去掉血）
+        if(target.kind==='spike'){ z.x-=spd*dt; target.hp-=4*dt*10; if(target.hp<=0) target.dead=true; this.damageZombie(z,20*dt*2); continue; }
+        // 巨人砸植物
+        if(def.smash){ z.eatT+=dt; if(z.eatT>1.5){ target.dead=true; z.eatT=0; } continue; }
+        // 正常啃食
+        z.eatT+=dt; target.hp-=def.dps*dt;
+        if(target.hp<=0){ target.dead=true; z.eatT=0; }
+        continue;
+      }
+      // 地刺格子：踩到掉血
+      if(c>=0&&c<COLS){ const sp=this.plants.find(p=>!p.dead&&p.r===z.r&&p.c===c&&p.kind==='spike');
+        if(sp&&!z.fly){ this.damageZombie(z,20*dt*2); sp.hp-=10*dt; if(sp.hp<=0) sp.dead=true; } }
+      // 前进
+      if(z.fly){ z.x-=spd*dt; }
+      else z.x-=spd*dt;
+      // 到房子：推车或失败
+      if(z.x<=LAWN_X+2){
+        const m=this.mowers[z.r];
+        if(m&&!m.used){ m.used=true; m.run=true; m.x=LAWN_X; }
+        // 同行多只僵尸同时到房子：第一只触发推车，后到的别立刻判负——推车正碾过来（320px/s），
+        // 只要推车还没碾过它就还有救；只有推车已用完且已碾过，才判负。
+        else if(!z.dead&&!(m&&m.run&&m.x<z.x+30)){ this.loseLevel(); return; }
+      }
+    }
+  }
+  updateProjs(dt){
+    for(const pr of this.projs){
+      if(pr.kind==='homing'){
+        if(!pr.target||pr.target.dead){ pr.dead=true; continue; }
+        const t=pr.target; const dx=t.x-pr.x, dy=cellCY(t.r)-pr.y; const d=Math.hypot(dx,dy)||1;
+        pr.x+=dx/d*pr.speed*dt; pr.y+=dy/d*pr.speed*dt;
+        if(d<14){ this.damageZombie(t,pr.dmg); pr.dead=true; }
+        continue;
+      }
+      pr.x+=pr.vx*dt;
+      if(pr.rangeLeft!==undefined){ pr.rangeLeft-=Math.abs(pr.vx*dt); if(pr.rangeLeft<=0){ pr.dead=true; continue; } }
+      // 火炬树桩：豌豆变火球
+      if(pr.kind==='pea'){
+        const c=Math.floor((pr.x-LAWN_X)/CELL);
+        if(c>=0&&c<COLS){ const tw=this.plants.find(p=>!p.dead&&p.r===pr.r&&p.c===c&&p.kind==='torch'); if(tw){ pr.kind='fire'; pr.dmg*=2; } }
+      }
+      if(pr.x>LAWN_X+COLS*CELL+20||pr.x<LAWN_X-20){ pr.dead=true; continue; }
+      // 命中
+      for(const z of this.zombies){
+        if(z.dead||z.r!==pr.r) continue;
+        if(z.fly&&!(pr.air||pr.kind==='spike')) continue;
+        if(z.sub&&pr.kind!=='fume') continue;
+        if(z.hypno) continue;
+        if(Math.abs(z.x-pr.x)<16){
+          if(pr.kind==='fume'||pr.pierce){
+            // 穿透：命中后继续飞，但每只僵尸只伤一次
+            if(!pr.hitIds) pr.hitIds=new Set();
+            if(!pr.hitIds.has(z)){ pr.hitIds.add(z); this.damageZombie(z,pr.dmg); if(pr.slow) z.slowT=pr.slowT; }
+            continue;
+          }
+          if(pr.kind==='melon'||pr.splash){
+            this.explodeAt(pr.r,Math.floor((z.x-LAWN_X)/CELL),pr.splash,pr.dmg);
+            if(pr.slow) this.zombies.forEach(o=>{ if(!o.dead&&Math.abs(o.r-pr.r)<=1&&Math.abs(o.x-z.x)<CELL*1.5) o.slowT=pr.slowT; });
+            pr.dead=true;
+          } else if(pr.butter&&this.rng()<pr.butter){
+            this.damageZombie(z,40); z.frozenT=3; pr.dead=true;
+          } else {
+            this.damageZombie(z,pr.dmg);
+            if(pr.slow) z.slowT=pr.slowT;
+            pr.dead=true;
+          }
+          break;
+        }
+      }
+    }
+    this.projs=this.projs.filter(p=>!p.dead);
+  }
+  updateSuns(dt){
+    for(const s of this.suns){
+      s.t+=dt;
+      if(s.fall&&s.y<s.ty) s.y+=22*dt;
+      if(s.t>9){ this.sun+=s.value; s.dead=true; } // 9 秒未点自动收
+    }
+    this.suns=this.suns.filter(s=>!s.dead);
+  }
+  updateCoins(dt){
+    for(const c of this.coins){ c.t+=dt; if(c.t>8){ this.save.coins+=c.value; this.coinsEarned+=c.value; c.dead=true; } }
+    this.coins=this.coins.filter(c=>!c.dead);
+  }
+  updateMowers(dt){
+    for(const m of this.mowers){
+      if(!m.run) continue;
+      m.x+=320*dt;
+      for(const z of this.zombies){ if(!z.dead&&z.r===m.r&&Math.abs(z.x-m.x)<30){ z.dead=true; this.onZombieKilled(z); } }
+      if(m.x>LAWN_X+COLS*CELL+40) m.run=false;
+    }
+  }
+}
+// ---------- 自动玩家（脚本化自玩验证用：与人玩同一套规则） ----------
+function threatOf(e,r){ return e.zombies.filter(z=>!z.dead&&z.r===r&&!z.hypno).length; }
+function plantSmart(e,id,r,c){
+  if(e.hasCrater(r,c)) return false;
+  if(e.hasGrave(r,c)){ const g=e.cards.find(cd=>cd.id==='gravebuster'); if(g&&g.cd<=0&&e.sun>=75) e.plant('gravebuster',r,c); return false; }
+  const def=PLANT_BY_ID[id];
+  // 别立刻在刚被啃光的格子补种：僵尸还站在那儿，补一株啃一株会无限续命（实测 900 秒僵局的根因）。
+  // 墙也不例外——实测僵尸啃墙时 AI 秒补新墙，僵尸 200 秒不动；炸弹/地雷除外（炸弹就是要往僵尸脸上种）。
+  // 缓 5 秒足够僵尸走出该格（11px/s × 5s ≈ 55px ≈ 1 格）；按格子判位置的版本实测更差，已回退。
+  if(!['bomb','mine'].includes(def.kind)){
+    const ld=e.lastDeath?e.lastDeath[r+','+c]:undefined;
+    if(ld!==undefined&&e.time-ld<5) return false;
+  }
+  if(isRoof(e.level)&&id!=='flowerpot'&&!e.cellBase(r,c)){ if(e.plant('flowerpot',r,c)) return false; }
+  if(isPoolRow(e.level,r)&&id!=='lilypad'&&!def.aquatic&&!e.cellBase(r,c)){ if(e.plant('lilypad',r,c)) return false; }
+  return !e.plant(id,r,c);
+}
+function aiDecide(e){
+  if(e.status!=='play'&&e.status!=='prep') return;
+  if(e.mode==='mini'&&e.miniId==='bowling'){
+    if((e.bowlQueue||0)>0){
+      let bestR=-1,bestX=1e9;
+      for(const z of e.zombies){ if(!z.dead&&z.x<bestX){bestX=z.x;bestR=z.r;} }
+      if(bestR>=0) e.rollBowling(bestR);
+      else e.rollBowling(Math.floor(e.rng()*5));
+    }
+    return;
+  }
+  if(e.mode==='mini'&&e.miniId==='slot'){ if(e.sun>=25&&e.cards.length<6) e.spinSlot(); }
+  const cards=e.cards;
+  const can=id=>{ const cd=cards.find(x=>x.id===id); return cd&&cd.cd<=0&&e.sun>=PLANT_BY_ID[id].cost; };
+  const blindRow=r=>e.zombies.some(z=>!z.dead&&z.r===r&&!z.hypno&&z.x<LAWN_X+2.5*CELL);
+  const bombAt=r=>{
+    for(const c of [1,2,0,3]){ if(can('cherrybomb')&&plantSmart(e,'cherrybomb',r,c)) return true; }
+    for(const c of [1,2,0,3]){ if(can('jalapeno')&&plantSmart(e,'jalapeno',r,c)) return true; }
+    // 相邻行（樱桃炸弹 3x3 也能炸到）
+    for(const rr of [r-1,r+1]){ if(rr<0||rr>4) continue;
+      for(const c of [1,2,0]){ if(can('cherrybomb')&&plantSmart(e,'cherrybomb',rr,c)) return true; } }
+    // 实在没空位：铲掉一株阳光植物腾地方再炸（只铲阳光植物，绝不铲射手）
+    for(const rr of [r-1,r+1,r]){ if(rr<0||rr>4) continue;
+      for(const c of [0,1,2]){
+        const p=e.cellPlant(rr,c);
+        if(p&&p.kind==='producer'){ e.shovel(rr,c); if(can('cherrybomb')&&plantSmart(e,'cherrybomb',rr,c)) return true; }
+      } }
+    return false;
+  };
+  // 0. 盲区僵尸（已越过射手线，豌豆打不到）：炸 / 窝瓜 / 大嘴花，否则放它去撞推车
+  for(let r=0;r<5;r++){
+    if(!blindRow(r)) continue;
+    if(bombAt(r)) return;
+    if(can('squash')){ for(const c of [0,1]){ if(!e.cellPlant(r,c)&&plantSmart(e,'squash',r,c)) return; } }
+    if(can('chomper')){ for(const c of [0,1]){ if(!e.cellPlant(r,c)&&plantSmart(e,'chomper',r,c)) return; } }
+    if(can('doomshroom')){ for(const c of [1,2]){ if(!e.cellPlant(r,c)&&plantSmart(e,'doomshroom',r,c)) return; } }
+  }
+  // 1. 危急：同行僵尸太多 / 巨人逼近 / 全场僵尸多 → 炸
+  for(let r=0;r<5;r++){
+    const zs=e.zombies.filter(z=>!z.dead&&z.r===r&&!z.hypno);
+    const near=zs.filter(z=>z.x<LAWN_X+7*CELL);
+    const armored=zs.filter(z=>['bucket','door','football','gargantuar'].includes(z.id));
+    if(near.length>=3||armored.length>=2||near.some(z=>z.id==='gargantuar'&&z.x<LAWN_X+6*CELL)){
+      if(bombAt(r)) return;
+      if(can('doomshroom')&&plantSmart(e,'doomshroom',r,3)) return;
+    }
+  }
+  if(e.zombies.filter(z=>!z.dead).length>=8&&can('cherrybomb')){
+    let br=0,bn=-1; for(let r=0;r<5;r++){ const n=threatOf(e,r); if(n>bn){bn=n;br=r;} }
+    if(bombAt(br)) return;
+  }
+  // 冰川菇：场上僵尸多就冻住
+  if(e.zombies.filter(z=>!z.dead).length>=10&&can('iceshroom')&&plantSmart(e,'iceshroom',2,4)) return;
+  // 气球：三叶草
+  if(e.zombies.some(z=>z.id==='balloon'&&!z.dead)&&can('blover')){ for(let r=0;r<5;r++)for(let c=0;c<9;c++){ if(!e.cellPlant(r,c)&&plantSmart(e,'blover',r,c)) return; } }
+  // 1.5 巨人来袭（3000 血，豌豆打不死）：炸弹能炸就炸；炸不起就埋地雷（1800 伤）
+  const garg=e.zombies.find(z=>!z.dead&&z.id==='gargantuar');
+  const gargNear=garg&&garg.x<LAWN_X+8*CELL;
+  if(gargNear){
+    if(bombAt(garg.r)) return;
+    const gc=clamp(Math.floor((garg.x-LAWN_X)/CELL)+1,1,8);
+    if(can('potatomine')&&!e.cellPlant(garg.r,gc)&&plantSmart(e,'potatomine',garg.r,gc)) return;
+    if(can('potatomine')&&!e.cellPlant(garg.r,7)&&plantSmart(e,'potatomine',garg.r,7)) return;
+  }
+  // 射手优先级（阳光紧张时便宜射手优先，富余时高 DPS 优先；有气球时仙人掌优先）
+  const hasBalloon=e.zombiePool().includes('balloon');
+  const rich=e.sun>400;
+  const shooterOrder0=(isNight(e.level)
+    ?(rich?['fumeshroom','melonpult','wintermelon','gatlingpea','repeater','snowpea','peashooter','cabbagepult','kernelpult','threepeater','cactus','starfruit','puffshroom','seashroom','cattail']
+         :['fumeshroom','peashooter','snowpea','puffshroom','cabbagepult','kernelpult','repeater','threepeater','cactus','starfruit','melonpult','wintermelon','gatlingpea','seashroom','cattail'])
+    :(rich?['melonpult','wintermelon','gatlingpea','repeater','snowpea','peashooter','cabbagepult','kernelpult','threepeater','cactus','starfruit','fumeshroom','puffshroom','seashroom','cattail']
+         :['peashooter','snowpea','cabbagepult','kernelpult','repeater','threepeater','cactus','starfruit','melonpult','wintermelon','gatlingpea','fumeshroom','puffshroom','seashroom','cattail']));
+  const shooterOrder=hasBalloon?['cactus',...shooterOrder0.filter(id=>id!=='cactus')]:shooterOrder0;
+  const rows=[0,1,2,3,4].sort((a,b)=>threatOf(e,b)-threatOf(e,a)); // 按威胁度排序的行
+  const bombReady=can('cherrybomb')||can('jalapeno');
+  // 留钱：战斗中至少留 100 阳光（补射手钱），炸弹就绪时留 150（炸弹钱）。准备期随便花。
+  const reserveOk=cost=>{ if(e.zombies.length===0) return true; return e.sun-cost>=(bombReady?150:100); };
+  // 2a. 受威胁的行没火力 → 先补射手；买不起就攒钱，别把钱花在墙/地雷上（没射手的墙只是拖时间）
+  for(const r of rows){
+    const zs=e.zombies.filter(z=>!z.dead&&z.r===r&&!z.hypno&&z.x<LAWN_X+7*CELL);
+    if(!zs.length) continue;
+    const hasFire=e.plants.some(p=>!p.dead&&p.r===r&&p.c<=5&&['shooter','lobber','fume','melon','cactus','star','chomper','squash','puff'].includes(p.kind));
+    if(hasFire) continue;
+    let planted=false;
+    for(const c of [2,3,1,4]){
+      if(!e.cellPlant(r,c)&&!e.hasGrave(r,c)){
+        for(const id of shooterOrder){
+          if(id==='seashroom'||id==='cattail'){ if(!isPoolRow(e.level,r)) continue; }
+          if(can(id)&&plantSmart(e,id,r,c)){ planted=true; return; }
+        }
+      }
+    }
+    if(!planted) return; // 买不起射手：本回合什么都不买，攒钱等射手
+  }
+  // 2. 僵尸逼近 → 在它前面一格补墙（别把墙种到僵尸身后去）
+  // 巨人来袭且买不起炸弹时不补墙（巨人 1.5 秒砸碎一堵墙，墙对它没用，攒钱买炸弹/地雷）
+  for(let r=0;r<5;r++){
+    const zs=e.zombies.filter(z=>!z.dead&&z.r===r&&!z.hypno&&z.x>LAWN_X+2*CELL);
+    if(zs.length){
+      const z=zs.reduce((a,b)=>a.x<b.x?a:b);
+      const wc=clamp(Math.floor((z.x-LAWN_X)/CELL)-1,1,6);
+      if(!e.cellPlant(r,wc)&&!e.cellPlant(r,wc-1)){
+        if(gargNear&&!(can('cherrybomb')||can('jalapeno'))) { /* 攒炸弹钱，不补墙 */ }
+        else if(can('tallnut')&&reserveOk(125)&&plantSmart(e,'tallnut',r,wc)) return;
+        else if(can('wallnut')&&reserveOk(50)&&plantSmart(e,'wallnut',r,wc)) return;
+      }
+    }
+  }
+  // 3. 经济：第 0 列先种产阳光植物（陆行先，水行后；战斗中不种经济，先保命）
+  const prod=isNight(e.level)?'sunshroom':'sunflower';
+  const landRows=[0,1,2,3,4].filter(r=>!isPoolRow(e.level,r));
+  const poolRows=[0,1,2,3,4].filter(r=>isPoolRow(e.level,r));
+  const plantProd=(c,rowList,reserve)=>{
+    if(e.zombies.length>0) return false; // 战斗中不种经济（放宽后反而把钱花在经济上、防守没钱，实测回退）
+    for(const r of rowList){
+      if(blindRow(r)) continue;
+      if(!e.cellPlant(r,c)&&!e.hasGrave(r,c)){
+        for(const id of [prod,'sunflower','sunshroom']){
+          if(can(id)&&(!reserve||reserveOk(PLANT_BY_ID[id].cost))&&plantSmart(e,id,r,c)) return true;
+        }
+      }
+    }
+    return false;
+  };
+  if(e.status==='prep'&&e.plants.filter(p=>p.kind==='producer').length>=3){ /* 准备期先种 3 株阳光植物就补射手，别把钱全花在经济上 */ }
+  else if(plantProd(0,landRows,false)) return;
+  // 4. 射手：第 2 列先各行一株（保证每行都有火力），再补第 3 列
+  const plantShooters=(cols,reserve)=>{
+    for(const r of rows) for(const c of cols){
+      if(!e.cellPlant(r,c)&&!e.hasGrave(r,c)){
+        for(const id of shooterOrder){
+          if(id==='seashroom'||id==='cattail'){ if(!isPoolRow(e.level,r)) continue; }
+          if(can(id)&&(!reserve||reserveOk(PLANT_BY_ID[id].cost))&&plantSmart(e,id,r,c)) return true;
+        }
+      }
+    }
+    return false;
+  };
+  if(plantShooters([2],false)) return;
+  // 第 2 列种满后立刻补第 3 列（两列火力才压得住铁甲僵尸），再考虑地雷/免费菇
+  if(plantShooters([3],false)) return;
+  // 3b. 准备期/远处僵尸：第 7 列埋土豆地雷（水行也埋）
+  if(can('potatomine')){
+    for(let r=0;r<5;r++){
+      const z=e.zombies.find(z=>!z.dead&&z.r===r&&z.x>LAWN_X+6*CELL);
+      if((e.status==='prep'||z)&&!e.cellPlant(r,7)&&reserveOk(25)&&plantSmart(e,'potatomine',r,7)) return;
+    }
+  }
+  // 3.5 夜间免费菇：小喷菇/水兵菇 0 阳光，先铺满
+  if(isNight(e.level)||e.mode!=='adventure'){
+    for(const r of rows) for(const c of [2,3,4]){
+      if(!e.cellPlant(r,c)&&!e.hasGrave(r,c)){
+        if(isPoolRow(e.level,r)&&can('seashroom')&&plantSmart(e,'seashroom',r,c)) return;
+        if(can('puffshroom')&&plantSmart(e,'puffshroom',r,c)) return;
+      }
+    }
+  }
+  if(plantShooters([3],false)) return;
+  // 4b. 战斗中有铁甲僵尸的关卡：各行第 6 列提前补墙（准备期不花这钱）
+  if(e.zombies.length>0&&e.zombiePool().some(z=>['bucket','door','football'].includes(z))){
+    for(const r of rows){ if(!e.cellPlant(r,6)&&!e.cellPlant(r,5)){
+      if(can('tallnut')&&plantSmart(e,'tallnut',r,6)) return;
+      if(can('wallnut')&&plantSmart(e,'wallnut',r,6)) return;
+    } }
+  }
+  // 5. 经济：水行第 0 列、陆行第 1 列补产阳光植物（留炸弹钱）
+  if(plantProd(0,poolRows,true)) return;
+  if(plantProd(1,landRows,true)) return;
+  // 6. 土豆地雷：远处僵尸来袭时提前埋（水行也埋）
+  if(can('potatomine')){
+    for(let r=0;r<5;r++){ const z=e.zombies.find(z=>!z.dead&&z.r===r&&z.x>LAWN_X+7*CELL);
+      if(z&&!e.cellPlant(r,7)&&reserveOk(25)&&plantSmart(e,'potatomine',r,7)) return; }
+  }
+  // 7. 射手补第 4 列（留炸弹钱）
+  if(plantShooters([4],true)) return;
+  // 8. 窝瓜：近身僵尸
+  if(can('squash')){
+    for(let r=0;r<5;r++){ const z=e.zombies.find(z=>!z.dead&&z.r===r&&z.x<LAWN_X+6*CELL&&z.x>LAWN_X+4*CELL);
+      if(z&&!e.cellPlant(r,5)&&plantSmart(e,'squash',r,5)) return; }
+  }
+  // 9. 磁力菇：场上有铁防具
+  if(can('magnetshroom')&&e.zombies.some(z=>!z.dead&&z.armor>0)){
+    for(let r=0;r<5;r++) for(const c of [3,4]){ if(!e.cellPlant(r,c)&&plantSmart(e,'magnetshroom',r,c)) return; }
+  }
+  // 10. 补第 5 列射手 / 地刺 / 水行第 1 列阳光
+  if(plantShooters([5],true)) return;
+  if(plantProd(1,poolRows,true)) return;
+  if(can('spikeweed')){ for(let r=0;r<5;r++){ if(!e.cellPlant(r,8)&&plantSmart(e,'spikeweed',r,8)) return; } }
+}
+function autoPlay(e,opts){
+  opts=opts||{};
+  const dt=1/30, maxTicks=opts.maxTicks||(60*30*16);
+  let ticks=0, decideT=0, prepT=0;
+  while(e.status!=='win'&&e.status!=='lose'&&ticks<maxTicks){
+    e.collectAllSun(); e.collectAllCoins();
+    decideT-=dt;
+    // 准备阶段：像真人一样先布阵 30 秒再开波（游戏里玩家自己按 ▶ 开始进攻，真人通常会多布一会儿）
+    if(e.status==='prep'){ prepT+=dt; if(prepT>=30) e.startWave(); }
+    if(decideT<=0){ decideT=0.4; aiDecide(e); }
+    e.step(dt); ticks++;
+  }
+  return {result:e.status,ticks,seconds:+(ticks*dt).toFixed(1),kills:e.kills,sun:e.sun,score:e.score,wave:e.wave,level:e.level,mode:e.mode,miniId:e.miniId};
+}
+
+// ---------- 渲染 ----------
+function drawGame(ctx,e,ui){
+  ctx.clearRect(0,0,480,360);
+  const w=e.world;
+  // 天空/背景
+  let sky=['#7ec850','#2c4a2e','#3a6ea5','#1d2f45','#7a5c3e'][w];
+  ctx.fillStyle=sky; ctx.fillRect(0,0,480,50);
+  // 顶栏
+  ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(0,0,480,TOP_H);
+  ctx.font='bold 20px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText('☀️',6,24);
+  ctx.fillStyle='#ffd76a'; ctx.font='bold 17px sans-serif';
+  ctx.fillText(String(e.sun),30,24);
+  // 种子卡
+  e.cards.forEach((cd,i)=>{
+    const def=PLANT_BY_ID[cd.id];
+    const x=64+i*46, y=4, cw=43, ch=38;
+    const afford=e.sun>=def.cost, cooling=cd.cd>0;
+    ctx.fillStyle=ui.selected===i?'#ffe9a8':'#2c4a22';
+    ctx.fillRect(x,y,cw,ch);
+    ctx.strokeStyle=ui.selected===i?'#ffd76a':'#4a7a2e'; ctx.lineWidth=ui.selected===i?2:1;
+    ctx.strokeRect(x,y,cw,ch);
+    ctx.globalAlpha=(afford&&!cooling)?1:0.45;
+    ctx.font='17px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(def.icon,x+cw/2,y+14);
+    ctx.fillStyle=cooling?'#ff9a9a':'#ffd76a'; ctx.font='10px sans-serif';
+    ctx.fillText(String(def.cost),x+cw/2,y+31);
+    ctx.globalAlpha=1;
+    if(cooling){ ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(x,y,cw,ch*clamp(cd.cd/cd.cdMax,0,1)); }
+  });
+  // 铲子
+  const shX=64+e.cards.length*46+4;
+  ctx.fillStyle=ui.shovel?'#ffe9a8':'#2c4a22'; ctx.fillRect(shX,4,36,38);
+  ctx.strokeStyle='#4a7a2e'; ctx.strokeRect(shX,4,36,38);
+  ctx.font='17px sans-serif'; ctx.textAlign='center'; ctx.fillText('🪏',shX+18,23);
+  // 保龄球/拉霸 HUD
+  if(e.mode==='mini'&&e.miniId==='bowling'){ ctx.fillStyle='#ffd76a'; ctx.font='bold 14px sans-serif'; ctx.textAlign='right'; ctx.fillText('坚果 ×'+(e.bowlQueue||0),474,24); }
+  if(e.mode==='mini'&&e.miniId==='slot'){ ctx.fillStyle='#ffd76a'; ctx.font='bold 13px sans-serif'; ctx.textAlign='right'; ctx.fillText('🎰 拉一下 25☀️（点我）',474,24); }
+  // 草坪
+  for(let r=0;r<5;r++) for(let c=0;c<9;c++){
+    const x=cellX(c), y=cellY(r);
+    let base;
+    if(isPoolRow(e.level,r)) base=(r+c)%2?'#2f6db3':'#3580c9';
+    else if(w===4) base=(r+c)%2?'#8a6a42':'#96744a';
+    else if(w===1||w===3) base=(r+c)%2?'#2e5230':'#355e35';
+    else base=(r+c)%2?'#69a84f':'#79b95e';
+    ctx.fillStyle=base; ctx.fillRect(x,y,CELL,CELL);
+  }
+  // 弹坑
+  e.craters.forEach(g=>{ ctx.fillStyle='#3a2a18'; ctx.beginPath(); ctx.ellipse(cellCX(g.c),cellCY(g.r),20,14,0,0,7); ctx.fill(); });
+  // 墓碑
+  e.graves.forEach(g=>{ ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.fillText('🪦',cellCX(g.c),cellCY(g.r)+4); });
+  // 植物
+  for(const p of e.plants){
+    if(p.dead) continue;
+    const def=PLANT_BY_ID[p.id];
+    const cx=cellCX(p.c)+(p.wide===2?CELL/2:0), cy=cellCY(p.r);
+    if(p.kind==='base'){ ctx.font='24px sans-serif'; ctx.textAlign='center'; ctx.fillText(def.icon,cx,cy+4); continue; }
+    if(p.kind==='spike'){ ctx.fillStyle='#7a7a7a'; ctx.font='13px sans-serif'; ctx.textAlign='center'; ctx.fillText('▲ ▲ ▲',cx,cy+12); ctx.fillText('▲ ▲ ▲',cx,cy-2); }
+    else { ctx.font=(p.id==='tallnut'||p.wide===2)?'30px sans-serif':'26px sans-serif'; ctx.textAlign='center'; ctx.fillText(def.icon,cx,cy+4); }
+    if(p.sleeping){ ctx.font='12px sans-serif'; ctx.fillText('💤',cx+14,cy-12); }
+    if(p.hiding){ ctx.font='12px sans-serif'; ctx.fillText('…',cx,cy-14); }
+    if(p.id==='potatomine'&&!p.armed){ ctx.font='11px sans-serif'; ctx.fillText('⏳',cx+14,cy-12); }
+    if(p.id==='chomper'&&p.chewT>0){ ctx.font='11px sans-serif'; ctx.fillText('😴'+Math.ceil(p.chewT),cx+14,cy-12); }
+    if(p.hp<p.maxHp){ ctx.fillStyle='#000'; ctx.fillRect(cx-16,cy+16,32,4); ctx.fillStyle=p.hp/p.maxHp>0.5?'#7ec850':'#e74c3c'; ctx.fillRect(cx-16,cy+16,32*clamp(p.hp/p.maxHp,0,1),4); }
+  }
+  // 南瓜头（套在植物上）
+  for(const p of e.plants){ if(p.dead||p.kind!=='pumpkin') continue; const cx=cellCX(p.c), cy=cellCY(p.r); ctx.font='30px sans-serif'; ctx.textAlign='center'; ctx.globalAlpha=0.85; ctx.fillText('🎃',cx,cy+4); ctx.globalAlpha=1; if(p.hp<p.maxHp){ ctx.fillStyle='#000'; ctx.fillRect(cx-16,cy+20,32,3); ctx.fillStyle='#e67e22'; ctx.fillRect(cx-16,cy+20,32*clamp(p.hp/p.maxHp,0,1),3); } }
+  // 推车
+  for(const m of e.mowers){ if(m.used&&!m.run) continue; ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.fillText('🛒',m.run?m.x:LAWN_X-2,cellCY(m.r)+4); }
+  // 保龄球坚果
+  for(const n of e.nuts){ ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.fillText(n.red?'🔴':'🟤',n.x,n.y+4); }
+  // 阳光
+  for(const s of e.suns){ ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.fillText('☀️',s.x,s.y+4); ctx.fillStyle='#ffd76a'; ctx.font='10px sans-serif'; ctx.fillText(String(s.value),s.x,s.y+16); }
+  // 金币
+  for(const c of e.coins){ ctx.font='18px sans-serif'; ctx.textAlign='center'; ctx.fillText(c.value>=50?'🪙':'🪙',c.x,c.y); }
+  // 子弹
+  for(const pr of e.projs){
+    ctx.font='13px sans-serif'; ctx.textAlign='center';
+    const g={pea:'🟢',snow:'🔵',spore:'🟣',fume:'💨',cabbage:'🥬',kernel:'🌽',melon:'🍉',star:'⭐',spike:'📍',fire:'🔥',homing:'📌'}[pr.kind]||'🟢';
+    ctx.fillText(g,pr.x,pr.y+4);
+  }
+  // 僵尸
+  for(const z of e.zombies){
+    if(z.dead) continue;
+    const def=ZOMBIE_BY_ID[z.id];
+    const y=cellCY(z.r)+(z.fly?-20:0);
+    if(e.invisible&&!z.visible){ ctx.globalAlpha=0.25; }
+    if(z.frozenT>0) ctx.globalAlpha=0.7;
+    ctx.font=z.id==='gargantuar'?'34px sans-serif':'24px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('🧟',z.x,y+4);
+    ctx.font='13px sans-serif';
+    const badge={flag:'🚩',cone:'🚧',bucket:'🪣',door:'🚪',football:'🏈',pole:'🦯',dancer:'💃',backup:'🕺',jack:'🤡',newspaper:'📰',gargantuar:'🧌',ladder:'🪜',catapult:'🏗️',bungee:'🪂',balloon:'🎈',snorkel:'🤿',dolphin:'🐬'}[z.id]||'';
+    if(badge) ctx.fillText(badge,z.x+14,y-10);
+    if(z.armor>0){ ctx.fillStyle='#c0c0c0'; ctx.fillRect(z.x-14,y+12,28,3); ctx.fillStyle='#8a8a8a'; ctx.fillRect(z.x-14,y+12,28*clamp(z.armor/(def.armor||1),0,1),3); }
+    const tot=def.hp+(def.armor||0);
+    ctx.fillStyle='#000'; ctx.fillRect(z.x-14,y+16,28,3);
+    ctx.fillStyle=z.hp/def.hp>0.5?'#7ec850':'#e74c3c';
+    ctx.fillRect(z.x-14,y+16,28*clamp((z.hp+(z.armor>0?0:0))/def.hp,0,1),3);
+    if(z.hypno){ ctx.font='12px sans-serif'; ctx.fillText('🌀',z.x-16,y-8); }
+    if(z.state==='descend'){ ctx.font='12px sans-serif'; ctx.fillText('⬇️',z.x,y-22); }
+    ctx.globalAlpha=1;
+  }
+  // 雾
+  if(isFog(e.level)&&!e.fogCleared){
+    const lit=e.plants.filter(p=>!p.dead&&p.kind==='plantern').map(p=>({x:cellCX(p.c),y:cellCY(p.r)}));
+    ctx.fillStyle='rgba(200,200,210,.34)';
+    for(let r=0;r<5;r++) for(let c=0;c<9;c++){
+      const cx=cellCX(c), cy=cellCY(r);
+      const near=lit.some(l=>Math.hypot(l.x-cx,l.y-cy)<2.5*CELL);
+      if(!near) ctx.fillRect(cellX(c),cellY(r),CELL,CELL);
+    }
+  }
+  // 夜晚遮罩
+  if(isNight(e.level)){ ctx.fillStyle='rgba(10,10,40,.18)'; ctx.fillRect(LAWN_X,LAWN_Y,COLS*CELL,ROWS*CELL); }
+  // 光标
+  if(ui.cursor){ ctx.strokeStyle='#ffd76a'; ctx.lineWidth=2; ctx.strokeRect(cellX(ui.cursor.c),cellY(ui.cursor.r),CELL,CELL); }
+  // 底部栏
+  ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(0,310,480,50);
+  ctx.fillStyle='#e8f3d8'; ctx.font='12px sans-serif'; ctx.textAlign='left';
+  const modeLabel=e.mode==='adventure'?('第 '+e.level+' 关 · '+WORLD_NAMES[e.world]):(e.mode==='challenge'?'挑战模式 · 无尽生存':(MINIGAMES.find(m=>m.id===e.miniId)||{}).name||'迷你游戏');
+  ctx.fillText(modeLabel,8,326);
+  ctx.fillText('僵尸 '+e.kills+'  波次 '+Math.min(e.wave,e.wavesTotal===999?e.wave:e.wavesTotal)+'/'+(e.wavesTotal===999?'∞':e.wavesTotal)+'  分数 '+e.score,8,344);
+  // 进度条
+  const pw=200, px=270, py=320;
+  ctx.fillStyle='#222'; ctx.fillRect(px,py,pw,10);
+  ctx.fillStyle='#7ec850'; ctx.fillRect(px,py,pw*clamp(e.wavesTotal===999?0:e.wave/Math.max(1,e.wavesTotal),0,1),10);
+  ctx.fillStyle='#e74c3c';
+  for(let i=1;i<=(e.wavesTotal===999?0:Math.min(e.wavesTotal,14));i++){ if(i%3===0||i===e.wavesTotal) ctx.fillRect(px+pw*i/Math.max(1,e.wavesTotal)-1,py,2,10); }
+  if(e.status==='prep'){ ctx.fillStyle='#ffd76a'; ctx.font='bold 13px sans-serif'; ctx.textAlign='right'; ctx.fillText('▶ 开始进攻（按 3）',474,344); }
+  if(e.msg&&e.msgT>0){ ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText(e.msg,240,90); }
+}
+// ---------- UI（仅浏览器；Node 测试时跳过） ----------
+if(typeof document!=='undefined' && document.getElementById && document.getElementById('stage')){
+(function(){
+  const $=id=>document.getElementById(id);
+  const canvas=$('stage'), ctx=canvas.getContext('2d');
+  const save=loadSave();
+  const ui={selected:-1,shovel:false,cursor:{r:2,c:4},speed:1,paused:false,screen:'title'};
+  let engine=new Engine({level:1,save});
+  let lastT=0, rafId=0;
+  let audioCtx=null;
+  function beep(f,d){ if(!save.settings.sound) return; try{ audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.frequency.value=f; o.type='sine'; g.gain.value=0.08; o.connect(g); g.connect(audioCtx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d); o.stop(audioCtx.currentTime+d); }catch(e){} }
+  function toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; setTimeout(()=>{el.style.display='none';},2200); }
+  function showOvl(id){ document.querySelectorAll('.ovl').forEach(o=>o.classList.remove('on')); if(id) $(id).classList.add('on'); }
+  function refreshStatus(){ $('saveStatus').textContent='存档：第 '+save.level+' 关'+(save.level>=50?'（已通关）':'')+' · 迷你游戏 '+Object.values(save.miniDone).filter(Boolean).length+'/7'; $('coinStatus').textContent='🪙 '+save.coins; }
+  // ---- 标题菜单 ----
+  function buildTitle(){
+    const list=$('titleMenu'); list.innerHTML='';
+    const items=[
+      {t:'🌻 冒险模式',r:'第 '+save.level+' 关 · '+WORLD_NAMES[worldOf(save.level)],fn:()=>openSeed(save.level)},
+      {t:'🏆 挑战模式',r:save.level>=10?('最佳：第 '+save.bestChallenge+' 波'):'10 关后解锁',dis:save.level<10,fn:()=>startChallenge()},
+      {t:'🎮 迷你游戏',r:MINIGAMES.filter(m=>save.level>=m.unlock).length+'/7 已解锁',fn:()=>openMiniList()},
+      {t:'📖 图鉴',r:'植物 '+save.seenPlants.length+' / 僵尸图鉴',fn:()=>openAlmanac('p')},
+      {t:'🛒 商店',r:'🪙 '+save.coins,fn:()=>openShop()},
+      {t:'⚙️ 选项',r:'声音 / 自动收阳光',fn:()=>openOptions()},
+      {t:'ℹ️ 关于',r:'原版出处与复刻口径',fn:()=>openAbout()},
+      {t:'❓ 帮助',r:'操作说明',fn:()=>openHelp()},
+    ];
+    items.forEach(it=>{
+      const b=document.createElement('div'); b.className='mbtn'+(it.dis?' dis':'');
+      b.innerHTML=it.t+(it.r?'<span class="r">'+it.r+'</span>':'');
+      b.onclick=()=>{ beep(660,0.08); it.fn(); };
+      list.appendChild(b);
+    });
+  }
+  // ---- 选卡 ----
+  let seedSel=[], seedLevel=1;
+  function openSeed(level){
+    ui.screen='seed'; seedLevel=level;
+    $('seedTitle').textContent='选择你的植物吧！';
+    $('seedSub').textContent='第 '+level+' 关 · '+WORLD_NAMES[worldOf(level)]+'（卡槽 '+(8+(save.shop.slots||0))+' 张，点卡片增减）';
+    const un=unlockedPlants(level);
+    const tmp=new Engine({level,save});
+    seedSel=tmp.defaultCards().slice(0,8+(save.shop.slots||0));
+    const grid=$('seedGrid'); grid.innerHTML='';
+    un.forEach(id=>{
+      const def=PLANT_BY_ID[id];
+      const d=document.createElement('div');
+      d.className='seedcard'+(seedSel.includes(id)?' sel':'');
+      d.innerHTML='<span class="ic">'+def.icon+'</span>'+def.name+'<br><span class="cost">☀️'+def.cost+'</span>';
+      d.onclick=()=>{
+        if(seedSel.includes(id)) seedSel=seedSel.filter(x=>x!==id);
+        else if(seedSel.length<8+(save.shop.slots||0)) seedSel.push(id);
+        else toast('卡槽满了（商店可买更多）');
+        beep(520,0.06); openSeedRefresh();
+      };
+      grid.appendChild(d);
+    });
+    showOvl('ovlSeed');
+  }
+  function openSeedRefresh(){
+    const un=unlockedPlants(seedLevel);
+    [...$('seedGrid').children].forEach((el,i)=>{ el.classList.toggle('sel',seedSel.includes(un[i])); });
+  }
+  $('seedBack').onclick=()=>{ ui.screen='title'; buildTitle(); showOvl('ovlTitle'); };
+  $('seedStart').onclick=()=>{
+    if(!seedSel.length){ toast('至少选 1 张卡'); return; }
+    startAdventure(save.level,seedSel);
+  };
+  // ---- 开局 ----
+  function startAdventure(level,cards){
+    engine=new Engine({level,save,cards:cards&&cards.length?cards:undefined,seed:(Math.random()*1e9)|0});
+    ui.selected=-1; ui.shovel=false; ui.paused=false; ui.screen='play';
+    showOvl(null); refreshStatus();
+    toast('第 '+level+' 关 · '+WORLD_NAMES[worldOf(level)]+'：布阵，点 ▶ 开始进攻');
+  }
+  function startChallenge(){
+    engine=new Engine({level:5,mode:'challenge',save,seed:(Math.random()*1e9)|0});
+    ui.selected=-1; ui.shovel=false; ui.paused=false; ui.screen='play';
+    showOvl(null); toast('挑战模式：无尽生存，撑得越久越好！');
+  }
+  function startMini(mg){
+    engine=new Engine({level:5,mode:'mini',miniId:mg.id,save,cards:(mg.id==='bowling'||mg.id==='slot')?undefined:unlockedPlants(mg.unlock).slice(0,8),seed:(Math.random()*1e9)|0});
+    ui.selected=-1; ui.shovel=false; ui.paused=false; ui.screen='play';
+    showOvl(null); toast(mg.name+'：'+mg.desc);
+  }
+  function openMiniList(){
+    ui.screen='menu'; $('menuTitle').textContent='迷你游戏'; $('menuSub').textContent='原版 7 个迷你游戏（名照录 jar），按冒险进度解锁';
+    const list=$('menuList'); list.innerHTML=''; const desc=$('menuDesc'); desc.style.display='block'; desc.textContent='点一个开始玩。';
+    MINIGAMES.forEach(mg=>{
+      const un=save.level>=mg.unlock;
+      const b=document.createElement('div'); b.className='mbtn'+(un?'':' dis');
+      b.innerHTML=mg.icon+' '+mg.name+'<span class="r">'+(un?(save.miniDone[mg.id]?'✓ 已通关':'可玩'):'第 '+mg.unlock+' 关解锁')+'</span>';
+      b.onmouseenter=()=>{ desc.textContent=mg.desc; };
+      b.onclick=()=>{ if(un){ beep(660,0.08); startMini(mg); } };
+      list.appendChild(b);
+    });
+    $('menuBack').onclick=()=>{ ui.screen='title'; buildTitle(); showOvl('ovlTitle'); };
+    showOvl('ovlMenu');
+  }
+  function openAlmanac(tab){
+    ui.screen='menu';
+    const render=t=>{
+      const list=$('almList'); list.innerHTML='';
+      if(t==='p') PLANTS.forEach(p=>{
+        const seen=save.seenPlants.includes(p.id)||unlockedPlants(save.level).includes(p.id);
+        const d=document.createElement('div'); d.className='almitem';
+        d.innerHTML='<span class="ic">'+p.icon+'</span><b>'+p.name+'</b> · ☀️'+p.cost+' · ❤️'+p.hp+(seen?'':'（未解锁）')+'<br>'+p.desc;
+        list.appendChild(d);
+      });
+      else ZOMBIES.filter(z=>z.id!=='backup').forEach(z=>{
+        const d=document.createElement('div'); d.className='almitem';
+        d.innerHTML='<span class="ic">🧟</span><b>'+z.name+'</b> · ❤️'+(z.hp+(z.armor||0))+(z.armor?'（含防具 '+z.armor+'）':'')+'<br>'+z.desc;
+        list.appendChild(d);
+      });
+    };
+    $('almTabP').onclick=()=>render('p');
+    $('almTabZ').onclick=()=>render('z');
+    $('almBack').onclick=()=>{ ui.screen='title'; buildTitle(); showOvl('ovlTitle'); };
+    render(tab); showOvl('ovlAlm');
+  }
+  const SHOP=[
+    {id:'slots',name:'增加卡槽',icon:'🃏',price:500,desc:'种子卡槽 +1（最多买 2 次，8→10 张）。',can:()=> (save.shop.slots||0)<2,buy:()=>{ save.shop.slots=(save.shop.slots||0)+1; }},
+    {id:'slots2',name:'再增加卡槽',icon:'🃏',price:1500,desc:'种子卡槽再 +1（需先买过一次）。',can:()=> (save.shop.slots||0)===1,buy:()=>{ save.shop.slots=2; }},
+    {id:'autosun',name:'自动收阳光',icon:'☀️',price:800,desc:'阳光一掉下来就自动收，不用点。',can:()=>!save.shop.autosun,buy:()=>{ save.shop.autosun=true; }},
+    {id:'lucky',name:'幸运金币',icon:'🍀',price:500,desc:'僵尸掉金币概率 +50%。',can:()=>!save.shop.lucky,buy:()=>{ save.shop.lucky=true; }},
+  ];
+  function openShop(){
+    ui.screen='menu'; $('shopSub').textContent='金币：🪙 '+save.coins+'（僵尸掉落、过关奖励；原版短信付费项不复刻）';
+    const list=$('shopList'); list.innerHTML='';
+    SHOP.forEach(it=>{
+      const owned=!it.can();
+      const d=document.createElement('div'); d.className='almitem';
+      d.innerHTML='<span class="ic">'+it.icon+'</span><b>'+it.name+'</b> · 🪙'+it.price+(owned?' · <b>已购买</b>':'')+'<br>'+it.desc;
+      if(!owned){
+        const b=document.createElement('button'); b.className='mbtn'; b.style.marginTop='6px'; b.textContent='购买';
+        b.onclick=()=>{ if(save.coins>=it.price){ save.coins-=it.price; it.buy(); persistSave(save); refreshStatus(); toast('已购买：'+it.name); openShop(); } else toast('金币不够'); };
+        d.appendChild(b);
+      }
+      list.appendChild(d);
+    });
+    $('shopBack').onclick=()=>{ ui.screen='title'; buildTitle(); showOvl('ovlTitle'); };
+    showOvl('ovlShop');
+  }
+  function openOptions(){
+    ui.screen='menu';
+    const list=$('optList'); list.innerHTML='';
+    const mk=(t,r,fn)=>{ const b=document.createElement('div'); b.className='mbtn'; b.innerHTML=t+'<span class="r">'+r+'</span>'; b.onclick=fn; list.appendChild(b); };
+    mk('🔊 声音',save.settings.sound?'开':'关',()=>{ save.settings.sound=!save.settings.sound; persistSave(save); openOptions(); });
+    mk('☀️ 自动收阳光',save.settings.autosun?'开（9 秒未点自动收）':'关',()=>{ save.settings.autosun=!save.settings.autosun; persistSave(save); openOptions(); });
+    mk('🗑️ 重置存档','进度/金币清零',()=>{ if(confirm('确定重置全部进度吗？')){ try{localStorage.removeItem(SAVE_KEY);}catch(e){} location.reload(); } });
+    $('optBack').onclick=()=>{ ui.screen='title'; buildTitle(); showOvl('ovlTitle'); };
+    showOvl('ovlOpt');
+  }
+  function openAbout(){
+    $('aboutBox').innerHTML='<h3>关于 · 植物大战僵尸 J2ME 复刻</h3>'
+      +'<p>原版：PopCap Games《植物大战僵尸》J2ME 中文版 v01.25.2（腾讯 QQ 游戏中心，2013-01-31 构建，240×320），jar 已验 MANIFEST，植物/僵尸名与图鉴说明照录原版语言包，考古见 ARCHAEOLOGY.md。</p>'
+      +'<ul><li>模式：冒险 50 关（白天/夜间/水池/浓雾/屋顶）＋挑战模式＋7 个迷你游戏（坚果保龄球、拉霸、僵尸快跑、坚不可摧、隐形战争、无坚不摧、斗转星移，名照录 jar）。</li>'
+      +'<li>数值口径：jar 字节码常量未逐项解码，植物/僵尸血量、伤害、价格取 PC 原版通行口径（如豌豆 20 伤、普通僵尸 200 血、铁桶 1300 血），不是 jar 实测值。</li>'
+      +'<li>解锁顺序按 PC 原版标定；站点所称 49 种植物/26 种僵尸/44 成就与 jar 实证不符（语言包实为 39 种有名植物、19 种有名僵尸、无成就表），以 jar 为准，成就系统未做。</li>'
+      +'<li>原版短信付费（买钻石/复活/全屏炸弹/解锁完整游戏）一律不复刻；商店改为金币商店，金币靠打僵尸和过关赚。</li>'
+      +'<li>开局阳光按世界标定（白天 250 / 夜间 250 / 水池 300 / 浓雾 300 / 屋顶 500，含莲叶/花盆税）、阳光 9 秒未点自动收为手机友好调整，关于页如实说明。</li></ul>';
+    $('aboutBack').onclick=()=>{ ui.screen='title'; buildTitle(); showOvl('ovlTitle'); };
+    showOvl('ovlAbout');
+  }
+  function openHelp(){
+    $('helpBox').innerHTML='<h3>帮助</h3><p>僵尸要吃你的大脑！在它们走到房子前种植物挡住。</p><ul>'
+      +'<li>点种子卡，再点草坪种植物；点 ☀️ 收阳光；点 🪏 再点格子挖植物。</li>'
+      +'<li>数字键 1–9 选卡，方向键移光标，回车/5 种植，3 提前开波，0 商店，Esc 暂停。</li>'
+      +'<li>白天：天上掉阳光；夜间：天上不掉阳光，靠阳光菇；蘑菇白天睡觉。</li>'
+      +'<li>水池行要先种莲叶，屋顶要先种花盆；气球僵尸只有仙人掌和三叶草能对付。</li>'
+      +'<li>每行最左边有小推车：僵尸冲到房子会触发推车，撞飞整行僵尸（每行一次）。</li>'
+      +'<li>进度自动存档（localStorage），过关解锁新植物、迷你游戏和挑战模式。</li></ul>';
+    $('helpBack').onclick=()=>{ ui.screen='title'; buildTitle(); showOvl('ovlTitle'); };
+    showOvl('ovlHelp');
+  }
+  // ---- 暂停 / 结算 ----
+  function openPause(){
+    ui.paused=true; ui.screen='pause';
+    const list=$('pauseList'); list.innerHTML='';
+    const mk=(t,fn)=>{ const b=document.createElement('div'); b.className='mbtn'; b.textContent=t; b.onclick=fn; list.appendChild(b); };
+    mk('▶ 继续游戏',()=>{ ui.paused=false; ui.screen='play'; showOvl(null); });
+    mk('🔄 重玩本关',()=>{ const lv=engine.level, md=engine.mode, mi=engine.miniId, cd=engine.cards.map(c=>c.id); engine=new Engine({level:lv,mode:md,miniId:mi,save,cards:md==='adventure'?cd:undefined}); ui.paused=false; ui.screen='play'; showOvl(null); });
+    mk('☰ 回主菜单',()=>{ ui.paused=false; ui.screen='title'; buildTitle(); showOvl('ovlTitle'); });
+    showOvl('ovlPause');
+  }
+  function showEnd(win){
+    ui.screen='end';
+    $('endTitle').textContent=win?'胜利！':'僵尸吃了你的大脑...';
+    const lines=[];
+    const lvlLabel=engine.mode==='adventure'?('第 '+engine.level+' 关'):(engine.mode==='challenge'?'挑战模式':((MINIGAMES.find(m=>m.id===engine.miniId)||{}).name||'迷你游戏'));
+    if(win){
+      lines.push(lvlLabel+'通过！僵尸 '+engine.kills+' 只 · 分数 '+engine.score+' · 金币奖励已入账。');
+      if(engine.mode==='adventure'){
+        if(UNLOCK[engine.level+1]) lines.push('新植物：'+PLANT_BY_ID[UNLOCK[engine.level+1]].name+' '+PLANT_BY_ID[UNLOCK[engine.level+1]].icon);
+        if(engine.level===50) lines.push('🎉 冒险模式 50 关全部通关！可以去玩迷你游戏和挑战模式了！');
+        else lines.push('下一关：第 '+(engine.level+1)+' 关 · '+WORLD_NAMES[worldOf(engine.level+1)]);
+      }
+      if(engine.mode==='mini') lines.push('迷你游戏通关！');
+      if(engine.mode==='challenge') lines.push('挑战结束。');
+    } else {
+      lines.push(lvlLabel+'失败。僵尸 '+engine.kills+' 只 · 坚持到第 '+engine.wave+' 波。');
+      lines.push('提示：先种向日葵攒阳光，前排补坚果，樱桃炸弹留给大波次。');
+    }
+    $('endDesc').textContent=lines.join('\n');
+    const list=$('endList'); list.innerHTML='';
+    const mk=(t,fn)=>{ const b=document.createElement('div'); b.className='mbtn'; b.textContent=t; b.onclick=fn; list.appendChild(b); };
+    if(win&&engine.mode==='adventure'&&engine.level<50) mk('▶ 下一关',()=>openSeed(engine.level+1));
+    mk('🔄 重玩本关',()=>{ const lv=engine.level, md=engine.mode, mi=engine.miniId, cd=engine.cards.map(c=>c.id); engine=new Engine({level:lv,mode:md,miniId:mi,save,cards:md==='adventure'?cd:undefined}); ui.paused=false; ui.screen='play'; showOvl(null); });
+    mk('☰ 回主菜单',()=>{ ui.screen='title'; buildTitle(); refreshStatus(); showOvl('ovlTitle'); });
+    showOvl('ovlEnd');
+  }
+  // ---- 输入 ----
+  function canvasPos(ev){
+    const r=canvas.getBoundingClientRect();
+    const x=(ev.clientX-r.left)/r.width*480, y=(ev.clientY-r.top)/r.height*360;
+    return {x,y};
+  }
+  canvas.addEventListener('pointerdown',ev=>{
+    ev.preventDefault();
+    if(ui.screen!=='play'||!engine) return;
+    const {x,y}=canvasPos(ev);
+    // 阳光/金币
+    for(let i=engine.suns.length-1;i>=0;i--){ const s=engine.suns[i]; if(Math.abs(s.x-x)<20&&Math.abs(s.y-y)<20){ engine.sun+=s.value; engine.suns.splice(i,1); beep(880,0.06); return; } }
+    for(let i=engine.coins.length-1;i>=0;i--){ const c=engine.coins[i]; if(Math.abs(c.x-x)<18&&Math.abs(c.y-y)<18){ save.coins+=c.value; engine.coins.splice(i,1); persistSave(save); refreshStatus(); beep(990,0.06); return; } }
+    if(y<TOP_H){
+      // 拉霸按钮
+      if(engine.mode==='mini'&&engine.miniId==='slot'&&x>380){ engine.spinSlot(); beep(700,0.08); return; }
+      const shX=64+engine.cards.length*46+4;
+      if(x>=shX&&x<=shX+36){ ui.shovel=!ui.shovel; ui.selected=-1; $('btnShovel').classList.toggle('on',ui.shovel); return; }
+      const idx=Math.floor((x-64)/46);
+      if(idx>=0&&idx<engine.cards.length){ ui.selected=ui.selected===idx?-1:idx; ui.shovel=false; $('btnShovel').classList.remove('on'); beep(520,0.05); }
+      return;
+    }
+    if(y>=LAWN_Y&&y<LAWN_Y+ROWS*CELL){
+      const r=Math.floor((y-LAWN_Y)/CELL), c=Math.floor((x-LAWN_X)/CELL);
+      if(c<0||c>=COLS) return;
+      ui.cursor={r,c};
+      if(ui.shovel){ const msg=engine.shovel(r,c); toast(msg); ui.shovel=false; $('btnShovel').classList.remove('on'); return; }
+      if(ui.selected>=0){
+        const id=engine.cards[ui.selected].id;
+        const err=engine.plant(id,r,c);
+        if(err) toast(err); else { beep(440,0.06); ui.selected=-1; }
+        return;
+      }
+      // 保龄球：点一行滚坚果
+      if(engine.mode==='mini'&&engine.miniId==='bowling'){ if(engine.rollBowling(r)) beep(300,0.08); else toast('坚果还没送到'); return; }
+    }
+  });
+  document.addEventListener('keydown',ev=>{
+    if(ui.screen==='title'||ui.screen==='seed'||ui.screen==='menu') return;
+    if(ui.screen!=='play'&&ev.key!=='Escape') return;
+    const k=ev.key;
+    if(k==='Escape'){ if(ui.screen==='play') openPause(); else if(ui.screen==='pause'){ ui.paused=false; ui.screen='play'; showOvl(null); } return; }
+    if(ui.screen!=='play'||!engine) return;
+    if(k>='1'&&k<='9'){ const i=+k-1; if(i<engine.cards.length){ ui.selected=i; ui.shovel=false; } }
+    else if(k==='ArrowUp'||k==='ArrowDown'||k==='ArrowLeft'||k==='ArrowRight'){
+      ev.preventDefault();
+      ui.cursor.r=clamp(ui.cursor.r+(k==='ArrowDown'?1:k==='ArrowUp'?-1:0),0,4);
+      ui.cursor.c=clamp(ui.cursor.c+(k==='ArrowRight'?1:k==='ArrowLeft'?-1:0),0,8);
+    }
+    else if(k==='Enter'||k==='5'){
+      if(engine.status==='prep'){ engine.startWave(); return; }
+      if(ui.selected>=0){ const id=engine.cards[ui.selected].id; const err=engine.plant(id,ui.cursor.r,ui.cursor.c); if(err) toast(err); else ui.selected=-1; }
+    }
+    else if(k==='3'){ if(engine.status==='prep'||engine.status==='play'){ if(engine.status==='prep') engine.startWave(); else { engine.waveT=99; } } }
+    else if(k==='0'){ openPause(); openShop(); }
+  });
+  $('btnShovel').onclick=()=>{ ui.shovel=!ui.shovel; ui.selected=-1; $('btnShovel').classList.toggle('on',ui.shovel); };
+  $('btnSpeed').onclick=()=>{ ui.speed=ui.speed===1?2:1; $('btnSpeed').textContent=ui.speed===2?'⏩ 2x':'⏩ 加速'; toast(ui.speed===2?'2 倍速':'正常速度'); };
+  $('btnPause').onclick=()=>{ if(ui.screen==='play') openPause(); };
+  $('btnMenu').onclick=()=>{ ui.paused=true; ui.screen='title'; buildTitle(); showOvl('ovlTitle'); };
+  // ---- 主循环 ----
+  function loop(t){
+    const dt=Math.min(0.05,(t-lastT)/1000||0.016); lastT=t;
+    if(engine&&ui.screen==='play'&&!ui.paused){
+      engine.step(dt*ui.speed);
+      if(engine.status==='win'){ beep(880,0.3); refreshStatus(); showEnd(true); }
+      else if(engine.status==='lose'){ beep(220,0.5); refreshStatus(); showEnd(false); }
+    }
+    if(engine) drawGame(ctx,engine,ui);
+    rafId=requestAnimationFrame(loop);
+  }
+  buildTitle(); refreshStatus(); showOvl('ovlTitle');
+  requestAnimationFrame(loop);
+})();
+}
+
+// ---------- 导出（测试用） ----------
+if(typeof window!=='undefined') window.__PVZ__={Engine,PLANTS,ZOMBIES,autoPlay,aiDecide,unlockedPlants,unlockedZombies,MINIGAMES,UNLOCK,ZUNLOCK,defaultSave,loadSave};
+if(typeof module!=='undefined'&&module.exports) module.exports={Engine,PLANTS,ZOMBIES,autoPlay,aiDecide,unlockedPlants,unlockedZombies,MINIGAMES,UNLOCK,ZUNLOCK,defaultSave,loadSave};
+</script>
+</body>
+</html>
