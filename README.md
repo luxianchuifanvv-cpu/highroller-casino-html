@@ -15,6 +15,7 @@
 | 植物大战僵尸 | [plants-vs-zombies/index.html](plants-vs-zombies/index.html) | 腾讯 QQ 游戏中心 J2ME 中文版复刻：冒险 50 关（白天/夜晚/水池/浓雾/屋顶）、7 个迷你游戏、挑战模式、图鉴商店齐全 |
 | 百战天虫 2011 | [worms-2011/index.html](worms-2011/index.html) | EA 2011 J2ME 英文版复刻：战役 24 关（4 派系 × 6 关）、6 种自定义模式、射击场，36 种武器，回合炮战 |
 | FIFA 2016 | [fifa-2016/index.html](fifa-2016/index.html) | EA 2015 J2ME 英文版复刻：147 支球队（137 俱乐部 + 10 国家队）、8 大模式（快速比赛/赛季/虚拟职业球员/自创杯赛/点球大战/任意球挑战/训练场/ECC 杯）、13 种阵型 |
+| 生化危机·创世纪 | [resident-evil-genesis/index.html](resident-evil-genesis/index.html) | Capcom 2007 J2ME 英文版复刻：Jill 洋馆探险解谜求生，14 间房间、64 件物品、7 种武器、8 颗宝石、8 组谜题（宝石椅/台球/钢琴/肖像密码/断指扫描器/42 号植物），暴君决战 + 90 秒逃生，三难度 |
 
 ## 说明
 
