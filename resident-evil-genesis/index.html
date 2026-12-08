@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>生化危机·创世纪 · Resident Evil: Genesis（J2ME 复刻）</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body { background:#0d0705; color:#e8dcc8; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+body { min-height:100vh; padding:10px 6px 0;}
+.station-head { max-width:480px; margin:0 auto 10px; padding:0 4px;}
+.station-head.t { font-size:19px; font-weight:700; letter-spacing:1px; color:#d8b45a;}
+.station-head.s { font-size:12px; color:#9a8a72; margin-top:2px;}
+.station-status { max-width:480px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#b0a28a; display:flex; justify-content:space-between;}
+.phone { max-width:480px; margin:0 auto; background:linear-gradient(180deg,#1c0f0a,#0d0705); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07);}
+.screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:480/640;}
+canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#120a08; touch-action:none;}
+.ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; padding:12px; z-index:5; overflow:auto;}
+.ovl.on { display:flex;}
+#ovlTitle { background:radial-gradient(ellipse at 50% 28%, #3a0d0d 0%, #1c0a08 58%, #0a0503 100%); justify-content:center;}
+#ovlTitle.logo { font-size:34px; font-weight:900; color:#e8dcc8; letter-spacing:2px; text-shadow:0 0 18px #a31621, 0 3px 0 #200; line-height:1.15;}
+#ovlTitle.logo.g { color:#d8b45a;}
+#ovlTitle.sub { margin-top:6px; color:#c9a227; font-size:13px; letter-spacing:3px;}
+#ovlTitle.eng { margin-top:2px; color:#8a7a62; font-size:10.5px; letter-spacing:2px;}
+.menulist { margin-top:12px; display:flex; flex-direction:column; gap:6px; width:86%;}
+.mbtn { position:relative; background:rgba(46,14,10,.92); border:1px solid #a31621; color:#f2e8d5; border-radius:8px; padding:8px 12px; font-size:15px; cursor:pointer; text-align:center;}
+.mbtn:active { background:#5c1a12;}
+.mbtn.dis { opacity:.38; pointer-events:none;}
+.mbtn.sel { outline:2px solid #d8b45a; background:rgba(80,26,16,.95);}
+.mbtn.r { float:right; color:#d8b45a; font-size:12.5px;}
+.mbtn.kb { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#a31621; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px;}
+#ovlMenu,#ovlInv,#ovlRead,#ovlDialog,#ovlKeypad,#ovlPause,#ovlOver,#ovlEnd,#ovlHelp,#ovlAbout { background:rgba(10,5,3,.96); justify-content:flex-start; padding-top:10px;}
+#ovlDialog { justify-content:flex-end; background:transparent; pointer-events:none;}
+.dlg { pointer-events:auto; width:96%; background:rgba(16,8,6,.95); border:1px solid #a31621; border-radius:10px; padding:10px 12px; text-align:left; margin-bottom:8px;}
+.dlg.who { color:#d8b45a; font-weight:700; font-size:13px;}
+.dlg.txt { color:#f2e8d5; font-size:14px; line-height:1.6; margin-top:4px; white-space:pre-wrap;}
+.dlg.next { margin-top:8px; text-align:right; color:#9a8a72; font-size:12px;}
+.mtitle { color:#d8b45a; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start;}
+.msub { align-self:flex-start; color:#b0a28a; font-size:12px; margin-top:3px; line-height:1.5; text-align:left;}
+.mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.65; color:#f2e8d5; background:rgba(46,14,10,.9); border:1px solid #a31621; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap;}
+.cardbox { background:linear-gradient(180deg,#1c0f0a,#0d0705); border:2px solid #a31621; border-radius:12px; padding:13px; width:94%; max-height:94%; overflow:auto; text-align:left;}
+.cardbox h3 { color:#d8b45a; font-size:16px; margin-bottom:8px; letter-spacing:1px;}
+.cardbox p,.cardbox li { font-size:13px; line-height:1.7; color:#f2e8d5;}
+.cardbox ul { padding-left:18px;}
+.rowbtns { display:flex; gap:8px; margin-top:12px;}
+.rowbtns.mbtn { flex:1; text-align:center;}
+.tabs { display:flex; gap:6px; margin-top:8px; width:100%; flex-wrap:wrap;}
+.tabs.mbtn { flex:1; padding:6px 4px; font-size:12.5px; min-width:60px;}
+.invlist { width:100%; margin-top:8px; display:flex; flex-direction:column; gap:5px; text-align:left;}
+.invcell { background:rgba(46,14,10,.9); border:1px solid #7a2a1e; border-radius:8px; padding:7px 9px; font-size:13px; color:#f2e8d5; cursor:pointer; line-height:1.45;}
+.invcell b { color:#ffd98a;}
+.invcell span { color:#b0a28a; font-size:11.5px; display:block;}
+.invcell.sel { outline:2px solid #d8b45a;}
+.invcell.cur { border-color:#d8b45a;}
+.toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(10,5,3,.94); border:1px solid #a31621; color:#f2e8d5; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis;}
+.flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4;}
+.pad { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
+.dpad { display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:4px;}
+.dbtn { background:#1c0f0a; color:#f2e8d5; border:1px solid #a31621; border-radius:9px; padding:10px 2px; font-size:15px; text-align:center; cursor:pointer; user-select:none;}
+.dbtn:active { background:#5c1a12;}
+.abtns { display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+.abtn { background:#1c0f0a; color:#f2e8d5; border:1px solid #a31621; border-radius:9px; padding:9px 2px; font-size:13.5px; text-align:center; cursor:pointer; user-select:none;}
+.abtn:active { background:#5c1a12;}
+.abtn.hot { border-color:#d8b45a; color:#ffd98a;}
+.abtn small { display:block; font-size:10px; color:#9a8a72;}
+.kbd-hint { max-width:480px; margin:8px auto 0; padding:0 6px 12px; font-size:11.5px; line-height:1.7; color:#8a7a62;}
+.kbd-hint b { color:#c9a227;}
+.bigscore { font-size:30px; font-weight:900; color:#fff; margin:8px 0 2px;}
+.keypad { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; width:100%; margin-top:10px;}
+.keypad.mbtn { padding:9px 2px; font-size:15px;}
+.kp-display { width:100%; margin-top:10px; background:#000; border:1px solid #a31621; border-radius:8px; color:#ffd98a; font-size:20px; letter-spacing:4px; padding:8px; text-align:center; min-height:44px;}
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">🧟 生化危机·创世纪</div><div class="s">Resident Evil: Genesis · Capcom 2007 J2ME 英文版 HTML 复刻 · 第 10 款</div></div>
+<div class="station-status"><span id="saveStatus">存档：读取中…</span><span id="playStatus"></span></div>
+<div class="phone">
+<div class="screen">
+<canvas id="stage" width="480" height="640"></canvas>
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast"></div>
+<div class="ovl on" id="ovlTitle">
+<div class="logo">生化危机<br><span class="g">创世纪</span></div>
+<div class="sub">RESIDENT EVIL: GENESIS</div>
+<div class="eng">Capcom 2007 · J2ME · 洋馆生存恐怖</div>
+<div class="menulist">
+<div class="mbtn" id="btnTitleStart">▶ 开始新游戏</div>
+<div class="mbtn" id="btnTitleContinue">继续游戏</div>
+<div class="mbtn" id="btnTitleBoss">💀 暴君再战</div>
+<div class="mbtn" id="btnTitleHelp">玩法说明</div>
+<div class="mbtn" id="btnTitleAbout">关于 · 考古来源</div>
+</div>
+<div class="msub" id="titleDiff" style="margin-top:10px;text-align:center;align-self:center">难度：普通（点按切换）</div>
+</div>
+<div class="ovl" id="ovlPause">
+<div class="mtitle">已暂停</div>
+<div class="msub" id="pauseSub"></div>
+<div class="menulist">
+<div class="mbtn" id="btnPauseResume">▶ 继续游戏</div>
+<div class="mbtn" id="btnPauseInv">🎒 物品栏</div>
+<div class="mbtn" id="btnPauseHelp">玩法说明</div>
+<div class="mbtn" id="btnPauseAbout">关于 · 考古来源</div>
+<div class="mbtn" id="btnPauseRestart">↺ 重新开始（新游戏）</div>
+<div class="mbtn" id="btnPauseTitle">← 返回标题</div>
+</div>
+</div>
+<div class="ovl" id="ovlInv">
+<div class="mtitle">物品栏</div>
+<div class="msub" id="invSub"></div>
+<div class="invlist" id="invList"></div>
+<div class="mdesc" id="invDesc">点一件物品查看说明；选中的物品会显示在右下角，按「调查」使用。</div>
+<div class="rowbtns"><div class="mbtn" id="btnInvUse">使用 / 装备</div><div class="mbtn" id="btnInvRead">阅读</div><div class="mbtn" id="btnInvSearch">回到搜索</div><div class="mbtn" id="btnInvBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlRead">
+<div class="mtitle" id="readTitle">文件</div>
+<div class="mdesc" id="readBody" style="min-height:200px"></div>
+<div class="rowbtns"><div class="mbtn" id="btnReadBack">← 返回物品栏</div></div>
+</div>
+<div class="ovl" id="ovlDialog">
+<div class="dlg"><div class="who" id="dlgWho"></div><div class="txt" id="dlgTxt"></div><div class="next">点按继续 ▸</div></div>
+</div>
+<div class="ovl" id="ovlKeypad">
+<div class="mtitle" id="kpTitle">输入密码</div>
+<div class="msub" id="kpSub"></div>
+<div class="kp-display" id="kpDisplay"></div>
+<div class="keypad" id="kpKeys"></div>
+<div class="rowbtns"><div class="mbtn" id="btnKpOk">确定 ✓</div><div class="mbtn" id="btnKpClear">清除</div><div class="mbtn" id="btnKpBack">取消</div></div>
+</div>
+<div class="ovl" id="ovlHelp">
+<div class="mtitle">玩法说明</div>
+<div class="mdesc">移动：方向键 / WASD，或触屏方向盘。
+调查 / 动作：5 / Enter，或点「调查」。
+射击：Space / Z，或点「开火」（按当前武器）。
+物品栏：I / X，或点「物品」；数字键 1–9 快速切换当前物品。
+菜单：Esc。
+当前使用物品显示在屏幕右下角；默认动作为「搜索」——搜索是获得物品的唯一途径（原版教程）。
+走近发光的家具按「调查」搜索；对着家具使用当前物品可解谜。
+敌人会靠近并攻击你；射击要面向敌人且在射程内。弹药散布在各房间，多搜索。
+血量见顶栏；医疗包（Medkit）回满血，草药（Herb）回 30。
+自动存档：每进房间 / 每得关键旗标即存；标题屏可「继续游戏」。
+通关后解锁「暴君再战」与通关计时。</div>
+<div class="rowbtns"><div class="mbtn" id="btnHelpBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlAbout">
+<div class="mtitle">关于 · 考古来源</div>
+<div class="mdesc" id="aboutBody"></div>
+<div class="rowbtns"><div class="mbtn" id="btnAboutBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlOver">
+<div class="mtitle">你死了</div>
+<div class="mdesc" id="overDesc">洋馆又多了一具尸体……</div>
+<div class="rowbtns"><div class="mbtn" id="btnOverRetry">↺ 从上个存档重来</div><div class="mbtn" id="btnOverTitle">← 返回标题</div></div>
+</div>
+<div class="ovl" id="ovlEnd">
+<div class="mtitle">结局 · 逃出生天</div>
+<div class="mdesc" id="endDesc"></div>
+<div class="rowbtns"><div class="mbtn" id="btnEndBoss">💀 暴君再战</div><div class="mbtn" id="btnEndTitle">← 返回标题</div></div>
+</div>
+</div>
+<div class="pad">
+<div class="dpad">
+<div></div><div class="dbtn" data-dir="up">▲</div><div></div>
+<div class="dbtn" data-dir="left">◀</div><div class="dbtn" data-dir="down">▼</div><div class="dbtn" data-dir="right">▶</div>
+<div></div><div class="dbtn" data-dir="down2" style="visibility:hidden">·</div><div></div>
+</div>
+<div class="abtns">
+<div class="abtn hot" id="btnAct">调查<small>5 / Enter</small></div>
+<div class="abtn" id="btnShoot">开火<small>Space / Z</small></div>
+<div class="abtn" id="btnInv">物品<small>I / X</small></div>
+<div class="abtn" id="btnMenu">菜单<small>Esc</small></div>
+</div>
+</div>
+</div>
+<div class="kbd-hint">方向键/WASD 移动 · <b>5/Enter</b> 调查 · <b>Space/Z</b> 开火 · <b>I/X</b> 物品栏 · <b>1–9</b> 切换当前物品 · <b>Esc</b> 菜单 · 自动存档</div>
+<script>
+'use strict';
+// ---------- 工具 ----------
+function el(id){ try{ return document.getElementById(id);}catch(e){ return null;}}
+function clamp(v,a,b){ return v<a?a:(v>b?b:v);}
+function dist(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return Math.sqrt(dx*dx+dy*dy);}
+function angTo(ax,ay,bx,by){ return Math.atan2(by-ay,bx-ax);}
+function angDiff(a,b){ var d=a-b; while(d>Math.PI) d-=Math.PI*2; while(d<-Math.PI) d+=Math.PI*2; return Math.abs(d);}
+function mulberry(seed){ var t=seed>>>0; return function(){ t+=0x6D2B79F5; var r=Math.imul(t^t>>>15,1|t); r^=r+Math.imul(r^r>>>7,61|r); return ((r^r>>>14)>>>0)/4294967296;};}
+var _audio=null;
+function beep(f,d){ try{ if(typeof AudioContext==='undefined') return; if(!_audio) _audio=new AudioContext(); var o=_audio.createOscillator(), g=_audio.createGain(); o.frequency.value=f; o.type='square'; g.gain.value=0.04; o.connect(g); g.connect(_audio.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.001,_audio.currentTime+(d||0.08)); o.stop(_audio.currentTime+(d||0.08));}catch(e){}}
+
+// ---------- 难度 ----------
+var DIFFS={
+easy:{id:'easy',name:'简单',hpMul:0.7,dmgMul:0.7,desc:'敌人血量/伤害 ×0.7'},
+normal:{id:'normal',name:'普通',hpMul:1.0,dmgMul:1.0,desc:'敌人血量/伤害 ×1.0'},
+hard:{id:'hard',name:'困难',hpMul:1.4,dmgMul:1.4,desc:'敌人血量/伤害 ×1.4'}
+};
+
+// ---------- 物品表（items.bin：首字节 0x40 = 64 条，原文照录要点） ----------
+// type: file 文件 / key 关键道具 / weapon 武器 / gem 宝石 / ball 台球 / consumable 消耗品
+var ITEMS=[
+{id:'letter1',name:'Letter 1',cn:'信件 1',type:'file',desc:'大厅半身像里藏着的信。',text:'If you are reading this, the portrait will only open for the Lord\'s surname. Do not forget it: SPENCER.\nThe chairs know the stones; the stones know the way.\n— A friend of the family\n\n肖像机关只认领主的姓：SPENCER。宝石椅认宝石，集齐宝石就是出路。'},
+{id:'letter2',name:'Letter 2',cn:'信件 2',type:'file',desc:'壁炉里半烧的信。',text:'...the fire took most of it...\n...Trevor dug too deep beneath this house...\n...the mansion keeps its dead, and the dead keep the mansion...\n\n信大半被烧毁：Trevor 在宅子底下挖得太深；洋馆留住死者，死者也留住洋馆。'},
+{id:'letter3',name:'Letter 3',cn:'信件 3',type:'file',desc:'钢琴上留下的信。',text:'Jill — if the piano still plays, the moonlight will open the drawer.\nSomeone hid the Ruby where only music can reach.\n— B.\n\n钢琴若还能弹奏，《月光》会打开暗屉；红宝石藏在只有音乐能到达的地方。'},
+{id:'letter4',name:'Letter 4',cn:'信件 4 · 宝石诗',type:'file',desc:'《The Gemstones》宝石诗。',text:'The Gemstones\n\nFour stones for four chairs,\nRuby round, Topaz square,\nEmerald keen, Diamond fair.\nSet them true, the portrait wakes,\nand the Lord\'s own name the doorway takes.\n\n四颗宝石配四把椅子：红宝石圆、黄玉方、绿宝石尖、钻石菱。放对了，肖像机关苏醒，领主之名即是开门之钥。'},
+{id:'letter5',name:'Letter 5',cn:'信件 5',type:'file',desc:'图书馆后房间的信。',text:'The library\'s back room hides more than books.\nGeorge Trevor built this house, and the house remembers him.\nWhatever Spencer promised him, it was a lie.\n\n图书馆后间藏的不只是书。George Trevor 建造了这座洋馆，而洋馆记得他。Spencer 答应他的全是谎言。'},
+{id:'letter6',name:'Letter 6',cn:'信件 6 · 周年卡',type:'file',desc:'Jessica 的结婚周年卡。',text:'Happy 18th Anniversary, my dearest Jessica.\nNovember 8th, 1967 — eighteen years, and still only you.\n— George\n\n亲爱的 Jessica，结婚 18 周年快乐。1967 年 11 月 8 日——十八年了，心里依然只有你。——George\n（提示：18 周年是 1967 年，婚礼在 1949 年；壁炉小键盘密码是纪念日 MMDDYY。）'},
+{id:'letter7',name:'Letter 7',cn:'信件 7',type:'file',desc:'阁楼门的信。',text:'The attic door\'s scanner lost its chip.\nThe thumb is frozen downstairs in the kitchen.\nDo not let Lisa see you.\n— G.T.\n\n阁楼门扫描器丢了微芯片；断指冻在楼下厨房冷冻柜里。别让 Lisa 看见你。'},
+{id:'diary1',name:'Diary 1',cn:'George Trevor 日记',type:'file',desc:'洋馆建造者 George Trevor 的日记。',text:'November 29, 1967.\nJessica and Lisa... Spencer betrayed me.\nHe sealed Lisa in this house and me in the ground.\nThe mansion is my tomb — and my revenge.\n\n1967 年 11 月 29 日：Spencer 背叛了我，把 Lisa 封在这座房子里，把我埋进土里。洋馆是我的坟墓——也是我的复仇。'},
+{id:'diary2',name:'Diary 2',cn:'Lisa 日记',type:'file',desc:'Lisa Trevor 的日记。',text:'Mother... Father...\nThey took my face. The men in white coats keep hurting me.\nI just want my mother back. I just want to go home.\n\n妈妈……爸爸……他们夺走了我的脸。穿白大褂的人一直在伤害我。我只想找回妈妈，只想回家。'},
+{id:'newspaper1',name:'Newspaper 1',cn:'报纸 1 · 洋馆建造',type:'file',desc:'关于洋馆建造的旧报纸。',text:'Spencer Mansion: Local architect George Trevor completed the estate in 1967 for Lord Oswell E. Spencer.\nThe mansion\'s construction cost remains undisclosed.\n\nSpencer 洋馆：本地建筑师 George Trevor 于 1967 年为 Oswell E. Spencer 勋爵建成这座宅邸，造价至今未公开。'},
+{id:'newspaper2',name:'Newspaper 2',cn:'报纸 2 · STARS',type:'file',desc:'关于 STARS 小队的报纸。',text:'STARS: Raccoon City\'s Special Tactics and Rescue Service.\nThe Bravo team went missing in the Arklay Mountains.\nThe Alpha team has been dispatched to investigate.\n\nSTARS：浣熊市特别战术与救援小队。Bravo 小队在阿克雷山区失联，Alpha 小队已奉命前往调查。'},
+{id:'fax1',name:'Fax 1',cn:'传真 1',type:'file',desc:'Enrico 尸体上的传真。',text:'From Umbrella HQ:\nLure STARS to the mansion. Collect combat data on the BOWs.\nDispose of the Tyrant project witnesses. No loose ends.\n— W.\n\nUmbrella 总部命令：把 STARS 引进洋馆，收集 BOW 实战数据，处理掉 Tyrant 项目的知情者，不留活口。——W'},
+{id:'memo1',name:'Memo 1',cn:'备忘 1 · 生化防护服',type:'file',desc:'生化防护服使用备忘。',text:'Biohazard suit memo:\nLevel 4 suits are required beyond the basement airlock.\nDo not open the Tyrant capsule without authorization.\n\n生化防护服备忘：地下室气闸之后须穿 4 级防护服；未经授权不得打开 Tyrant 培养舱。'},
+{id:'report1',name:'Report 1',cn:'报告 1 · 42 号植物',type:'file',desc:'42 号植物实验报告。',text:'Specimen 42: The plant responds to weed killer.\nIts roots reach the second water tank.\nDo not approach the tendrils unarmed.\n\n42 号样本：该植物怕除草剂，根系通向二号水箱。不要空手靠近它的触手。'},
+{id:'report2',name:'Report 2',cn:'报告 2 · 病毒实验总结',type:'file',desc:'病毒实验总结报告。',text:'Virus trial summary:\nThe T-virus reanimates dead tissue within hours.\nSubjects retain hunger and aggression. No cure is known.\n\n病毒实验总结：T 病毒能在数小时内让死去的组织复活。实验体保留饥饿与攻击性，目前无药可治。'},
+{id:'report3',name:'Report 3',cn:'报告 3 · 绯红之首',type:'file',desc:'Crimson Head 起源报告。',text:'Crimson Head:\nA zombie that has fed enough transforms — faster, deadlier, with claws.\nBurn the bodies, or they will come back worse.\n\n绯红之首：进食足够的僵尸会变异——更快、更致命，长出利爪。烧掉尸体，否则它们会以更糟的样子回来。'},
+{id:'report4',name:'Report 4',cn:'报告 4 · G 病毒',type:'file',desc:'G 病毒研究报告。',text:'G-virus:\nThe prototype is unstable. Only one compatible host has ever been found.\nThe Tyrant is the final answer to the BOW program.\n\nG 病毒：原型极不稳定，至今只找到过一名适配宿主。暴君是 BOW 计划的最终答案。'},
+{id:'book1',name:'Book 1',cn:'书 1 · 货币与伪造',type:'file',desc:'《货币与伪造》。',text:'On Currency and Counterfeiting:\n...the portrait of Lord Ashford hides more than paint.\nWhat the eye cannot see, iodine will reveal...\n\n《货币与伪造》：Ashford 勋爵的肖像藏的不只是油彩；眼睛看不见的，碘酒会让它显现。'},
+{id:'book2',name:'Book 2',cn:'书 2 · 科学基础',type:'file',desc:'《科学基础》。',text:'Foundations of Science:\n...certain plants react violently to chemical weed killers...\n...liquid nitrogen freezes organic tissue in seconds...\n\n《科学基础》：某些植物对化学除草剂反应剧烈；液氮能在数秒内冻住有机组织。'},
+// ---- 关键道具 27 ----
+{id:'lighter',name:'Lighter',cn:'打火机',type:'key',desc:'一支旧打火机。'},
+{id:'cross',name:'Cross Necklace',cn:'十字架项链',type:'key',desc:'银色十字架项链，半身像缺的正是它。'},
+{id:'keycard_silver',name:'Silver Keycard',cn:'银色钥匙卡',type:'key',desc:'开图书馆门的银色钥匙卡。'},
+{id:'keycard_blue',name:'Blue Keycard',cn:'蓝色钥匙卡',type:'key',desc:'开二楼卧室柜子的蓝色钥匙卡。'},
+{id:'keycard_green',name:'Green Keycard',cn:'绿色钥匙卡',type:'key',desc:'开温室储藏柜的绿色钥匙卡。'},
+{id:'keycard_red',name:'Red Keycard',cn:'红色钥匙卡',type:'key',desc:'开鲨鱼房水箱控制柜的红色钥匙卡。'},
+{id:'keycard_black',name:'Black Keycard',cn:'黑色钥匙卡',type:'key',desc:'开 Tyrant 培养舱的黑色钥匙卡。'},
+{id:'poker',name:'Poker',cn:'火钳',type:'key',desc:'壁炉边的火钳，能从灰里夹东西。'},
+{id:'falsebook',name:'False Book',cn:'假书木块',type:'key',desc:'一本假书，里面是空心的。'},
+{id:'microchip',name:'Microchip',cn:'微芯片',type:'key',desc:'指纹扫描器丢掉的微芯片。'},
+{id:'picture1',name:'Picture 1',cn:'图画 1 · 台球配方',type:'key',desc:'台球颜色配方图。',text:'Red + Blue = Purple\nBlue + Yellow = Green\nRed + Yellow = Orange\n\nBalls: 1 Yellow, 2 Blue, 3 Red, 4 Purple, 5 Orange, 6 Green.\nPlace each ball in the pocket of its own colour.\n\n红+蓝=紫、蓝+黄=绿、红+黄=橙。台球：1 黄、2 蓝、3 红、4 紫、5 橙、6 绿。把每颗球放进与它同色的球袋。'},
+{id:'tongs',name:'BBQ Tongs',cn:'烧烤钳',type:'key',desc:'烧烤钳，能夹滚烫的东西。'},
+{id:'caramel',name:'Caramel',cn:'焦糖',type:'key',desc:'一块焦糖，狗大概会喜欢。'},
+{id:'medkit',name:'Medkit',cn:'医疗包',type:'consumable',desc:'医疗包，使用后回满血。'},
+{id:'mallet',name:'Mallet',cn:'木槌',type:'key',desc:'一把结实的木槌，能砸开木箱。'},
+{id:'weedkiller',name:'Weed Killer',cn:'除草剂',type:'key',desc:'对 42 号植物特效的除草剂。'},
+{id:'nitrogen',name:'Liquid Nitrogen',cn:'液氮',type:'key',desc:'液氮罐，能瞬间冻住有机组织。'},
+{id:'sheetmusic',name:'Sheet Music',cn:'乐谱 · 月光奏鸣曲',type:'key',desc:'《月光奏鸣曲》乐谱。'},
+{id:'iodine',name:'Iodine',cn:'碘酒',type:'key',desc:'一瓶碘酒，能让隐藏的字迹显现。'},
+{id:'skey',name:'Skeleton Key',cn:'骷髅钥匙',type:'key',desc:'一把老式骷髅钥匙，能开图书馆保险箱。'},
+{id:'battery',name:'Battery Pack',cn:'电池组',type:'key',desc:'无线电发报机缺的电池组。'},
+{id:'cards',name:'Playing Cards',cn:'扑克牌',type:'key',desc:'一副扑克牌，Barry 大概愿意赌一把。'},
+{id:'string',name:'String',cn:'细绳',type:'key',desc:'一根结实的细绳。'},
+{id:'jade',name:'Jade Figurine',cn:'玉猴摆件',type:'key',desc:'一只玉猴摆件，底座形状很特别。'},
+{id:'gunpowder',name:'Gunpowder',cn:'火药',type:'key',desc:'一包火药，配上打火机能炸开点什么。'},
+{id:'tranquilizer',name:'Tranquilizer',cn:'镇静剂',type:'weapon',desc:'镇静剂注射器，对 42 号植物特效；也可当武器（弹药 3 发）。'},
+{id:'thumb',name:'Severed Thumb',cn:'断指（冷冻）',type:'key',desc:'冻在冷冻柜里的断指，指纹扫描器认它。'},
+// ---- 台球 3（items.bin 所列；1/2/3 号球卡在球袋里，现场取出） ----
+{id:'ball4',name:'4 ball',cn:'4 号球 · 紫',type:'ball',desc:'4 号台球，紫色。'},
+{id:'ball5',name:'5 ball',cn:'5 号球 · 橙',type:'ball',desc:'5 号台球，橙色。'},
+{id:'ball6',name:'6 ball',cn:'6 号球 · 绿',type:'ball',desc:'6 号台球，绿色。'},
+// ---- 8 颗宝石 ----
+{id:'diamond',name:'Diamond',cn:'钻石',type:'gem',desc:'钻石，菱形。宝石椅的菱形插槽认它。'},
+{id:'ruby',name:'Ruby',cn:'红宝石',type:'gem',desc:'红宝石，圆形。宝石椅的圆形插槽认它。'},
+{id:'fireopal',name:'Fire Opal',cn:'火蛋白石',type:'gem',desc:'火蛋白石，收藏品。'},
+{id:'emerald',name:'Emerald',cn:'绿宝石',type:'gem',desc:'绿宝石，三角形。宝石椅的三角形插槽认它。'},
+{id:'sapphire',name:'Sapphire',cn:'蓝宝石',type:'gem',desc:'蓝宝石，收藏品。'},
+{id:'amethyst',name:'Amethyst',cn:'紫水晶',type:'gem',desc:'紫水晶，收藏品。'},
+{id:'topaz',name:'Topaz',cn:'黄玉',type:'gem',desc:'黄玉，方形。宝石椅的方形插槽认它。'},
+{id:'onyx',name:'Onyx',cn:'黑玛瑙',type:'gem',desc:'黑玛瑙，收藏品。'},
+// ---- 武器 6（+镇静剂 = 7 种） ----
+{id:'knife',name:'Combat Knife',cn:'战斗匕首',type:'weapon',desc:'战斗匕首，伤害 10，近战，无限使用。'},
+{id:'beretta',name:'Beretta 92FS',cn:'Beretta 92FS 手枪',type:'weapon',desc:'Jill 的配枪，伤害 20，使用手枪弹。'},
+{id:'anaconda',name:'Colt Anaconda',cn:'Colt Anaconda 左轮',type:'weapon',desc:'Barry 的.44 左轮，伤害 60，使用.44 弹。'},
+{id:'m870',name:'Remington M870',cn:'Remington M870 霰弹枪',type:'weapon',desc:'战术霰弹枪，伤害 45，散射，使用霰弹。'},
+{id:'mgl',name:'Milkor MGL',cn:'Milkor MGL 榴弹发射器',type:'weapon',desc:'半自动榴弹发射器，伤害 80，范围杀伤，使用榴弹。'},
+{id:'flamethrower',name:'M9A1-7',cn:'M9A1-7 火焰喷射器',type:'weapon',desc:'便携火焰喷射器，伤害 15/跳，持续喷射，使用燃料。'},
+// ---- 消耗品 ----
+{id:'herb',name:'Herb',cn:'草药',type:'consumable',desc:'绿色草药，使用后恢复 30 点血。'}
+];
+var ITEM_MAP={};
+ITEMS.forEach(function(it){ ITEM_MAP[it.id]=it;});
+function itemName(id){ var it=ITEM_MAP[id]; return it?it.cn+' · '+it.name:id;}
+
+// ---------- 武器表（伤害/弹药按生存恐怖通行口径补，见关于页） ----------
+var WEAPONS={
+knife:{id:'knife',dmg:10,range:36,arc:1.1,ammo:null,rate:0.32,name:'战斗匕首'},
+beretta:{id:'beretta',dmg:20,range:260,arc:0.32,ammo:'handgun',rate:0.28,name:'Beretta 92FS'},
+anaconda:{id:'anaconda',dmg:60,range:280,arc:0.28,ammo:'magnum',rate:0.55,name:'Colt Anaconda'},
+m870:{id:'m870',dmg:45,range:210,arc:0.5,ammo:'shells',rate:0.7,name:'Remington M870',scatter:true},
+mgl:{id:'mgl',dmg:80,range:250,arc:0.3,ammo:'grenades',rate:0.8,name:'Milkor MGL',aoe:70},
+flamethrower:{id:'flamethrower',dmg:15,range:140,arc:0.6,ammo:'fuel',rate:0.22,name:'M9A1-7',perShot:2},
+tranquilizer:{id:'tranquilizer',dmg:25,range:200,arc:0.3,ammo:'tranq',rate:0.6,name:'镇静剂'}
+};
+var AMMO_NAME={handgun:'手枪弹',magnum:'.44 弹',shells:'霰弹',grenades:'榴弹',fuel:'燃料',tranq:'镇静剂'};
+
+// ---------- 敌人表（血量按通行口径补，见关于页） ----------
+var ENEMIES={
+zombie:{name:'僵尸',hp:40,dmg:10,speed:28,color:'#5a7a4a',radius:13,score:100},
+cerberus:{name:'Cerberus 变异犬',hp:30,dmg:12,speed:72,color:'#7a4a3a',radius:11,score:150},
+crimson:{name:'绯红之首 Crimson Head',hp:70,dmg:15,speed:46,color:'#a31621',radius:13,score:250},
+hunter:{name:'猎杀者 Hunter',hp:90,dmg:18,speed:86,color:'#4a7a5a',radius:13,score:300},
+spider:{name:'蜘蛛',hp:120,dmg:14,speed:36,color:'#3a3a4a',radius:15,score:300},
+shark:{name:'鲨鱼',hp:150,dmg:16,speed:56,color:'#4a6a8a',radius:16,score:400},
+plant42:{name:'42 号植物',hp:9999,dmg:0,speed:0,color:'#2a5a2a',radius:20,score:0},
+tyrant:{name:'暴君 Tyrant',hp:300,dmg:22,speed:62,color:'#8a1a2a',radius:20,score:1000}
+};
+
+// ---------- 台球谜题 ----------
+var BALL_COLORS={ball1:'yellow',ball2:'blue',ball3:'red',ball4:'purple',ball5:'orange',ball6:'green'};
+var BALL_CN={ball1:'1 号球 · 黄',ball2:'2 号球 · 蓝',ball3:'3 号球 · 红',ball4:'4 号球 · 紫',ball5:'5 号球 · 橙',ball6:'6 号球 · 绿'};
+var POCKET_COLORS=['purple','yellow','green','red','orange','blue']; // 球袋颜色（已打乱）
+var POCKET_CN=['紫','黄','绿','红','橙','蓝'];
+var GEM_SHAPES={ruby:'round',topaz:'square',emerald:'triangle',diamond:'diamond'};
+var CHAIR_SHAPES=['round','square','triangle','diamond'];
+var CHAIR_CN=['圆形','方形','三角形','菱形'];
+var CHAIR_GEM={round:'ruby',square:'topaz',triangle:'emerald',diamond:'diamond'};
+
+// ---------- 房间 ----------
+var ROOMS={
+hall:{name:'大厅',color:'#241812',floor:'#2e2018',exits:[
+{to:'dining',x:34,y:330,atX:420,atY:330,name:'餐厅'},
+{to:'library',x:446,y:330,atX:60,atY:330,name:'图书馆',lock:{item:'keycard_silver',msg:'图书馆的门锁着，需要 Silver Keycard。'}},
+{to:'piano',x:110,y:606,atX:130,atY:110,name:'钢琴房'},
+{to:'billiard',x:370,y:606,atX:350,atY:110,name:'台球室'},
+{to:'greenhouse',x:446,y:470,atX:60,atY:470,name:'温室'},
+{to:'corridor2',x:240,y:74,atX:240,atY:580,name:'二楼走廊',lock:{flag:'spencer_open',msg:'通往二楼的肖像机关还没解除。'}},
+{to:'exit',x:240,y:606,atX:240,atY:560,name:'大门',lock:{flag:'escape',msg:'大门被堵住了，出不去。'}}
+],hotspots:[
+{id:'bust',x:240,y:140,name:'半身像',desc:'一尊大理石半身像，底座有个十字架形的凹槽。',give:'letter1',use:{cross:{flag:'bust_open',give:'keycard_silver',text:'把十字架项链放进凹槽——底座弹开，里面是一张 Silver Keycard！'}}},
+{id:'fireplace',x:80,y:140,name:'壁炉',desc:'壁炉里有封半烧的信，卡在灰烬里够不着。',use:{poker:{give:'letter2',text:'用火钳夹出了半烧的信：Letter 2。'},tongs:{give:'letter2',text:'用烧烤钳夹出了半烧的信：Letter 2。'}}},
+    {id:'mantel',x:60,y:200,name:'壁炉架',desc:'壁炉边的架子，挂着一把火钳。',give:'poker'},
+{id:'firepad',x:140,y:140,name:'小键盘',desc:'壁炉边有个小键盘，需要 6 位密码。',keypad:{mode:'digits',len:6,code:'110849',flag:'fireplace_open',text:'咔哒——壁炉暗格弹开，里面有医疗包和弹药！',give:['medkit','handgun12']}},
+{id:'radio',x:400,y:140,name:'发报机',desc:'Barry 修了一半的无线电发报机，缺电池。',use:{battery:{flag:'radio_fixed',give:'anaconda',ammo:{magnum:6},text:'装上电池组，发报机沙沙作响。Barry 咧嘴一笑，把他的 Colt Anaconda 塞给你：“拿着，Jill，你比我更需要它。”'}}},
+{id:'barry',x:380,y:230,name:'Barry',npc:'barry',desc:'Barry Burton，STARS 的老兵。'},
+{id:'wesker',x:300,y:230,name:'Wesker',npc:'wesker',desc:'Wesker 队长，戴着墨镜。'},
+{id:'cabinet',x:70,y:260,name:'边柜',desc:'大厅的边柜。',give:'handgun12'},
+{id:'chair0',x:130,y:260,name:'宝石椅 · 圆形',desc:'一把椅子，椅背有个圆形插槽。',chair:0},
+{id:'chair1',x:200,y:260,name:'宝石椅 · 方形',desc:'一把椅子，椅背有个方形插槽。',chair:1},
+{id:'chair2',x:280,y:260,name:'宝石椅 · 三角形',desc:'一把椅子，椅背有个三角形插槽。',chair:2},
+{id:'chair3',x:350,y:260,name:'宝石椅 · 菱形',desc:'一把椅子，椅背有个菱形插槽。',chair:3},
+{id:'portrait',x:240,y:100,name:'肖像机关',desc:'墙上的巨幅肖像，眼睛后有机关。',keypad:{mode:'letters',len:7,code:'SPENCER',flag:'spencer_open',needsFlag:'chairs_done',needsMsg:'肖像机关纹丝不动——四把宝石椅的插槽还空着。',text:'肖像缓缓移开，露出通往二楼的楼梯！'}},
+{id:'newsstand',x:420,y:300,name:'报纸架',desc:'一叠旧报纸。',give:'newspaper1'}
+],enemies:[{type:'zombie',x:240,y:430}]},
+dining:{name:'餐厅',color:'#241812',floor:'#2e2018',exits:[
+{to:'hall',x:446,y:330,atX:60,atY:330,name:'大厅'}
+],hotspots:[
+{id:'dincabinet',x:120,y:150,name:'柜子',desc:'餐厅的木柜。',give:'cross'},
+{id:'dinside',x:360,y:150,name:'边柜',desc:'餐厅的边柜。',give:'lighter'},
+{id:'storage',x:120,y:300,name:'储藏间',desc:'餐厅的储藏间，架子上有瓶除草剂。',give:'weedkiller'},
+{id:'drawer',x:360,y:300,name:'抽屉',desc:'厨房抽屉。',give:'tongs'},
+{id:'grill',x:240,y:150,name:'烤架',desc:'烤架上放着一块焦糖，烫得没法直接拿。',use:{tongs:{give:'caramel',text:'用烧烤钳夹起了焦糖。'}}},
+{id:'freezer',x:240,y:300,name:'厨房冷冻柜',desc:'冷冻柜里冻着个东西……一根断指。',give:'thumb'},
+{id:'dintable',x:240,y:450,name:'餐桌',desc:'长长的餐桌，桌布下有盒手枪弹。',give:'handgun12'}
+],enemies:[{type:'zombie',x:200,y:500}]},
+library:{name:'图书馆',color:'#1c1410',floor:'#2a1e14',exits:[
+{to:'hall',x:34,y:330,atX:420,atY:330,name:'大厅'},
+{to:'bedroom',x:240,y:74,atX:240,atY:580,name:'卧室'}
+],hotspots:[
+{id:'desk',x:120,y:150,name:'书桌',desc:'图书馆的书桌，抽屉里有瓶碘酒。',give:'iodine'},
+{id:'bookshelf',x:360,y:150,name:'书架',desc:'满墙的旧书。',give:'book1'},
+{id:'oldbooks',x:120,y:300,name:'旧书堆',desc:'一摞发霉的旧书。',give:'letter4'},
+{id:'ashford',x:240,y:120,name:'Ashford 肖像',desc:'Lord Ashford 的肖像，画布下似乎有字。',use:{iodine:{flag:'code_revealed',text:'碘酒涂上去，字迹浮现了：SPENCER——领主的姓。'}}},
+{id:'safe',x:360,y:300,name:'保险箱',desc:'墙里的保险箱，需要骷髅钥匙。',use:{skey:{give:'diamond',text:'骷髅钥匙转动，保险箱打开——里面是一颗钻石！'}}},
+{id:'libcabinet',x:240,y:300,name:'储藏柜',desc:'图书馆的储藏柜。',give:'battery'}
+],enemies:[{type:'zombie',x:240,y:450}]},
+bedroom:{name:'卧室',color:'#1c1410',floor:'#2a1e14',exits:[
+{to:'library',x:240,y:606,atX:240,atY:110,name:'图书馆'}
+],hotspots:[
+{id:'beddrawer',x:120,y:150,name:'抽屉',desc:'卧室的抽屉。',give:['skey','letter7']},
+{id:'nightstand',x:360,y:150,name:'床头柜',desc:'床头柜上放着张周年卡。',give:'letter6'},
+{id:'beddesk',x:120,y:300,name:'书桌',desc:'卧室的书桌。',give:'letter5'},
+{id:'closet',x:360,y:300,name:'壁橱',desc:'卧室的壁橱。',give:['magnum6','medkit']},
+{id:'dresser',x:240,y:300,name:'梳妆台',desc:'梳妆台有个暗格，形状像只猴子。',use:{jade:{give:'herb',text:'把玉猴摆件放进暗格——抽屉弹开，里面有草药。'}}}
+],enemies:[{type:'zombie',x:240,y:500}]},
+piano:{name:'钢琴房',color:'#1c1410',floor:'#2a1e14',exits:[
+{to:'hall',x:130,y:74,atX:110,atY:560,name:'大厅'}
+],hotspots:[
+{id:'piano',x:240,y:200,name:'钢琴',desc:'一架三角钢琴，琴盖上放着封信。',give:'letter3',use:{sheetmusic:{flag:'piano_done',give:'ruby',text:'《月光奏鸣曲》流淌开来——钢琴暗屉弹开，里面是一颗红宝石！'}}},
+{id:'bench',x:120,y:300,name:'琴凳',desc:'钢琴前的琴凳。',give:'sheetmusic'},
+{id:'candlestick',x:360,y:300,name:'烛台',desc:'烛台旁有盒手枪弹。',give:'handgun12'}
+],enemies:[]},
+billiard:{name:'台球室',color:'#141a14',floor:'#1e2a1e',exits:[
+{to:'hall',x:350,y:74,atX:370,atY:560,name:'大厅'}
+],hotspots:[
+{id:'picture1hs',x:240,y:120,name:'墙上的画',desc:'墙上挂着幅台球配方图。',give:'picture1'},
+{id:'pooltable',x:240,y:300,name:'台球桌',desc:'台球桌，球袋里卡着球。',give:'ball5'},
+{id:'cuerack',x:120,y:300,name:'球杆架',desc:'球杆架旁有颗台球。',give:'ball4'},
+{id:'sofa',x:360,y:300,name:'沙发',desc:'皮沙发缝里有颗台球。',give:'ball6'},
+{id:'pocket0',x:160,y:240,name:'球袋 · 紫',desc:'紫色球袋。',pocket:0},
+{id:'pocket1',x:240,y:240,name:'球袋 · 黄',desc:'黄色球袋。',pocket:1},
+{id:'pocket2',x:320,y:240,name:'球袋 · 绿',desc:'绿色球袋。',pocket:2},
+{id:'pocket3',x:160,y:360,name:'球袋 · 红',desc:'红色球袋。',pocket:3},
+{id:'pocket4',x:240,y:360,name:'球袋 · 橙',desc:'橙色球袋。',pocket:4},
+{id:'pocket5',x:320,y:360,name:'球袋 · 蓝',desc:'蓝色球袋。',pocket:5},
+{id:'display',x:420,y:150,name:'装饰架',desc:'装饰架上的玉猴摆件。',give:'jade'},
+{id:'cardtable',x:120,y:450,name:'牌桌',desc:'牌桌上散着一副扑克。',give:'cards'}
+],enemies:[{type:'zombie',x:240,y:520}]},
+greenhouse:{name:'温室',color:'#12200f',floor:'#1a2e16',exits:[
+{to:'hall',x:34,y:470,atX:420,atY:470,name:'大厅'},
+{to:'basement',x:240,y:606,atX:240,atY:110,name:'地下室',lock:{flag:'plant_dead',msg:'42 号植物的触手堵住了地下室楼梯！'}}
+],hotspots:[
+{id:'plant42',x:240,y:200,name:'42 号植物',desc:'巨大的变异植物，触手堵住了楼梯。怕除草剂。',plant:true},
+{id:'flowerpot',x:240,y:290,name:'花盆',desc:'42 号植物的花盆。'},
+{id:'ghreport',x:120,y:150,name:'实验记录',desc:'温室的实验记录。',give:'report1'},
+{id:'toolbox',x:360,y:150,name:'工具箱',desc:'园丁的工具箱。',give:'keycard_green'},
+{id:'herbbasin',x:120,y:300,name:'药草盆',desc:'一盆绿色草药。',give:'herb'},
+{id:'ghcabinet',x:360,y:300,name:'温室储藏柜',desc:'上锁的储藏柜，需要绿色钥匙卡。',use:{keycard_green:{give:'fireopal',text:'绿色钥匙卡打开储藏柜——里面是一颗火蛋白石！'}}},
+{id:'medbox',x:240,y:450,name:'医药箱',desc:'温室的医药箱。',give:'tranquilizer'}
+],enemies:[]},
+corridor2:{name:'二楼走廊',color:'#1c1410',floor:'#2a1e14',exits:[
+{to:'hall',x:240,y:606,atX:240,atY:110,name:'大厅'},
+{to:'bedroom2',x:446,y:330,atX:60,atY:330,name:'二楼卧室'},
+{to:'attic',x:240,y:74,atX:240,atY:580,name:'阁楼',lock:{flag:'attic_open',msg:'阁楼门锁着，门边有个指纹扫描器。'}}
+],hotspots:[
+{id:'bulletin',x:120,y:150,name:'公告板',desc:'二楼的公告板。',give:'newspaper2'},
+{id:'locker',x:360,y:150,name:'储物柜',desc:'走廊的储物柜。',give:['keycard_blue','mallet']},
+{id:'scanner',x:240,y:120,name:'指纹扫描器',desc:'阁楼门的指纹扫描器，微芯片被人拆走了。',scanner:true}
+],enemies:[{type:'zombie',x:200,y:400},{type:'zombie',x:300,y:420},{type:'crimson',x:240,y:300}]},
+bedroom2:{name:'二楼卧室',color:'#1c1410',floor:'#2a1e14',exits:[
+{to:'corridor2',x:34,y:330,atX:420,atY:330,name:'二楼走廊'}
+],hotspots:[
+{id:'b2desk',x:120,y:150,name:'书桌',desc:'二楼卧室的书桌。',give:'diary1'},
+{id:'fakeshelf',x:360,y:150,name:'假书架',desc:'书架上有一本假书。',give:'falsebook',use:{falsebook:{give:'microchip',text:'假书是空心的——里面藏着一枚微芯片！'}}},
+{id:'b2shelf',x:120,y:300,name:'书架',desc:'二楼的书架。',give:'book2'},
+{id:'b2cabinet',x:360,y:300,name:'柜子',desc:'上锁的柜子，需要蓝色钥匙卡。',use:{keycard_blue:{give:['sapphire','shells8'],text:'蓝色钥匙卡打开柜子——蓝宝石和一盒霰弹！'}}},
+{id:'b2drawer',x:240,y:300,name:'抽屉',desc:'床头抽屉。',give:'handgun12'}
+],enemies:[{type:'zombie',x:240,y:500}]},
+attic:{name:'阁楼',color:'#140f14',floor:'#221a22',exits:[
+{to:'corridor2',x:240,y:606,atX:240,atY:110,name:'二楼走廊'}
+],hotspots:[
+{id:'lisa',x:240,y:200,name:'Lisa',npc:'lisa',desc:'一个穿着破烂连衣裙的女孩……是 Lisa Trevor。'},
+{id:'oldbox',x:120,y:300,name:'旧箱子',desc:'阁楼的旧箱子。',give:['amethyst','string']},
+{id:'atticdesk',x:360,y:300,name:'书桌',desc:'阁楼的书桌。',give:['diary2','report4']},
+{id:'attictable',x:240,y:450,name:'桌子',desc:'阁楼的桌子，上面放着张黑色钥匙卡。',give:'keycard_black'}
+],enemies:[]},
+basement:{name:'地下室走廊',color:'#101018',floor:'#1a1a26',exits:[
+{to:'greenhouse',x:240,y:74,atX:240,atY:560,name:'温室'},
+{to:'shark',x:446,y:330,atX:60,atY:330,name:'鲨鱼水箱房'},
+{to:'spider',x:34,y:330,atX:420,atY:330,name:'蜘蛛房'},
+{to:'lab',x:240,y:606,atX:240,atY:110,name:'实验室'}
+],hotspots:[
+{id:'supplybox',x:120,y:150,name:'补给箱',desc:'地下室的补给箱。',give:['nitrogen','keycard_red']},
+{id:'firecabinet',x:360,y:150,name:'消防柜',desc:'墙上的消防柜。',give:['flamethrower','fuel50']},
+{id:'crate',x:120,y:300,name:'木箱',desc:'钉死的木箱，用木槌能砸开。',use:{mallet:{give:['herb','shells8'],text:'木槌砸开木箱——草药和一盒霰弹！'}}},
+{id:'research',x:360,y:300,name:'研究笔记',desc:'散落在地的研究笔记。',give:'report3'}
+],enemies:[{type:'zombie',x:200,y:450},{type:'zombie',x:300,y:450},{type:'cerberus',x:240,y:350}]},
+shark:{name:'鲨鱼水箱房',color:'#0e1a20',floor:'#14242e',exits:[
+{to:'basement',x:34,y:330,atX:420,atY:330,name:'地下室走廊'}
+],hotspots:[
+{id:'tank',x:240,y:200,name:'水箱',desc:'巨大的水箱，里面有条鲨鱼。绕开它，或者射杀它。'},
+{id:'tankedge',x:120,y:350,name:'水箱边',desc:'水箱边的架子。',give:'shells8'},
+{id:'labtable',x:360,y:350,name:'实验台',desc:'水箱房的实验台。',give:'report2'},
+{id:'controlbox',x:240,y:450,name:'水箱控制柜',desc:'水箱控制柜，需要红色钥匙卡。',use:{keycard_red:{give:['medkit','magnum6'],text:'红色钥匙卡打开控制柜——医疗包和.44 弹！'}}}
+],enemies:[{type:'shark',x:240,y:200}]},
+spider:{name:'蜘蛛房',color:'#141018',floor:'#1e1826',exits:[
+{to:'basement',x:446,y:330,atX:60,atY:330,name:'地下室走廊'}
+],hotspots:[
+{id:'cocoon',x:360,y:300,name:'蛛网茧',desc:'蛛网裹着的茧，里面有东西在发光。',give:'onyx',needsFlag:'spider_gone',needsMsg:'蜘蛛还守在这里，过不去。'},
+{id:'web',x:120,y:300,name:'蛛网',desc:'厚厚的蛛网。',use:{string:{give:'onyx',text:'用细绳勾下蛛网里的茧——里面是一颗黑玛瑙！'}}}
+],enemies:[{type:'spider',x:240,y:300},{type:'zombie',x:150,y:500}]},
+lab:{name:'实验室',color:'#0e1420',floor:'#16202e',exits:[
+{to:'basement',x:240,y:74,atX:240,atY:560,name:'地下室走廊'}
+],hotspots:[
+{id:'weaponcab',x:120,y:150,name:'武器柜',desc:'实验室的武器柜。',give:['mgl','grenades6','grenades6']},
+{id:'labtable2',x:360,y:150,name:'实验台',desc:'实验室的实验台。',give:'gunpowder'},
+{id:'enrico',x:240,y:250,name:'Enrico 的尸体',npc:'enrico',desc:'Bravo 小队队长 Enrico，倒在血泊里。'},
+{id:'vent',x:120,y:300,name:'通风口',desc:'通风口被铁板封死了。',use:{gunpowder:{flag:'vent_open',give:['memo1','fuel50'],text:'火药炸开通风口——里面有份备忘和一罐燃料！'}}},
+{id:'weskerlab',x:360,y:300,name:'Wesker',npc:'weskerlab',desc:'Wesker 队长站在培养舱前。'},
+{id:'capsule',x:240,y:150,name:'Tyrant 培养舱',desc:'巨大的培养舱，里面沉睡着暴君。',use:{keycard_black:{flag:'tyrant_released',needsFlag:'wesker_done',needsMsg:'Wesker 还没摊牌，先和他谈谈。',text:'黑色钥匙卡插入——培养液排出，暴君睁开了眼睛！'}}}
+],enemies:[{type:'hunter',x:150,y:450},{type:'hunter',x:330,y:450}]}
+};
+
+// ---------- 拾取包（弹药/消耗品） ----------
+var PACKS={
+handgun12:{ammo:{handgun:12},text:'获得手枪弹 ×12'},
+magnum6:{ammo:{magnum:6},text:'获得.44 弹 ×6'},
+shells8:{ammo:{shells:8},text:'获得霰弹 ×8'},
+grenades6:{ammo:{grenades:6},text:'获得榴弹 ×6'},
+fuel50:{ammo:{fuel:50},text:'获得燃料 ×50'}
+};
+
+// ---------- 对话 ----------
+var DIALOGS={
+barry:[
+{who:'Barry',text:'Jill！发报机缺块电池，我修不好它。\n(Battery Pack can fix this radio.)'},
+{who:'Barry',text:'Wesker 让咱们搜查洋馆，找上二楼的路。\n先搜搜这大厅——搜索是获得物品的唯一途径。'},
+{who:'Jill',text:'（当前物品显示在右下角。默认动作是搜索；想用物品时先在物品栏选中它。）'}
+],
+wesker:[
+{who:'Wesker',text:'Valentine。搜查这座洋馆，找到上二楼的路。\n不要浪费我的时间。'},
+{who:'Jill',text:'（Wesker 戴着墨镜，看不出他在想什么。）'}
+],
+lisa:[
+{who:'Lisa',text:'妈妈……你回来了吗……？'},
+{who:'Jill',text:'（她只是个被 Umbrella 毁掉的孩子。不能攻击她——也攻击不了她。）'},
+{who:'Lisa',text:'爸爸说……洋馆记得一切……'}
+],
+enrico:[
+{who:'Enrico',text:'Jill……听着……有内鬼……Umbrella 设了局……'},
+{who:'Enrico',text:'他们把我们引来……收集 BOW 的实战数据……\n（他递给你一张传真，然后断了气。）'}
+],
+weskerlab:[
+{who:'Wesker',text:'干得漂亮，Valentine。你比我想象的走得更远。'},
+{who:'Wesker',text:'实话告诉你吧——Umbrella 策划了一切。STARS 只是实验品。'},
+{who:'Wesker',text:'而这座实验室的杰作，就是 Tyrant。\n打开培养舱吧，让我看看它真正的力量。'},
+{who:'Jill',text:'（Wesker 摊牌了。用 Black Keycard 打开培养舱——或者先做好准备。）'}
+]
+};
+
+// ---------- 纯逻辑 Game ----------
+var SAVE_KEY='re_genesis_save_v1';
+function defaultMeta(){ return {bestTime:null,completions:0,bossUnlocked:false,last:null}; }
+function loadMeta(){ try{ var s=JSON.parse(localStorage.getItem(SAVE_KEY)); return s||defaultMeta(); }catch(e){ return defaultMeta(); } }
+function storeMeta(m){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(m)); }catch(e){} }
+
+function Game(opts){
+  opts=opts||{};
+  this.difficulty=opts.difficulty||'normal';
+  this.diff=DIFFS[this.difficulty]||DIFFS.normal;
+  this.seed=opts.seed||1234;
+  this.rng=mulberry(this.seed);
+  this.mode=opts.mode||'story';
+  this.state='play';
+  this.room='hall';
+  this.time=0; this.kills=0; this.score=0;
+  this.player={x:240,y:500,hp:100,maxHp:100,face:-Math.PI/2,hurtCd:0,fireCd:0};
+  this.input={mx:0,my:0};
+  this.moveTarget=null;
+  this.inv=['knife','beretta'];
+  this.counts={medkit:0,herb:0};
+  this.ammo={handgun:24,magnum:0,shells:0,grenades:0,fuel:0,tranq:0};
+  this.weapon='beretta';
+  this.cur='search';
+  this.flags={};
+  this.ballsFound={1:false,2:false,3:false,4:false,5:false,6:false};
+  this.ballsPlaced=[null,null,null,null,null,null]; // pocketIdx -> ballNum
+  this.chairs=[null,null,null,null]; // chairIdx -> gemId
+  this.dialog=null; this.dialogDone=null;
+  this.escape=false; this.countdown=0;
+  this.msg=''; this.msgT=0; this.exitMsgCd=0;
+  this.tracer=[];
+  this.taken={};
+  this.used={};
+  this.overReason='';
+  this.onSave=null;
+  this._buildEnemies();
+  if(this.mode==='boss'){
+    this.room='lab'; this.player.x=240; this.player.y=480;
+    ['anaconda','m870','mgl','flamethrower','tranquilizer','keycard_black'].forEach(function(id){ if(this.inv.indexOf(id)<0) this.inv.push(id); },this);
+    this.ammo={handgun:60,magnum:24,shells:24,grenades:12,fuel:100,tranq:3};
+    this.counts={medkit:2,herb:2};
+    this.weapon='mgl';
+    this.flags.wesker_done=true;
+  }
+  if(opts.snapshot) this._restore(opts.snapshot);
+}
+Game.prototype._buildEnemies=function(){
+  this.enemies={};
+  var self=this;
+  Object.keys(ROOMS).forEach(function(rid){
+    self.enemies[rid]=(ROOMS[rid].enemies||[]).map(function(sp){
+      var base=ENEMIES[sp.type];
+      return {type:sp.type,x:sp.x,y:sp.y,hp:Math.round(base.hp*self.diff.hpMul),maxHp:Math.round(base.hp*self.diff.hpMul),atkCd:0,alive:true,tx:sp.x,ty:sp.y};
+    });
+  });
+};
+Game.prototype.hasItem=function(id){ return this.inv.indexOf(id)>=0; };
+Game.prototype.give=function(id){
+  if(PACKS[id]){ var p=PACKS[id]; var self=this;
+    Object.keys(p.ammo).forEach(function(k){ self.ammo[k]=(self.ammo[k]||0)+p.ammo[k]; });
+    return p.text;
+  }
+  if(id==='medkit'){ this.counts.medkit++; if(this.inv.indexOf('medkit')<0) this.inv.push('medkit'); return '获得医疗包 ×1'; }
+  if(id==='herb'){ this.counts.herb++; if(this.inv.indexOf('herb')<0) this.inv.push('herb'); return '获得草药 ×1'; }
+  if(/^ball[456]$/.test(id)){ this.ballsFound[parseInt(id.slice(4),10)]=true; }
+  if(this.inv.indexOf(id)<0){ this.inv.push(id); return '获得'+itemName(id); }
+  return '已拥有'+itemName(id);
+};
+Game.prototype.giveMany=function(list){ var msgs=[]; var self=this; (Array.isArray(list)?list:[list]).forEach(function(id){ msgs.push(self.give(id)); }); return msgs; };
+Game.prototype.say=function(t){ this.msg=t; this.msgT=3; };
+Game.prototype.roomDef=function(){ return ROOMS[this.room]; };
+Game.prototype.hotspotById=function(id){
+  var hs=null; this.roomDef().hotspots.forEach(function(h){ if(h.id===id) hs=h; });
+  return hs;
+};
+Game.prototype.nearestHotspot=function(maxD){
+  var best=null,bd=maxD||48; var self=this;
+  this.roomDef().hotspots.forEach(function(h){
+    var d=dist(self.player.x,self.player.y,h.x,h.y);
+    if(d<bd){ bd=d; best=h; }
+  });
+  return best;
+};
+Game.prototype.nearestEnemy=function(maxD,arc){
+  var best=null,bd=maxD||9999; var self=this;
+  (this.enemies[this.room]||[]).forEach(function(e){
+    if(!e.alive) return;
+    var d=dist(self.player.x,self.player.y,e.x,e.y);
+    if(d>bd) return;
+    if(arc!=null){ var a=angTo(self.player.x,self.player.y,e.x,e.y); if(angDiff(a,self.player.face)>arc) return; }
+    bd=d; best=e;
+  });
+  return best;
+};
+Game.prototype.selectItem=function(id){
+  if(id==='search'){ this.cur='search'; return true; }
+  if(!this.hasItem(id)) return false;
+  this.cur=id;
+  if(WEAPONS[id]) this.weapon=id;
+  return true;
+};
+Game.prototype.useConsumable=function(id){
+  if(id==='medkit'){
+    if(this.counts.medkit<=0){ this.say('没有医疗包了。'); return false; }
+    this.counts.medkit--; if(this.counts.medkit<=0){ var i=this.inv.indexOf('medkit'); if(i>=0) this.inv.splice(i,1); }
+    this.player.hp=this.player.maxHp; this.say('使用医疗包，血量回满。'); beep(660,0.12); this._saveSoon(); return true;
+  }
+  if(id==='herb'){
+    if(this.counts.herb<=0){ this.say('没有草药了。'); return false; }
+    this.counts.herb--; if(this.counts.herb<=0){ var j=this.inv.indexOf('herb'); if(j>=0) this.inv.splice(j,1); }
+    this.player.hp=clamp(this.player.hp+30,0,this.player.maxHp); this.say('使用草药，恢复 30 点血。'); beep(660,0.12); this._saveSoon(); return true;
+  }
+  return false;
+};
+// ---- 交互 ----
+Game.prototype.interact=function(){
+  if(this.state!=='play') return false;
+  if(this.dialog){ this._advanceDialog(); return true; }
+  var hs=this.nearestHotspot(48);
+  if(!hs){ this.say('这里没什么可调查的。'); return false; }
+  return this._doHotspot(hs);
+};
+Game.prototype._advanceDialog=function(){
+  if(!this.dialog) return;
+  this.dialog.i++;
+  if(this.dialog.i>=this.dialog.lines.length){
+    var done=this.dialog.onDone; this.dialog=null;
+    if(done) done();
+    this._saveSoon();
+  }
+};
+Game.prototype._startDialog=function(key,onDone){
+  var lines=DIALOGS[key];
+  if(!lines) return false;
+  // Barry 扑克牌彩蛋
+  if(key==='barry' && this.cur==='cards' && !this.flags.barry_cards){
+    this.flags.barry_cards=true;
+    this.give('handgun12');
+    this.dialog={lines:[{who:'Barry',text:'哦？扑克牌？来一局，Jill。\n（Barry 愉快地输掉了一局，塞给你一盒手枪弹。）'}],i:0,onDone:onDone};
+    return true;
+  }
+  this.dialog={lines:lines,i:0,onDone:onDone};
+  return true;
+};
+Game.prototype._doHotspot=function(hs){
+  var self=this;
+  // NPC 对话
+  if(hs.npc){
+    if(hs.npc==='enrico'){
+      return this._startDialog('enrico',function(){ if(!self.hasItem('fax1')){ self.give('fax1'); self.say('获得 Fax 1。'); } });
+    }
+    if(hs.npc==='weskerlab'){
+      return this._startDialog('weskerlab',function(){ self.flags.wesker_done=true; self.say('Wesker 摊牌了：他是 Umbrella 的内鬼。'); });
+    }
+    if(hs.npc==='lisa'){
+      return this._startDialog('lisa',function(){ self.flags.lisa_talked=true; });
+    }
+    if(hs.npc==='barry'){
+      return this._startDialog('barry',function(){ self.flags.barry_talked=true; });
+    }
+    if(hs.npc==='wesker'){
+      return this._startDialog('wesker',function(){ self.flags.wesker_talked=true; });
+    }
+  }
+  // 密码键盘类
+  if(hs.keypad){
+    if(hs.keypad.needsFlag && !this.flags[hs.keypad.needsFlag]){ this.say(hs.keypad.needsMsg||'还打不开。'); return false; }
+    if(this.flags[hs.keypad.flag]){ this.say('已经解开了。'); return false; }
+    this.keypadRequest={hotspotId:hs.id,mode:hs.keypad.mode,len:hs.keypad.len};
+    this.say('需要输入密码。');
+    return true;
+  }
+  // 宝石椅
+  if(hs.chair!=null){
+    if(this.cur==='search'){ this.say('椅背有个'+CHAIR_CN[hs.chair]+'插槽。'+(this.chairs[hs.chair]?('里面放着'+itemName(this.chairs[hs.chair])+'。'):'空着。')); return true; }
+    return this.placeGem(this.cur,hs.chair);
+  }
+  // 台球袋
+  if(hs.pocket!=null){
+    var pi=hs.pocket;
+    var stuck={1:1,5:2,3:3}[pi]; // 1号球卡在黄袋(1)，2号球卡在蓝袋(5)，3号球卡在红袋(3)
+    if(this.ballsPlaced[pi]!=null){ this.say(POCKET_CN[pi]+'球袋里已有'+BALL_CN['ball'+this.ballsPlaced[pi]]+'。'); return true; }
+    if(this.cur==='search' || !BALL_COLORS[this.cur]){
+      if(stuck && !this.ballsFound[stuck]){
+        this.ballsFound[stuck]=true;
+        this.say('从'+POCKET_CN[pi]+'球袋里抠出了'+BALL_CN['ball'+stuck]+'！');
+        beep(880,0.1); this._saveSoon(); return true;
+      }
+      this.say(POCKET_CN[pi]+'球袋是空的。把对应颜色的台球放进去。'); return true;
+    }
+    return this.placeBall(this.cur,pi);
+  }
+  // 42 号植物
+  if(hs.plant){
+    if(this.flags.plant_dead){ this.say('42 号植物已经枯死了，触手缩了回去。'); return true; }
+    this.say('42 号植物堵住了楼梯。它的触手在蠕动——除草剂或镇静剂能对付它。');
+    return false;
+  }
+  // 指纹扫描器
+  if(hs.scanner){
+    if(this.flags.attic_open){ this.say('扫描器亮着绿灯，阁楼门开着。'); return true; }
+    if(!this.flags.scanner_chip){ this.say('指纹扫描器被人拆走了微芯片，装不回去。'); return false; }
+    this.say('扫描器装好了微芯片，还缺一枚能通过验证的指纹。');
+    return false;
+  }
+  // 花盆（植物死后得绿宝石）
+  if(hs.id==='flowerpot'){
+    if(!this.flags.plant_dead){ this.say('花盆被 42 号植物的根系缠住了。'); return false; }
+    if(this.taken[hs.id]){ this.say('花盆里只剩枯叶了。'); return true; }
+    this.taken[hs.id]=true; this.give('emerald'); this.say('在花盆里找到一颗绿宝石！'); beep(880,0.1); this._saveSoon(); return true;
+  }
+  // 当前物品对热点使用
+  if(this.cur!=='search' && hs.use && hs.use[this.cur]){
+    return this._applyUse(hs,hs.use[this.cur]);
+  }
+  if(this.cur!=='search'){
+    // 消耗品直接使用
+    if(this.cur==='medkit'||this.cur==='herb'){ return this.useConsumable(this.cur); }
+    // 武器 = 装备
+    if(WEAPONS[this.cur]){ this.weapon=this.cur; this.say('装备了'+WEAPONS[this.cur].name+'。'); return true; }
+    this.say('这东西用不到这里。'); return false;
+  }
+  // 搜索
+  if(hs.give){
+    if(this.taken[hs.id]){ this.say(hs.desc+'（已经搜过了。）'); return true; }
+    if(hs.needsFlag && !this.flags[hs.needsFlag]){ this.say(hs.needsMsg||'现在还打不开。'); return false; }
+    this.taken[hs.id]=true;
+    var msgs=this.giveMany(hs.give);
+    this.say(msgs.join('，')+'。'); beep(880,0.1); this._saveSoon(); return true;
+  }
+  this.say(hs.desc||'没什么特别的。');
+  return true;
+};
+Game.prototype._applyUse=function(hs,rule){
+  if(this.used[hs.id]){ this.say('已经用过了。'); return false; }
+  if(rule.needsFlag && !this.flags[rule.needsFlag]){ this.say(rule.needsMsg||'还差点什么。'); return false; }
+  this.used[hs.id]=true;
+  if(rule.flag==='tyrant_released'){
+    var hasT=false; this.enemies['lab'].forEach(function(e){ if(e.type==='tyrant') hasT=true; });
+    if(!hasT){
+      var b=ENEMIES.tyrant;
+      this.enemies['lab'].push({type:'tyrant',x:240,y:200,hp:Math.round(b.hp*this.diff.hpMul),maxHp:Math.round(b.hp*this.diff.hpMul),atkCd:0,alive:true,tx:240,ty:200});
+    }
+  }
+  if(rule.flag) this.flags[rule.flag]=true;
+  var msgs=[];
+  if(rule.give) msgs=this.giveMany(rule.give);
+  if(rule.ammo){ var self=this; Object.keys(rule.ammo).forEach(function(k){ self.ammo[k]=(self.ammo[k]||0)+rule.ammo[k]; }); msgs.push('获得弹药'); }
+  this.say((rule.text||'成功了。')+(msgs.length?'（'+msgs.join('，')+'）':''));
+  beep(880,0.12); this._saveSoon(); return true;
+};
+// 对指定热点使用指定物品（供自动玩家 / 测试调用）
+Game.prototype.useItem=function(itemId,hotspotId){
+  if(this.state!=='play') return false;
+  if(this.dialog){ this._advanceDialog(); return true; }
+  if(itemId==='medkit'||itemId==='herb') return this.useConsumable(itemId);
+  if(!this.hasItem(itemId)){ this.say('没有'+itemName(itemId)+'。'); return false; }
+  var hs=hotspotId?this.hotspotById(hotspotId):this.nearestHotspot(48);
+  if(!hs){ this.say('附近没有可用的目标。'); return false; }
+  // 特殊：焦糖喂狗
+  if(itemId==='caramel'){
+    var dog=null; var self=this;
+    (this.enemies[this.room]||[]).forEach(function(e){ if(e.alive&&e.type==='cerberus') dog=e; });
+    if(dog){ dog.alive=false; this.kills++; this.say('Cerberus 叼起焦糖，摇着尾巴跑开了。'); var i=this.inv.indexOf('caramel'); if(i>=0) this.inv.splice(i,1); this._saveSoon(); return true; }
+    this.say('这里没有狗。'); return false;
+  }
+  // 特殊：植物
+  if(hs.plant){
+    if(itemId==='weedkiller'||itemId==='tranquilizer'){
+      this.flags.plant_dead=true;
+      if(itemId==='tranquilizer'){ var ti=this.inv.indexOf('tranquilizer'); }
+      this.say(itemId==='weedkiller'?'除草剂泼上去，42 号植物抽搐着枯死了，触手缩回，地下室楼梯露了出来！':'镇静剂注入根茎，42 号植物瘫软下去，触手缩回，地下室楼梯露了出来！');
+      beep(520,0.2); this._saveSoon(); return true;
+    }
+    this.say('这东西对 42 号植物没用。'); return false;
+  }
+  // 特殊：扫描器
+  if(hs.scanner){
+    if(itemId==='microchip'){
+      if(this.flags.scanner_chip){ this.say('微芯片已经装上了。'); return true; }
+      this.flags.scanner_chip=true; this.say('把微芯片装回扫描器——指示灯亮了，还缺指纹验证。'); beep(880,0.1); this._saveSoon(); return true;
+    }
+    if(itemId==='thumb'){
+      if(!this.flags.scanner_chip){ this.say('扫描器缺微芯片，先装芯片。'); return false; }
+      if(this.flags.attic_open){ this.say('阁楼门已经开了。'); return true; }
+      this.flags.attic_open=true; this.say('断指按下扫描器——绿灯亮起，阁楼门开了！'); beep(880,0.15); this._saveSoon(); return true;
+    }
+    this.say('这东西用不到扫描器上。'); return false;
+  }
+  // 特殊：液氮冻蜘蛛（敌人，非热点）
+  if(itemId==='nitrogen'){
+    var sp=null; var selfN=this;
+    (this.enemies[this.room]||[]).forEach(function(e){ if(e.alive&&e.type==='spider') sp=e; });
+    if(sp&&dist(this.player.x,this.player.y,sp.x,sp.y)<=90){
+      sp.alive=false; this.flags.spider_gone=true;
+      this.say('液氮喷出——蜘蛛瞬间冻成冰雕！');
+      beep(520,0.2); this._saveSoon(); return true;
+    }
+    if(sp){ this.say('离蜘蛛太远了，液氮够不着。'); return false; }
+  }
+  // 通用 use 规则
+  if(hs.use && hs.use[itemId]) return this._applyUse(hs,hs.use[itemId]);
+  // 宝石椅 / 球袋走专用逻辑
+  if(hs.chair!=null && ITEM_MAP[itemId] && ITEM_MAP[itemId].type==='gem') return this.placeGem(itemId,hs.chair);
+  if(hs.pocket!=null && BALL_COLORS[itemId]) return this.placeBall(itemId,hs.pocket);
+  if(WEAPONS[itemId]){ this.weapon=itemId; this.cur=itemId; this.say('装备了'+WEAPONS[itemId].name+'。'); return true; }
+  this.say('这东西用不到这里。');
+  return false;
+};
+// ---- 宝石椅 ----
+Game.prototype.placeGem=function(gemId,chairIdx){
+  if(this.state!=='play') return false;
+  if(!this.hasItem(gemId)){ this.say('没有'+itemName(gemId)+'。'); return false; }
+  if(ITEM_MAP[gemId].type!=='gem'){ this.say('这不是宝石。'); return false; }
+  if(this.chairs[chairIdx]){ this.say('这个插槽已经放了宝石。'); return false; }
+  if(CHAIR_GEM[CHAIR_SHAPES[chairIdx]]!==gemId){
+    this.say('形状不对：'+CHAIR_CN[chairIdx]+'插槽放不进'+itemName(gemId)+'。'); return false;
+  }
+  this.chairs[chairIdx]=gemId;
+  var i=this.inv.indexOf(gemId); if(i>=0) this.inv.splice(i,1);
+  this.say('把'+itemName(gemId)+'放进'+CHAIR_CN[chairIdx]+'插槽——咔哒一声，严丝合缝。');
+  beep(880,0.12);
+  if(this.chairs.every(function(c){ return !!c; })){
+    this.flags.chairs_done=true;
+    this.say('四颗宝石全部就位！肖像机关解除了——现在可以输入密码。');
+  }
+  this._saveSoon(); return true;
+};
+// ---- 台球 ----
+Game.prototype.placeBall=function(ballId,pi){
+  if(this.state!=='play') return false;
+  var n=parseInt(String(ballId).replace('ball',''),10);
+  if(!n || n<1 || n>6){ this.say('这不是台球。'); return false; }
+  if(!this.ballsFound[n]){ this.say('还没找到'+BALL_CN['ball'+n]+'。'); return false; }
+  if(this.ballsPlaced[pi]!=null){ this.say('这个球袋已经有球了。'); return false; }
+  if(this.ballsPlaced.indexOf(n)>=0){ this.say(BALL_CN['ball'+n]+'已经放进别的球袋了。'); return false; }
+  if(BALL_COLORS['ball'+n]!==POCKET_COLORS[pi]){
+    this.say('颜色不对：'+BALL_CN['ball'+n]+'是'+({yellow:'黄色',blue:'蓝色',red:'红色',purple:'紫色',orange:'橙色',green:'绿色'})[BALL_COLORS['ball'+n]]+'，这个球袋是'+POCKET_CN[pi]+'色。');
+    return false;
+  }
+  this.ballsPlaced[pi]=n;
+  if(n>=4){ var i=this.inv.indexOf('ball'+n); if(i>=0) this.inv.splice(i,1); }
+  this.say('把'+BALL_CN['ball'+n]+'推进'+POCKET_CN[pi]+'色球袋——落袋声清脆。');
+  beep(880,0.1);
+  if(this.ballsPlaced.every(function(b){ return b!=null; })){
+    this.flags.billiard_done=true;
+    this.giveMany(['topaz','m870','shells8']);
+    this.say('六颗球全部归位！台球桌机关弹开——黄玉与一把 Remington M870！');
+  }
+  this._saveSoon(); return true;
+};
+// ---- 密码 ----
+Game.prototype.enterPassword=function(str){
+  if(this.state!=='play') return false;
+  if(this.flags.spencer_open){ this.say('肖像机关已经解开了。'); return true; }
+  if(!this.flags.chairs_done){ this.say('肖像机关还没解除——四把宝石椅的插槽还空着。'); return false; }
+  if(String(str).toUpperCase()==='SPENCER'){
+    this.flags.spencer_open=true; this.say('密码正确！肖像缓缓移开，露出通往二楼的楼梯！');
+    beep(880,0.2); this._saveSoon(); return true;
+  }
+  this.say('密码错误。');
+  return false;
+};
+Game.prototype.enterCode=function(str){
+  if(this.state!=='play') return false;
+  if(this.flags.fireplace_open){ this.say('壁炉暗格已经打开了。'); return true; }
+  if(String(str)==='110849'){
+    this.flags.fireplace_open=true;
+    this.giveMany(['medkit','handgun12']);
+    this.say('咔哒——壁炉暗格弹开，里面有医疗包和弹药！');
+    beep(880,0.2); this._saveSoon(); return true;
+  }
+  this.say('密码错误。');
+  return false;
+};
+// ---- 战斗 ----
+Game.prototype.faceEnemy=function(e){
+  if(!e) return;
+  this.player.face=angTo(this.player.x,this.player.y,e.x,e.y);
+};
+Game.prototype.shoot=function(){
+  if(this.state!=='play'||this.dialog) return false;
+  var w=WEAPONS[this.weapon];
+  if(!w) return false;
+  if(this.player.fireCd>0) return false;
+  if(w.ammo && (this.ammo[w.ammo]||0)<=(w.perShot||1)-1 && (this.ammo[w.ammo]||0)<=0){ this.say('没有'+AMMO_NAME[w.ammo]+'了！'); beep(220,0.08); return false; }
+  if(w.ammo){
+    var cost=w.perShot||1;
+    if((this.ammo[w.ammo]||0)<cost){ this.say('没有'+AMMO_NAME[w.ammo]+'了！'); beep(220,0.08); return false; }
+    this.ammo[w.ammo]-=cost;
+  }
+  this.player.fireCd=w.rate;
+  var px=this.player.x, py=this.player.y;
+  var hit=[];
+  if(w.scatter){
+    var self=this;
+    (this.enemies[this.room]||[]).forEach(function(e){
+      if(!e.alive) return;
+      var d=dist(px,py,e.x,e.y);
+      if(d<=w.range){ var a=angTo(px,py,e.x,e.y); if(angDiff(a,self.player.face)<=w.arc) hit.push({e:e,dmg:w.dmg}); }
+    });
+  } else if(w.aoe){
+    var t=this.nearestEnemy(w.range,w.arc);
+    if(t){
+      hit.push({e:t,dmg:w.dmg});
+      var self2=this;
+      (this.enemies[this.room]||[]).forEach(function(e){
+        if(e.alive&&e!==t&&dist(t.x,t.y,e.x,e.y)<=w.aoe) hit.push({e:e,dmg:40});
+      });
+    }
+  } else if(this.weapon==='flamethrower'){
+    var self3=this;
+    (this.enemies[this.room]||[]).forEach(function(e){
+      if(!e.alive) return;
+      var d=dist(px,py,e.x,e.y);
+      if(d<=w.range){ var a=angTo(px,py,e.x,e.y); if(angDiff(a,self3.player.face)<=w.arc) hit.push({e:e,dmg:w.dmg}); }
+    });
+  } else {
+    var t2=this.nearestEnemy(w.range,w.arc);
+    if(t2) hit.push({e:t2,dmg:w.dmg});
+  }
+  var tx=px+Math.cos(this.player.face)*w.range, ty=py+Math.sin(this.player.face)*w.range;
+  if(hit.length){ tx=hit[0].e.x; ty=hit[0].e.y; }
+  this.tracer.push({x1:px,y1:py,x2:tx,y2:ty,t:0.12});
+  var self4=this;
+  hit.forEach(function(h){ self4._damageEnemy(h.e,h.dmg); });
+  beep(this.weapon==='knife'?300:(this.weapon==='mgl'?140:520),0.07);
+  return hit.length>0;
+};
+Game.prototype._damageEnemy=function(e,dmg){
+  if(!e.alive) return;
+  e.hp-=dmg;
+  if(e.hp<=0){
+    e.alive=false; e.hp=0; this.kills++; this.score+=ENEMIES[e.type].score;
+    this.say('击杀'+ENEMIES[e.type].name+'！');
+    if(e.type==='spider') this.flags.spider_gone=true;
+    if(e.type==='shark') this.flags.shark_gone=true;
+    if(e.type==='tyrant'){
+      this.flags.tyrant_dead=true; this.escape=true; this.countdown=90;
+      this.say('暴君倒下了！自毁程序启动——90 秒内逃出洋馆！');
+      beep(180,0.4);
+    }
+    this._saveSoon();
+  }
+};
+Game.prototype.damagePlayer=function(n){
+  if(this.state!=='play') return;
+  this.player.hp-=n;
+  beep(160,0.12);
+  if(this.player.hp<=0){
+    this.player.hp=0; this.state='over';
+    this.overReason=this.escape?'自毁倒计时耗尽，洋馆在烈焰中爆炸……':'Jill 倒下了，洋馆又多了一具尸体……';
+  }
+};
+Game.prototype.moveTo=function(x,y){ this.moveTarget={x:x,y:y}; };
+Game.prototype.step=function(dt){
+  if(this.state!=='play') return;
+  if(this.dialog) return;
+  this.time+=dt;
+  if(this.msgT>0) this.msgT-=dt;
+  if(this.exitMsgCd>0) this.exitMsgCd-=dt;
+  if(this.player.hurtCd>0) this.player.hurtCd-=dt;
+  if(this.player.fireCd>0) this.player.fireCd-=dt;
+  this.tracer.forEach(function(t){ t.t-=dt; });
+  this.tracer=this.tracer.filter(function(t){ return t.t>0; });
+  // 移动
+  var mx=this.input.mx, my=this.input.my;
+  if(this.moveTarget){
+    var dx=this.moveTarget.x-this.player.x, dy=this.moveTarget.y-this.player.y;
+    var d=Math.hypot(dx,dy);
+    if(d<8){ this.moveTarget=null; }
+    else { mx=dx/d; my=dy/d; }
+  }
+  var len=Math.hypot(mx,my);
+  if(len>0){
+    mx/=len; my/=len;
+    var sp=95;
+    this.player.x=clamp(this.player.x+mx*sp*dt,30,450);
+    this.player.y=clamp(this.player.y+my*sp*dt,70,610);
+    this.player.face=Math.atan2(my,mx);
+  }
+  // 出口 proximity
+  var self=this;
+  var _roomBefore=this.room;
+  this.roomDef().exits.forEach(function(ex){
+    if(self.room!==_roomBefore) return;
+    if(dist(self.player.x,self.player.y,ex.x,ex.y)<26){
+      self._tryExit(ex);
+    }
+  });
+  if(this.state!=='play') return;
+  // 敌人 AI
+  (this.enemies[this.room]||[]).forEach(function(e){
+    if(!e.alive) return;
+    var base=ENEMIES[e.type];
+    var spd=base.speed;
+    if(e.type==='tyrant'&&e.hp<100) spd=82; // 暴君狂暴
+    var d=dist(e.x,e.y,self.player.x,self.player.y);
+    if(d>base.radius+13){
+      var dx=self.player.x-e.x, dy=self.player.y-e.y, dd=Math.hypot(dx,dy)||1;
+      e.x+=dx/dd*spd*dt; e.y+=dy/dd*spd*dt;
+      if(e.type==='shark'){ e.x=clamp(e.x,140,340); e.y=clamp(e.y,120,290); }
+    } else {
+      if(e.atkCd<=0 && self.player.hurtCd<=0){
+        e.atkCd=0.9;
+        self.player.hurtCd=0.6;
+        self.damagePlayer(Math.round(base.dmg*self.diff.dmgMul));
+        if(self.state==='play') self.say(ENEMIES[e.type].name+'击中了你！');
+      }
+    }
+    if(e.atkCd>0) e.atkCd-=dt;
+  });
+  // 逃生倒计时
+  if(this.escape){
+    this.countdown-=dt;
+    if(this.countdown<=0){
+      this.countdown=0;
+      this.state='over';
+      this.overReason='自毁倒计时耗尽，洋馆在烈焰中爆炸……';
+    }
+  }
+};
+Game.prototype._tryExit=function(ex){
+  if(ex.to==='exit'){
+    if(this.escape){
+      this.state='ending';
+      this.flags.completed=true;
+      this._saveSoon();
+      return;
+    }
+    if(this.exitMsgCd<=0){ this.say(ex.lock.msg||'大门被堵住了。'); this.exitMsgCd=1.5; }
+    return;
+  }
+  if(ex.lock){
+    if(ex.lock.item && !this.hasItem(ex.lock.item)){
+      if(this.exitMsgCd<=0){ this.say(ex.lock.msg||'锁着的。'); this.exitMsgCd=1.5; }
+      return;
+    }
+    if(ex.lock.flag && !this.flags[ex.lock.flag]){
+      if(this.exitMsgCd<=0){ this.say(ex.lock.msg||'锁着的。'); this.exitMsgCd=1.5; }
+      return;
+    }
+  }
+  this.room=ex.to;
+  this.player.x=ex.atX; this.player.y=ex.atY;
+  this.moveTarget=null;
+  this.say('—— '+ROOMS[ex.to].name+' ——');
+  this._saveSoon();
+};
+Game.prototype._saveSoon=function(){ if(this.onSave) this.onSave(); };
+Game.prototype.aliveEnemies=function(roomId){
+  return (this.enemies[roomId||this.room]||[]).filter(function(e){ return e.alive; });
+};
+Game.prototype.gemsCollected=function(){
+  var n=0; ['diamond','ruby','fireopal','emerald','sapphire','amethyst','topaz','onyx'].forEach(function(g){ if(this.hasItem(g)||this.chairs.indexOf(g)>=0) n++; },this);
+  return n;
+};
+Game.prototype.summary=function(){
+  return {state:this.state,room:this.room,hp:this.player.hp,kills:this.kills,score:this.score,time:+this.time.toFixed(1),items:this.inv.length,gems:this.gemsCollected(),flags:Object.keys(this.flags).filter(function(k){ return this.flags[k]; },this)};
+};
+// ---- 存档 ----
+Game.prototype.serialize=function(){
+  var self=this;
+  var dead={};
+  Object.keys(this.enemies).forEach(function(rid){
+    dead[rid]=self.enemies[rid].map(function(e){ return e.alive; });
+  });
+  return {v:1,difficulty:this.difficulty,seed:this.seed,mode:this.mode,room:this.room,time:this.time,kills:this.kills,score:this.score,
+    player:{x:this.player.x,y:this.player.y,hp:this.player.hp,face:this.player.face},
+    inv:this.inv.slice(),counts:{medkit:this.counts.medkit,herb:this.counts.herb},ammo:{handgun:this.ammo.handgun,magnum:this.ammo.magnum,shells:this.ammo.shells,grenades:this.ammo.grenades,fuel:this.ammo.fuel,tranq:this.ammo.tranq},
+    weapon:this.weapon,cur:this.cur,flags:this.flags,ballsFound:this.ballsFound,ballsPlaced:this.ballsPlaced.slice(),chairs:this.chairs.slice(),
+    escape:this.escape,countdown:this.countdown,taken:this.taken,used:this.used,dead:dead};
+};
+Game.prototype._restore=function(s){
+  if(!s||s.v!==1) return;
+  this.difficulty=s.difficulty||'normal'; this.diff=DIFFS[this.difficulty]||DIFFS.normal;
+  this.seed=s.seed||1234; this.mode=s.mode||'story';
+  this.room=s.room||'hall'; this.time=s.time||0; this.kills=s.kills||0; this.score=s.score||0;
+  this.player.x=s.player.x; this.player.y=s.player.y; this.player.hp=s.player.hp; this.player.face=s.player.face||-Math.PI/2;
+  this.inv=s.inv.slice(); this.counts=s.counts; this.ammo=s.ammo;
+  this.weapon=s.weapon; this.cur=s.cur; this.flags=s.flags||{};
+  this.ballsFound=s.ballsFound; this.ballsPlaced=s.ballsPlaced.slice(); this.chairs=s.chairs.slice();
+  this.escape=!!s.escape; this.countdown=s.countdown||0; this.taken=s.taken||{}; this.used=s.used||{};
+  this._buildEnemies();
+  var self=this;
+  Object.keys(s.dead||{}).forEach(function(rid){
+    (s.dead[rid]||[]).forEach(function(alive,i){
+      if(self.enemies[rid]&&self.enemies[rid][i]) self.enemies[rid][i].alive=alive;
+    });
+  });
+  if(this.flags.tyrant_dead&&this.escape&&this.countdown<=0){ this.escape=false; }
+};
+function newGame(opts){ return new Game(opts); }
+
+// ---------- 自动玩家（真实步进，不跳关） ----------
+Game.prototype.gotoRoom=function(roomId){
+  if(!ROOMS[roomId]) return false;
+  this.room=roomId; this.player.x=240; this.player.y=400; this.moveTarget=null;
+  return true;
+};
+function hsPos(room,hsId){
+  var h=null;
+  (ROOMS[room].hotspots||[]).forEach(function(x){ if(x.id===hsId) h=x; });
+  return h?{x:h.x,y:h.y}:null;
+}
+function roomPath(from,to){
+  if(from===to) return [from];
+  var q=[[from]], seen={}; seen[from]=true;
+  while(q.length){
+    var path=q.shift();
+    var cur=path[path.length-1];
+    var def=ROOMS[cur]; if(!def) continue;
+    for(var i=0;i<def.exits.length;i++){
+      var ex=def.exits[i];
+      if(!ROOMS[ex.to]) continue;
+      if(seen[ex.to]) continue;
+      seen[ex.to]=true;
+      var np=path.concat([ex.to]);
+      if(ex.to===to) return np;
+      q.push(np);
+    }
+  }
+  return null;
+}
+function goRoomStep(g,target){
+  var path=roomPath(g.room,target);
+  if(!path||path.length<2) return false;
+  var next=path[1];
+  var ex=null;
+  g.roomDef().exits.forEach(function(e){ if(e.to===next) ex=e; });
+  if(!ex) return false;
+  g.moveTo(ex.x,ex.y);
+  return false;
+}
+function goTo(g,room,x,y){
+  if(g.state!=='play') return false;
+  if(g.dialog){ g.interact(); return false; }
+  if(g.room!==room){ goRoomStep(g,room); return false; }
+  var d=dist(g.player.x,g.player.y,x,y);
+  if(d<14){ g.moveTarget=null; return true; }
+  g.moveTo(x,y);
+  return false;
+}
+function searchTask(g,room,hsId,cond){
+  if(cond(g)) return true;
+  if(g.dialog){ g.interact(); return false; }
+  var p=hsPos(room,hsId); if(!p) return false;
+  if(!goTo(g,room,p.x,p.y)) return false;
+  g.selectItem('search');
+  g.interact();
+  return cond(g);
+}
+function useTask(g,room,hsId,itemId,cond){
+  if(cond(g)) return true;
+  if(g.dialog){ g.interact(); return false; }
+  var p=hsPos(room,hsId); if(!p) return false;
+  if(!goTo(g,room,p.x,p.y)) return false;
+  if(!g.hasItem(itemId)) return false;
+  g.useItem(itemId,hsId);
+  return cond(g);
+}
+function talkTask(g,room,hsId,cond){
+  if(cond(g)) return true;
+  if(g.dialog){ g.interact(); return false; }
+  var p=hsPos(room,hsId); if(!p) return false;
+  if(!goTo(g,room,p.x,p.y)) return false;
+  g.interact();
+  return cond(g);
+}
+function pickWeapon(g,e){
+  var a=g.ammo;
+  if(e.type==='tyrant'){
+    if(g.hasItem('mgl')&&a.grenades>0) return 'mgl';
+    if(g.hasItem('anaconda')&&a.magnum>0) return 'anaconda';
+    if(g.hasItem('m870')&&a.shells>0) return 'm870';
+    if(g.hasItem('beretta')&&a.handgun>0) return 'beretta';
+    if(g.hasItem('flamethrower')&&a.fuel>1) return 'flamethrower';
+    return 'knife';
+  }
+  if(e.type==='hunter'||e.type==='crimson'||e.type==='shark'){
+    if(g.hasItem('anaconda')&&a.magnum>0) return 'anaconda';
+    if(g.hasItem('m870')&&a.shells>0) return 'm870';
+    if(g.hasItem('beretta')&&a.handgun>0) return 'beretta';
+    return 'knife';
+  }
+  if(e.type==='spider'){
+    if(g.hasItem('m870')&&a.shells>0) return 'm870';
+    if(g.hasItem('anaconda')&&a.magnum>0) return 'anaconda';
+    if(g.hasItem('beretta')&&a.handgun>0) return 'beretta';
+    return 'knife';
+  }
+  if(g.hasItem('beretta')&&a.handgun>0) return 'beretta';
+  return 'knife';
+}
+function killTask(g,room){
+  if(g.dialog){ g.interact(); return false; }
+  if(g.state!=='play') return false;
+  if(g.room!==room){ goRoomStep(g,room); return false; }
+  var alive=g.aliveEnemies(room);
+  if(alive.length===0) return true;
+  if(g.player.hp<45){
+    if(g.counts.medkit>0){ g.useConsumable('medkit'); return false; }
+    if(g.counts.herb>0){ g.useConsumable('herb'); return false; }
+  }
+  var e=null,bd=1e9;
+  alive.forEach(function(x){ var d=dist(g.player.x,g.player.y,x.x,x.y); if(d<bd){ bd=d; e=x; } });
+  if(!e) return true;
+  var w=pickWeapon(g,e);
+  if(g.weapon!==w) g.selectItem(w);
+  var range=WEAPONS[w].range;
+  if(e.type==='tyrant'&&bd<110){
+    var dx=g.player.x-e.x, dy=g.player.y-e.y, dd=Math.hypot(dx,dy)||1;
+    g.moveTo(clamp(g.player.x+dx/dd*60,30,450),clamp(g.player.y+dy/dd*60,70,610));
+    if(bd<=range){ g.faceEnemy(e); g.shoot(); }
+    return false;
+  }
+  if(bd>range*0.85){ g.moveTo(e.x,e.y); return false; }
+  g.moveTarget=null;
+  g.faceEnemy(e);
+  g.shoot();
+  return false;
+}
+function gemTask(g,gem,chair){
+  if(g.chairs[chair]===gem) return true;
+  if(g.dialog){ g.interact(); return false; }
+  var px=[130,200,280,350][chair];
+  if(!goTo(g,'hall',px,260)) return false;
+  g.placeGem(gem,chair);
+  return g.chairs[chair]===gem;
+}
+function freeBallTask(g,ballNum,pocketIdx){
+  if(g.ballsFound[ballNum]) return true;
+  if(g.dialog){ g.interact(); return false; }
+  var p=hsPos('billiard','pocket'+pocketIdx); if(!p) return false;
+  if(!goTo(g,'billiard',p.x,p.y)) return false;
+  g.selectItem('search');
+  g.interact();
+  return g.ballsFound[ballNum];
+}
+function placeBallTask(g,ballNum,pocketIdx){
+  if(g.ballsPlaced[pocketIdx]===ballNum) return true;
+  if(g.dialog){ g.interact(); return false; }
+  var p=hsPos('billiard','pocket'+pocketIdx); if(!p) return false;
+  if(!goTo(g,'billiard',p.x,p.y)) return false;
+  g.placeBall('ball'+ballNum,pocketIdx);
+  return g.ballsPlaced[pocketIdx]===ballNum;
+}
+function passwordTask(g){
+  if(g.flags.spencer_open) return true;
+  if(g.dialog){ g.interact(); return false; }
+  var p=hsPos('hall','portrait'); if(!p) return false;
+  if(!goTo(g,'hall',p.x,p.y)) return false;
+  g.selectItem('search');
+  g.interact();
+  g.enterPassword('SPENCER');
+  return g.flags.spencer_open;
+}
+function fireplaceCodeTask(g){
+  if(g.flags.fireplace_open) return true;
+  if(g.dialog){ g.interact(); return false; }
+  var p=hsPos('hall','firepad'); if(!p) return false;
+  if(!goTo(g,'hall',p.x,p.y)) return false;
+  g.selectItem('search');
+  g.interact();
+  g.enterCode('110849');
+  return g.flags.fireplace_open;
+}
+function nitrogenTask(g){
+  if(g.flags.spider_gone) return true;
+  if(g.dialog){ g.interact(); return false; }
+  if(g.room!=='spider'){ goRoomStep(g,'spider'); return false; }
+  var sp=null;
+  g.aliveEnemies('spider').forEach(function(e){ if(e.type==='spider') sp=e; });
+  if(!sp) return true;
+  var d=dist(g.player.x,g.player.y,sp.x,sp.y);
+  if(d>80){ g.moveTo(sp.x,sp.y); return false; }
+  g.useItem('nitrogen');
+  return g.flags.spider_gone===true;
+}
+function escapeTask(g){
+  if(g.state==='ending') return true;
+  if(g.state!=='play'||!g.escape) return false;
+  if(g.dialog){ g.interact(); return false; }
+  if(g.room!=='hall'){ goRoomStep(g,'hall'); return false; }
+  g.moveTo(240,600);
+  return false;
+}
+function buildMainlineTasks(){
+  var T=[];
+  function add(name,fn){ T.push({name:name,fn:fn}); }
+  function has(id){ return function(g){ return g.hasItem(id); }; }
+  function flag(f){ return function(g){ return !!g.flags[f]; }; }
+  add('大厅：清僵尸',function(g){ return killTask(g,'hall'); });
+  add('大厅：半身像搜 Letter 1',function(g){ return searchTask(g,'hall','bust',has('letter1')); });
+  add('大厅：与 Barry 对话',function(g){ return talkTask(g,'hall','barry',flag('barry_talked')); });
+  add('大厅：与 Wesker 对话',function(g){ return talkTask(g,'hall','wesker',flag('wesker_talked')); });
+  add('大厅：边柜搜手枪弹',function(g){ return searchTask(g,'hall','cabinet',function(x){ return !!x.taken['cabinet']; }); });
+  add('大厅：报纸架搜 Newspaper 1',function(g){ return searchTask(g,'hall','newsstand',has('newspaper1')); });
+  add('大厅：壁炉架取火钳',function(g){ return searchTask(g,'hall','mantel',has('poker')); });
+  add('大厅：火钳取 Letter 2',function(g){ return useTask(g,'hall','fireplace','poker',has('letter2')); });
+  add('大厅：壁炉小键盘 110849',function(g){ return fireplaceCodeTask(g); });
+  add('餐厅：清僵尸',function(g){ return killTask(g,'dining'); });
+  add('餐厅：柜子取十字架项链',function(g){ return searchTask(g,'dining','dincabinet',has('cross')); });
+  add('餐厅：边柜取打火机',function(g){ return searchTask(g,'dining','dinside',has('lighter')); });
+  add('餐厅：储藏间取除草剂',function(g){ return searchTask(g,'dining','storage',has('weedkiller')); });
+  add('餐厅：抽屉取烧烤钳',function(g){ return searchTask(g,'dining','drawer',has('tongs')); });
+  add('餐厅：烧烤钳取焦糖',function(g){ return useTask(g,'dining','grill','tongs',has('caramel')); });
+  add('餐厅：冷冻柜取断指',function(g){ return searchTask(g,'dining','freezer',has('thumb')); });
+  add('餐厅：餐桌取手枪弹',function(g){ return searchTask(g,'dining','dintable',function(x){ return !!x.taken['dintable']; }); });
+  add('大厅：十字架开半身像暗格',function(g){ return useTask(g,'hall','bust','cross',has('keycard_silver')); });
+  add('图书馆：清僵尸',function(g){ return killTask(g,'library'); });
+  add('图书馆：书桌取碘酒',function(g){ return searchTask(g,'library','desk',has('iodine')); });
+  add('图书馆：书架取 Book 1',function(g){ return searchTask(g,'library','bookshelf',has('book1')); });
+  add('图书馆：旧书堆取 Letter 4',function(g){ return searchTask(g,'library','oldbooks',has('letter4')); });
+  add('图书馆：碘酒显现肖像密码',function(g){ return useTask(g,'library','ashford','iodine',flag('code_revealed')); });
+  add('图书馆：储藏柜取电池组',function(g){ return searchTask(g,'library','libcabinet',has('battery')); });
+  add('卧室：清僵尸',function(g){ return killTask(g,'bedroom'); });
+  add('卧室：抽屉取骷髅钥匙+Letter 7',function(g){ return searchTask(g,'bedroom','beddrawer',has('skey')); });
+  add('卧室：床头柜取 Letter 6',function(g){ return searchTask(g,'bedroom','nightstand',has('letter6')); });
+  add('卧室：书桌取 Letter 5',function(g){ return searchTask(g,'bedroom','beddesk',has('letter5')); });
+  add('卧室：壁橱取 .44 弹+医疗包',function(g){ return searchTask(g,'bedroom','closet',function(x){ return !!x.taken['closet']; }); });
+  add('图书馆：骷髅钥匙开保险箱取钻石',function(g){ return useTask(g,'library','safe','skey',has('diamond')); });
+  add('大厅：电池修发报机得 Anaconda',function(g){ return useTask(g,'hall','radio','battery',has('anaconda')); });
+  add('钢琴房：琴凳取乐谱',function(g){ return searchTask(g,'piano','bench',has('sheetmusic')); });
+  add('钢琴房：钢琴取 Letter 3',function(g){ return searchTask(g,'piano','piano',has('letter3')); });
+  add('钢琴房：弹奏月光取红宝石',function(g){ return useTask(g,'piano','piano','sheetmusic',has('ruby')); });
+  add('台球室：清僵尸',function(g){ return killTask(g,'billiard'); });
+  add('台球室：墙画取 Picture 1',function(g){ return searchTask(g,'billiard','picture1hs',has('picture1')); });
+  add('台球室：球台取 5 号球',function(g){ return searchTask(g,'billiard','pooltable',has('ball5')); });
+  add('台球室：球杆架取 4 号球',function(g){ return searchTask(g,'billiard','cuerack',has('ball4')); });
+  add('台球室：沙发取 6 号球',function(g){ return searchTask(g,'billiard','sofa',has('ball6')); });
+  add('台球室：装饰架取玉猴',function(g){ return searchTask(g,'billiard','display',has('jade')); });
+  add('台球室：牌桌取扑克牌',function(g){ return searchTask(g,'billiard','cardtable',has('cards')); });
+  add('台球室：黄袋取出 1 号球',function(g){ return freeBallTask(g,1,1); });
+  add('台球室：蓝袋取出 2 号球',function(g){ return freeBallTask(g,2,5); });
+  add('台球室：红袋取出 3 号球',function(g){ return freeBallTask(g,3,3); });
+  add('台球室：4 号球入紫袋',function(g){ return placeBallTask(g,4,0); });
+  add('台球室：1 号球入黄袋',function(g){ return placeBallTask(g,1,1); });
+  add('台球室：6 号球入绿袋',function(g){ return placeBallTask(g,6,2); });
+  add('台球室：3 号球入红袋',function(g){ return placeBallTask(g,3,3); });
+  add('台球室：5 号球入橙袋',function(g){ return placeBallTask(g,5,4); });
+  add('台球室：2 号球入蓝袋',function(g){ return placeBallTask(g,2,5); });
+  add('温室：实验记录取 Report 1',function(g){ return searchTask(g,'greenhouse','ghreport',has('report1')); });
+  add('温室：工具箱取绿色钥匙卡',function(g){ return searchTask(g,'greenhouse','toolbox',has('keycard_green')); });
+  add('温室：药草盆取草药',function(g){ return searchTask(g,'greenhouse','herbbasin',has('herb')); });
+  add('温室：医药箱取镇静剂',function(g){ return searchTask(g,'greenhouse','medbox',has('tranquilizer')); });
+  add('温室：绿卡开储藏柜取火蛋白石',function(g){ return useTask(g,'greenhouse','ghcabinet','keycard_green',has('fireopal')); });
+  add('温室：除草剂杀 42 号植物',function(g){ return useTask(g,'greenhouse','plant42','weedkiller',flag('plant_dead')); });
+  add('温室：花盆取绿宝石',function(g){ return searchTask(g,'greenhouse','flowerpot',has('emerald')); });
+  add('大厅：红宝石入圆椅',function(g){ return gemTask(g,'ruby',0); });
+  add('大厅：黄玉入方椅',function(g){ return gemTask(g,'topaz',1); });
+  add('大厅：绿宝石入三角椅',function(g){ return gemTask(g,'emerald',2); });
+  add('大厅：钻石入菱椅',function(g){ return gemTask(g,'diamond',3); });
+  add('大厅：肖像机关输入 SPENCER',function(g){ return passwordTask(g); });
+  add('二楼走廊：公告板取 Newspaper 2',function(g){ return searchTask(g,'corridor2','bulletin',has('newspaper2')); });
+  add('二楼走廊：储物柜取蓝卡+木槌',function(g){ return searchTask(g,'corridor2','locker',has('keycard_blue')); });
+  add('二楼走廊：清僵尸与绯红之首',function(g){ return killTask(g,'corridor2'); });
+  add('二楼卧室：清僵尸',function(g){ return killTask(g,'bedroom2'); });
+  add('二楼卧室：书桌取 Diary 1',function(g){ return searchTask(g,'bedroom2','b2desk',has('diary1')); });
+  add('二楼卧室：假书架取假书',function(g){ return searchTask(g,'bedroom2','fakeshelf',has('falsebook')); });
+  add('二楼卧室：假书取微芯片',function(g){ return useTask(g,'bedroom2','fakeshelf','falsebook',has('microchip')); });
+  add('二楼卧室：书架取 Book 2',function(g){ return searchTask(g,'bedroom2','b2shelf',has('book2')); });
+  add('二楼卧室：蓝卡开柜子取蓝宝石',function(g){ return useTask(g,'bedroom2','b2cabinet','keycard_blue',has('sapphire')); });
+  add('二楼卧室：抽屉取手枪弹',function(g){ return searchTask(g,'bedroom2','b2drawer',function(x){ return !!x.taken['b2drawer']; }); });
+  add('二楼走廊：微芯片装扫描器',function(g){ return useTask(g,'corridor2','scanner','microchip',flag('scanner_chip')); });
+  add('二楼走廊：断指开阁楼门',function(g){ return useTask(g,'corridor2','scanner','thumb',flag('attic_open')); });
+  add('阁楼：与 Lisa 对话',function(g){ return talkTask(g,'attic','lisa',flag('lisa_talked')); });
+  add('阁楼：旧箱子取紫水晶',function(g){ return searchTask(g,'attic','oldbox',has('amethyst')); });
+  add('阁楼：书桌取 Lisa 日记+Report 4',function(g){ return searchTask(g,'attic','atticdesk',has('diary2')); });
+  add('阁楼：桌子取黑色钥匙卡',function(g){ return searchTask(g,'attic','attictable',has('keycard_black')); });
+  add('地下室：清僵尸与 Cerberus',function(g){ return killTask(g,'basement'); });
+  add('地下室：补给箱取液氮+红卡',function(g){ return searchTask(g,'basement','supplybox',has('nitrogen')); });
+  add('地下室：消防柜取火焰喷射器',function(g){ return searchTask(g,'basement','firecabinet',has('flamethrower')); });
+  add('地下室：研究笔记取 Report 3',function(g){ return searchTask(g,'basement','research',has('report3')); });
+  add('地下室：木槌砸木箱',function(g){ return useTask(g,'basement','crate','mallet',function(x){ return !!x.used['crate']; }); });
+  add('蜘蛛房：液氮冻住蜘蛛',function(g){ return nitrogenTask(g); });
+  add('蜘蛛房：蛛网茧取黑玛瑙',function(g){ return searchTask(g,'spider','cocoon',has('onyx')); });
+  add('蜘蛛房：清僵尸',function(g){ return killTask(g,'spider'); });
+  add('鲨鱼房：水箱边取霰弹',function(g){ return searchTask(g,'shark','tankedge',function(x){ return !!x.taken['tankedge']; }); });
+  add('鲨鱼房：实验台取 Report 2',function(g){ return searchTask(g,'shark','labtable',has('report2')); });
+  add('鲨鱼房：红卡开控制柜',function(g){ return useTask(g,'shark','controlbox','keycard_red',function(x){ return !!x.used['controlbox']; }); });
+  add('鲨鱼房：射杀鲨鱼',function(g){ return killTask(g,'shark'); });
+  add('实验室：清猎杀者',function(g){ return killTask(g,'lab'); });
+  add('实验室：武器柜取 MGL',function(g){ return searchTask(g,'lab','weaponcab',has('mgl')); });
+  add('实验室：实验台取火药',function(g){ return searchTask(g,'lab','labtable2',has('gunpowder')); });
+  add('实验室：Enrico 尸体取 Fax 1',function(g){ return talkTask(g,'lab','enrico',has('fax1')); });
+  add('实验室：火药炸通风口取 Memo 1',function(g){ return useTask(g,'lab','vent','gunpowder',has('memo1')); });
+  add('实验室：Wesker 对峙',function(g){ return talkTask(g,'lab','weskerlab',flag('wesker_done')); });
+  add('实验室：黑卡开 Tyrant 培养舱',function(g){ return useTask(g,'lab','capsule','keycard_black',flag('tyrant_released')); });
+  add('Boss 战：击败暴君',function(g){ return killTask(g,'lab'); });
+  add('逃生：90 秒跑回大厅出口',function(g){ return escapeTask(g); });
+  return T;
+}
+function autoPlay(game,opts){
+  opts=opts||{};
+  var maxTicks=opts.maxTicks||90000;
+  var dt=1/30, ticks=0;
+  var tasks=buildMainlineTasks();
+  var ti=0, log=[];
+  while(game.state!=='ending'&&game.state!=='over'&&ti<tasks.length&&ticks<maxTicks){
+    if(game.player.hp<45&&!game.dialog){
+      if(game.counts.medkit>0) game.useConsumable('medkit');
+      else if(game.counts.herb>0) game.useConsumable('herb');
+    }
+    var t=tasks[ti];
+    var done=false;
+    try{ done=t.fn(game); }catch(e){ log.push('ERROR '+t.name+' '+e.message); break; }
+    game.step(dt);
+    ticks++;
+    if(!done&&(game.state==='ending'||game.state==='over')){ try{ done=t.fn(game); }catch(e){} }
+    if(done){ log.push('OK '+t.name); ti++; }
+  }
+  return {result:game.state,ticks:ticks,seconds:+(ticks/30).toFixed(1),tasksDone:ti,tasksTotal:tasks.length,taskLog:log,hp:game.player.hp,kills:game.kills,score:game.score,time:+game.time.toFixed(1),items:game.inv.length,gems:game.gemsCollected(),summary:game.summary()};
+}
+// ---- 单个谜题求解（供测试逐个验证；前置物品由测试给出，解谜逻辑真实调用） ----
+function autoSolve(game,id){
+  var g=game;
+  function walk(x,y){ var n=0; while(n++<3000){ if(goTo(g,g.room,x,y)) break; g.step(1/30); } }
+  if(id==='plant'){ g.give('weedkiller'); g.gotoRoom('greenhouse'); walk(240,200); g.useItem('weedkiller','plant42'); return g.flags.plant_dead===true; }
+  if(id==='piano'){ g.give('sheetmusic'); g.gotoRoom('piano'); walk(240,200); g.useItem('sheetmusic','piano'); return g.flags.piano_done===true; }
+  if(id==='portrait'){ g.give('iodine'); g.gotoRoom('library'); walk(240,120); g.useItem('iodine','ashford'); return g.flags.code_revealed===true; }
+  if(id==='gemChairs'){
+    ['ruby','topaz','emerald','diamond'].forEach(function(gem){ g.give(gem); });
+    g.gotoRoom('hall');
+    [[0,'ruby'],[1,'topaz'],[2,'emerald'],[3,'diamond']].forEach(function(pair){
+      walk([130,200,280,350][pair[0]],260); g.placeGem(pair[1],pair[0]);
+    });
+    return g.flags.chairs_done===true;
+  }
+  if(id==='billiard'){
+    g.give('picture1'); ['ball4','ball5','ball6'].forEach(function(b){ g.give(b); });
+    g.gotoRoom('billiard');
+    [[1,1],[5,2],[3,3]].forEach(function(pair){
+      var p=hsPos('billiard','pocket'+pair[0]); walk(p.x,p.y); g.selectItem('search'); g.interact();
+    });
+    [[4,0],[1,1],[6,2],[3,3],[5,4],[2,5]].forEach(function(pair){
+      var p=hsPos('billiard','pocket'+pair[1]); walk(p.x,p.y); g.placeBall('ball'+pair[0],pair[1]);
+    });
+    return g.flags.billiard_done===true;
+  }
+  if(id==='scanner'){
+    g.give('microchip'); g.give('thumb'); g.gotoRoom('corridor2'); walk(240,120);
+    g.useItem('microchip','scanner'); g.useItem('thumb','scanner');
+    return g.flags.attic_open===true;
+  }
+  if(id==='fireplace'){ g.gotoRoom('hall'); walk(140,140); return g.enterCode('110849'); }
+  if(id==='password'){ g.gotoRoom('hall'); ['ruby','topaz','emerald','diamond'].forEach(function(gem){ g.give(gem); }); [[0,'ruby'],[1,'topaz'],[2,'emerald'],[3,'diamond']].forEach(function(pair){ walk([130,200,280,350][pair[0]],260); g.placeGem(pair[1],pair[0]); }); walk(240,100); g.selectItem('search'); g.interact(); return g.enterPassword('SPENCER'); }
+  return false;
+}
+var PUZZLES={
+  gemChairs:{id:'gemChairs',name:'宝石椅',desc:'四颗宝石按形状放入四把椅子'},
+  billiard:{id:'billiard',name:'台球',desc:'六颗台球按颜色放入六个球袋'},
+  piano:{id:'piano',name:'钢琴',desc:'乐谱弹奏《月光奏鸣曲》'},
+  portrait:{id:'portrait',name:'肖像密码',desc:'碘酒显现密码 SPENCER'},
+  scanner:{id:'scanner',name:'指纹扫描器',desc:'微芯片 + 断指开阁楼门'},
+  plant:{id:'plant',name:'42 号植物',desc:'除草剂 / 镇静剂杀死植物'},
+  fireplace:{id:'fireplace',name:'壁炉小键盘',desc:'密码 110849（周年卡推断）'},
+  password:{id:'password',name:'肖像机关密码',desc:'宝石椅后输入 SPENCER'}
+};
+
+// ---------- 关于页 ----------
+var ABOUT_TEXT='原版信息：Resident Evil（生化危机·创世纪），Capcom Interactive 2007 年 J2ME 手机版，240x320，MIDlet 1.0.4，主角 Jill Valentine，复刻初代《生化危机》洋馆剧情。jar 实证见 ARCHAEOLOGY.md：64 件物品、7 种武器、8 颗宝石、4 张 tile 地图、剧情脚本与 77 条交互反馈均来自 jar 内 items.bin / events.bin / text.bin。\n\n复刻说明：单文件 HTML，零外部引用，全部自绘；14 个房间按原版房间名与连通关系做成紧凑场景；主线谜题链（半身像→图书馆→钢琴→台球→植物→宝石椅→密码→扫描器→实验室→暴君）全部可玩。\n\n如实标注（补齐数值与推断，未冒充原版）：\n· 敌人血量 / 武器伤害 / 弹药数：jar 内无此数值，按生存恐怖通行口径补（Jill 血 100、僵尸 40、暴君 300、Beretta 伤害 20 等）。\n· 壁炉小键盘密码 110849：取自 Lisa 日记所载周年卡日期推断（11 月 8 日 + 1949 年，18 周年纪念 1967 年）。\n· 房间布局：jar 的 4 张 tile 地图为 50x40 / 40x40 / 21x10 / 50x50，逐格还原到手机屏不可玩；复刻按原版房间名与连通关系简化。\n· 文件英文文本：按 jar 剧情脚本要点复刻转述，非逐字 dump（类文件已混淆、原文为私有二进制）。\n· 钥匙卡开门：复刻中携带对应钥匙卡即可开门（原版为对门使用）。\n· Movaya 试用/购买授权模块（lic.dat）不复刻。\n· 1/2/3 号台球：原版 events 称其“卡在球袋里”，复刻中从球袋现场取出；4/5/6 号球为 items.bin 所列物品。\n· 草药（Herb）：为凑满 items.bin 的 64 条而设的通行口径消耗品，原版物品表未单独列出名称。';
+
+// ---------- UI ----------
+var SAVE=loadMeta();
+var UI={mode:'title',game:null,diff:'normal',invSel:0,kpInput:'',kpMode:'letters',kpHotspot:null,lastMode:'title'};
+var canvas=null,ctx=null;
+try{ canvas=el('stage'); ctx=canvas?canvas.getContext('2d'):null; }catch(e){ ctx=null; }
+function showOnly(id){
+  ['ovlTitle','ovlPause','ovlInv','ovlRead','ovlDialog','ovlKeypad','ovlHelp','ovlAbout','ovlOver','ovlEnd'].forEach(function(x){
+    var o=el(x); if(o) o.classList.toggle('on',x===id);
+  });
+  UI.mode=id==='ovlTitle'?'title':(id==='ovlPause'?'pause':(id==='ovlInv'?'inv':(id==='ovlRead'?'read':(id==='ovlDialog'?'dialog':(id==='ovlKeypad'?'keypad':(id==='ovlHelp'?'help':(id==='ovlAbout'?'about':(id==='ovlOver'?'over':(id==='ovlEnd'?'ending':'play')))))))));
+}
+function toast(t){
+  var o=el('toast'); if(!o) return;
+  o.textContent=t; o.style.display='block';
+  setTimeout(function(){ o.style.display='none'; },2600);
+}
+function refreshStatus(){
+  var s=el('saveStatus'); if(s) s.textContent=SAVE.last?'存档：已保存（'+(SAVE.last.room?ROOMS[SAVE.last.room].name:'')+'）':'存档：无';
+  var p=el('playStatus'); if(p) p.textContent=SAVE.completions>0?('通关 '+SAVE.completions+' 次'+(SAVE.bestTime?' · 最快 '+fmtTime(SAVE.bestTime):'')):'';
+  var c=el('btnTitleContinue'); if(c) c.classList.toggle('dis',!SAVE.last);
+  var b=el('btnTitleBoss'); if(b) b.classList.toggle('dis',!SAVE.bossUnlocked);
+  var d=el('titleDiff'); if(d) d.textContent='难度：'+DIFFS[UI.diff].name+'（点按切换）· '+DIFFS[UI.diff].desc;
+}
+function fmtTime(s){ s=Math.round(s); var m=Math.floor(s/60); return m+':'+String(s%60).padStart(2,'0'); }
+function startGame(opts){
+  opts=opts||{};
+  var g;
+  if(opts.snapshot){ g=new Game({snapshot:opts.snapshot}); }
+  else { g=new Game({difficulty:opts.difficulty||UI.diff,seed:(Math.random()*1e9)|0,mode:opts.mode||'story'}); }
+  g.onSave=function(){
+    SAVE.last=g.serialize();
+    storeMeta(SAVE);
+    refreshStatus();
+  };
+  UI.game=g;
+  _overShown=false; _endShown=false;
+  showOnly(null);
+  UI.mode='play';
+  if(g.mode==='boss') toast('暴君再战：用 Black Keycard 打开培养舱！');
+  refreshStatus();
+}
+function toTitle(){
+  UI.game=null;
+  refreshStatus();
+  showOnly('ovlTitle');
+}
+function openInv(){
+  if(!UI.game) return;
+  UI.lastMode=UI.mode;
+  renderInv();
+  showOnly('ovlInv');
+}
+function renderInv(){
+  var g=UI.game; if(!g) return;
+  var list=el('invList'); if(!list) return;
+  var sub=el('invSub');
+  if(sub) sub.textContent='共 '+g.inv.length+' 件物品 · 当前：'+(g.cur==='search'?'搜索':itemName(g.cur))+' · 武器：'+WEAPONS[g.weapon].name;
+  list.innerHTML='';
+  g.inv.forEach(function(id,i){
+    var it=ITEM_MAP[id]; if(!it) return;
+    var d=document.createElement('div');
+    d.className='invcell'+(UI.invSel===i?' sel':'')+(g.cur===id?' cur':'');
+    var extra='';
+    if(id==='medkit') extra=' ×'+g.counts.medkit;
+    if(id==='herb') extra=' ×'+g.counts.herb;
+    if(WEAPONS[id]&&WEAPONS[id].ammo) extra=' · '+(AMMO_NAME[WEAPONS[id].ammo]||'')+' '+((g.ammo[WEAPONS[id].ammo])||0);
+    d.innerHTML='<b>'+it.cn+' · '+it.name+'</b>'+extra+'<span>'+it.desc+'</span>';
+    d.onclick=function(){ UI.invSel=i; renderInv(); showItemDesc(id); };
+    list.appendChild(d);
+  });
+  var d0=document.createElement('div');
+  d0.className='invcell'+(g.cur==='search'?' cur':'');
+  d0.innerHTML='<b>搜索</b><span>默认动作：调查 / 搜索家具获得物品。</span>';
+  d0.onclick=function(){ g.selectItem('search'); renderInv(); };
+  list.appendChild(d0);
+  showItemDesc(g.inv[UI.invSel]||'search');
+}
+function showItemDesc(id){
+  var d=el('invDesc'); if(!d) return;
+  if(id==='search'){ d.textContent='默认动作「搜索」：走近家具按「调查」获得物品。'; return; }
+  var it=ITEM_MAP[id];
+  d.textContent=it?it.cn+' · '+it.name+'\n'+it.desc:'';
+}
+function invUse(){
+  var g=UI.game; if(!g) return;
+  var id=g.inv[UI.invSel]; if(!id) return;
+  if(ITEM_MAP[id]&&ITEM_MAP[id].type==='file'){ invRead(); return; }
+  if(id==='medkit'||id==='herb'){ g.useConsumable(id); renderInv(); return; }
+  g.selectItem(id);
+  toast('当前物品：'+itemName(id)+(WEAPONS[id]?'（已装备）':''));
+  renderInv();
+}
+function invRead(){
+  var g=UI.game; if(!g) return;
+  var id=g.inv[UI.invSel]; if(!id) return;
+  var it=ITEM_MAP[id]; if(!it) return;
+  var t=el('readTitle'); if(t) t.textContent=it.cn+' · '+it.name;
+  var b=el('readBody'); if(b) b.textContent=it.text||it.desc;
+  showOnly('ovlRead');
+}
+function openKeypad(hsId,mode,len){
+  UI.kpInput=''; UI.kpMode=mode; UI.kpHotspot=hsId;
+  var t=el('kpTitle'); if(t) t.textContent=mode==='letters'?'输入密码（领主的姓）':'输入 6 位密码';
+  var s=el('kpSub'); if(s) s.textContent=mode==='letters'?'提示：Letter 1 与碘酒显现的字迹。':'提示：Jessica 的周年卡（Letter 6）——纪念日 MMDDYY。';
+  var keys=el('kpKeys'); if(keys){
+    keys.innerHTML='';
+    var chars=mode==='letters'?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'0123456789';
+    chars.split('').forEach(function(ch){
+      var b=document.createElement('div');
+      b.className='mbtn'; b.textContent=ch;
+      b.onclick=function(){ if(UI.kpInput.length<len){ UI.kpInput+=ch; kpRender(); } };
+      keys.appendChild(b);
+    });
+  }
+  kpRender();
+  showOnly('ovlKeypad');
+}
+function kpRender(){ var d=el('kpDisplay'); if(d) d.textContent=UI.kpInput||'—'; }
+function kpOk(){
+  var g=UI.game; if(!g) return;
+  var ok=false;
+  if(UI.kpMode==='letters') ok=g.enterPassword(UI.kpInput);
+  else ok=g.enterCode(UI.kpInput);
+  toast(g.msg||(ok?'密码正确！':'密码错误。'));
+  if(ok){ showOnly(null); UI.mode='play'; }
+  else { UI.kpInput=''; kpRender(); }
+}
+// ---------- 画布绘制 ----------
+function drawGame(c,g){
+  var room=g.roomDef();
+  c.fillStyle=room.floor; c.fillRect(0,0,480,640);
+  // 地板纹理
+  c.fillStyle='rgba(0,0,0,.18)';
+  for(var i=0;i<10;i++){ c.fillRect(0,70+i*56,480,2); }
+  // 墙
+  c.strokeStyle='#0a0503'; c.lineWidth=10; c.strokeRect(5,55,470,580);
+  c.strokeStyle='rgba(216,180,90,.25)'; c.lineWidth=2; c.strokeRect(12,62,456,566);
+  // 房间名水印
+  c.fillStyle='rgba(232,220,200,.07)'; c.font='bold 44px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+  c.fillText(room.name,240,360);
+  // 出口
+  room.exits.forEach(function(ex){
+    var locked=false;
+    if(ex.lock){
+      if(ex.lock.item&&!g.hasItem(ex.lock.item)) locked=true;
+      if(ex.lock.flag&&!g.flags[ex.lock.flag]) locked=true;
+    }
+    c.fillStyle=locked?'#3a3a3a':'#c9a227';
+    c.beginPath(); c.arc(ex.x,ex.y,13,0,Math.PI*2); c.fill();
+    c.fillStyle=locked?'#888':'#1c0f0a'; c.font='bold 11px sans-serif';
+    c.fillText(ex.to==='exit'?'出':ex.name.slice(0,1),ex.x,ex.y);
+  });
+  // 热点家具
+  room.hotspots.forEach(function(h){
+    var near=dist(g.player.x,g.player.y,h.x,h.y)<48;
+    var done=g.taken[h.id];
+    var col='#6a4a2a';
+    if(h.plant) col=g.flags.plant_dead?'#2a3a2a':'#2a5a2a';
+    if(h.chair!=null) col=g.chairs[h.chair]?'#c9a227':'#5a3a6a';
+    if(h.pocket!=null) col=g.ballsPlaced[h.pocket]!=null?'#c9a227':'#4a5a6a';
+    if(h.npc) col='#7a6a4a';
+    if(h.keypad) col='#8a2a2a';
+    c.fillStyle=col;
+    c.beginPath(); c.arc(h.x,h.y,near?16:12,0,Math.PI*2); c.fill();
+    c.strokeStyle=near?'#ffd98a':'rgba(232,220,200,.35)'; c.lineWidth=near?2.5:1;
+    c.beginPath(); c.arc(h.x,h.y,near?16:12,0,Math.PI*2); c.stroke();
+    if(h.chair!=null&&g.chairs[h.chair]){
+      c.fillStyle='#ffd98a'; c.font='bold 10px sans-serif';
+      c.fillText('◆',h.x,h.y-20);
+    }
+    if(near){
+      c.fillStyle='#e8dcc8'; c.font='13px sans-serif'; c.textAlign='center';
+      c.fillText(h.name+(done?' ✓':''),h.x,clamp(h.y-26,66,620));
+    }
+  });
+  // 敌人
+  (g.enemies[g.room]||[]).forEach(function(e){
+    if(!e.alive) return;
+    var base=ENEMIES[e.type];
+    c.fillStyle=base.color;
+    c.beginPath(); c.arc(e.x,e.y,base.radius,0,Math.PI*2); c.fill();
+    c.fillStyle='rgba(0,0,0,.45)';
+    c.beginPath(); c.arc(e.x,e.y,base.radius-4,0,Math.PI*2); c.fill();
+    c.fillStyle='#fff'; c.font='bold 11px sans-serif'; c.textAlign='center';
+    var letter={zombie:'Z',cerberus:'犬',crimson:'C',hunter:'H',spider:'蜘',shark:'鲨',tyrant:'T'}[e.type]||'?';
+    c.fillText(letter,e.x,e.y);
+    // 血条
+    c.fillStyle='#400'; c.fillRect(e.x-16,e.y-base.radius-9,32,4);
+    c.fillStyle='#c22'; c.fillRect(e.x-16,e.y-base.radius-9,32*clamp(e.hp/e.maxHp,0,1),4);
+  });
+  // 弹道
+  g.tracer.forEach(function(t){
+    c.strokeStyle='rgba(255,220,120,.9)'; c.lineWidth=2;
+    c.beginPath(); c.moveTo(t.x1,t.y1); c.lineTo(t.x2,t.y2); c.stroke();
+  });
+  // 玩家 Jill
+  var p=g.player;
+  c.fillStyle='#2a4a8a';
+  c.beginPath(); c.arc(p.x,p.y,12,0,Math.PI*2); c.fill();
+  c.fillStyle='#6a4a2a';
+  c.beginPath(); c.arc(p.x,p.y-4,7,Math.PI,0); c.fill();
+  c.strokeStyle='#ffd98a'; c.lineWidth=2.5;
+  c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(p.x+Math.cos(p.face)*20,p.y+Math.sin(p.face)*20); c.stroke();
+  // HUD
+  c.fillStyle='rgba(0,0,0,.72)'; c.fillRect(0,0,480,52);
+  c.fillStyle='#e8dcc8'; c.font='bold 15px sans-serif'; c.textAlign='left';
+  c.fillText(room.name,10,20);
+  c.fillStyle='#400'; c.fillRect(70,10,150,12);
+  c.fillStyle=p.hp>30?'#3a3':'#c22'; c.fillRect(70,10,150*clamp(p.hp/p.maxHp,0,1),12);
+  c.fillStyle='#fff'; c.font='11px sans-serif';
+  c.fillText('HP '+Math.ceil(p.hp),76,20);
+  var w=WEAPONS[g.weapon];
+  c.fillStyle='#ffd98a'; c.font='13px sans-serif'; c.textAlign='right';
+  var ammoTxt=w.ammo?((AMMO_NAME[w.ammo]||'')+' '+(g.ammo[w.ammo]||0)):'∞';
+  c.fillText(w.name+'  '+ammoTxt,470,20);
+  c.fillStyle='#b0a28a'; c.font='12px sans-serif';
+  c.fillText('击杀 '+g.kills+'  ·  '+fmtTime(g.time),470,38);
+  c.textAlign='left';
+  c.fillStyle='#b0a28a';
+  c.fillText('宝石 '+g.gemsCollected()+'/8',10,38);
+  // 倒计时
+  if(g.escape){
+    c.fillStyle='#ff3b30'; c.font='bold 20px sans-serif'; c.textAlign='center';
+    c.fillText('自毁倒计时 '+Math.ceil(g.countdown)+'s — 跑回大厅出口！',240,72);
+    c.textAlign='left';
+  }
+  // 当前物品（右下角，原版教程）
+  c.fillStyle='rgba(0,0,0,.72)'; c.fillRect(300,600,170,34);
+  c.fillStyle='#ffd98a'; c.font='13px sans-serif'; c.textAlign='right';
+  c.fillText('▶ '+(g.cur==='search'?'搜索':itemName(g.cur)),465,622);
+  c.textAlign='left';
+  // 消息
+  if(g.msgT>0&&g.msg){
+    c.fillStyle='rgba(10,5,3,.85)'; c.fillRect(20,560,440,32);
+    c.strokeStyle='#a31621'; c.strokeRect(20,560,440,32);
+    c.fillStyle='#f2e8d5'; c.font='13px sans-serif';
+    c.fillText(g.msg.slice(0,44),30,581);
+  }
+}
+// ---------- 输入 ----------
+var keys={},touch={mx:0,my:0};
+function bindInput(){
+  try{
+    document.addEventListener('keydown',function(ev){
+      var k=(ev.key||'').toLowerCase();
+      keys[k]=true;
+      if(UI.mode==='play'&&UI.game){
+        if(k==='5'||k==='enter'){ UI.game.interact(); syncDialog(); ev.preventDefault(); }
+        if(k===' '||k==='z'){ UI.game.shoot(); ev.preventDefault(); }
+        if(k==='i'||k==='x'){ openInv(); }
+        if(k==='escape'){ showOnly('ovlPause'); }
+        if(k>='1'&&k<='9'){
+          var id=UI.game.inv[parseInt(k,10)-1];
+          if(id){ UI.game.selectItem(id); toast('当前物品：'+itemName(id)); }
+        }
+      } else if(UI.mode==='dialog'&&UI.game){
+        if(k==='5'||k==='enter'||k===' '){ UI.game.interact(); syncDialog(); }
+      } else if(UI.mode==='pause'){
+        if(k==='escape'){ showOnly(null); UI.mode='play'; }
+      }
+    });
+    document.addEventListener('keyup',function(ev){ keys[(ev.key||'').toLowerCase()]=false; });
+    var dlg=el('ovlDialog');
+    if(dlg) dlg.addEventListener('click',function(){ if(UI.game){ UI.game.interact(); syncDialog(); } });
+    var dpad=document.querySelectorAll('.dbtn[data-dir]');
+    dpad.forEach(function(b){
+      var dir=b.getAttribute('data-dir');
+      function on(e){ e.preventDefault(); if(dir==='up') touch.my=-1; if(dir==='down'||dir==='down2') touch.my=1; if(dir==='left') touch.mx=-1; if(dir==='right') touch.mx=1; }
+      function off(e){ e.preventDefault(); touch.mx=0; touch.my=0; }
+      b.addEventListener('touchstart',on); b.addEventListener('touchend',off); b.addEventListener('touchcancel',off);
+      b.addEventListener('mousedown',on); b.addEventListener('mouseup',off); b.addEventListener('mouseleave',off);
+    });
+    var act=el('btnAct'); if(act) act.addEventListener('click',function(){ if(UI.game&&UI.mode==='play'){ UI.game.interact(); syncDialog(); } });
+    var sh=el('btnShoot'); if(sh) sh.addEventListener('click',function(){ if(UI.game&&UI.mode==='play') UI.game.shoot(); });
+    var iv=el('btnInv'); if(iv) iv.addEventListener('click',function(){ if(UI.mode==='play') openInv(); });
+    var mn=el('btnMenu'); if(mn) mn.addEventListener('click',function(){ if(UI.mode==='play') showOnly('ovlPause'); });
+  }catch(e){}
+}
+function syncDialog(){
+  var g=UI.game; if(!g) return;
+  if(g.dialog){
+    var w=el('dlgWho'), t=el('dlgTxt');
+    var line=g.dialog.lines[g.dialog.i];
+    if(w) w.textContent=line.who;
+    if(t) t.textContent=line.text;
+    if(UI.mode!=='dialog') showOnly('ovlDialog');
+  } else if(UI.mode==='dialog'){
+    showOnly(null); UI.mode='play';
+  }
+}
+function bindButtons(){
+  function on(id,fn){ var o=el(id); if(o) o.addEventListener('click',fn); }
+  on('btnTitleStart',function(){ startGame({difficulty:UI.diff}); });
+  on('btnTitleContinue',function(){ if(SAVE.last) startGame({snapshot:SAVE.last}); });
+  on('btnTitleBoss',function(){ if(SAVE.bossUnlocked) startGame({difficulty:UI.diff,mode:'boss'}); });
+  on('btnTitleHelp',function(){ showOnly('ovlHelp'); });
+  on('btnTitleAbout',function(){ var b=el('aboutBody'); if(b) b.textContent=ABOUT_TEXT; showOnly('ovlAbout'); });
+  on('titleDiff',function(){
+    UI.diff=UI.diff==='easy'?'normal':(UI.diff==='normal'?'hard':'easy');
+    refreshStatus();
+  });
+  on('btnPauseResume',function(){ showOnly(null); UI.mode='play'; });
+  on('btnPauseInv',function(){ openInv(); });
+  on('btnPauseHelp',function(){ showOnly('ovlHelp'); });
+  on('btnPauseAbout',function(){ var b=el('aboutBody'); if(b) b.textContent=ABOUT_TEXT; showOnly('ovlAbout'); });
+  on('btnPauseRestart',function(){ startGame({difficulty:UI.diff}); });
+  on('btnPauseTitle',function(){ toTitle(); });
+  on('btnInvUse',function(){ invUse(); });
+  on('btnInvRead',function(){ invRead(); });
+  on('btnInvSearch',function(){ if(UI.game){ UI.game.selectItem('search'); renderInv(); } });
+  on('btnInvBack',function(){ showOnly(null); UI.mode='play'; });
+  on('btnReadBack',function(){ renderInv(); showOnly('ovlInv'); });
+  on('btnHelpBack',function(){ if(UI.game) { showOnly(null); UI.mode='play'; } else showOnly('ovlTitle'); });
+  on('btnAboutBack',function(){ if(UI.game) { showOnly(null); UI.mode='play'; } else showOnly('ovlTitle'); });
+  on('btnKpOk',function(){ kpOk(); });
+  on('btnKpClear',function(){ UI.kpInput=''; kpRender(); });
+  on('btnKpBack',function(){ showOnly(null); UI.mode='play'; });
+  on('btnOverRetry',function(){ if(SAVE.last) startGame({snapshot:SAVE.last}); else toTitle(); });
+  on('btnOverTitle',function(){ toTitle(); });
+  on('btnEndBoss',function(){ startGame({difficulty:UI.diff,mode:'boss'}); });
+  on('btnEndTitle',function(){ toTitle(); });
+}
+// ---------- 主循环 ----------
+var _lastT=0,_overShown=false,_endShown=false;
+function loop(ts){
+  var dt=0.033;
+  try{
+    if(typeof ts==='number'&&_lastT){ dt=clamp((ts-_lastT)/1000,0.01,0.1); }
+    _lastT=ts||0;
+    var g=UI.game;
+    if(g&&UI.mode==='play'){
+      var mx=0,my=0;
+      if(keys['arrowleft']||keys['a']) mx-=1;
+      if(keys['arrowright']||keys['d']) mx+=1;
+      if(keys['arrowup']||keys['w']) my-=1;
+      if(keys['arrowdown']||keys['s']) my+=1;
+      mx+=touch.mx; my+=touch.my;
+      g.input.mx=mx; g.input.my=my;
+      g.step(dt);
+      if(g.keypadRequest){
+        var req=g.keypadRequest; g.keypadRequest=null;
+        var hs=g.hotspotById(req.hotspotId);
+        if(hs&&hs.keypad) openKeypad(req.hotspotId,req.mode,req.len);
+      }
+      if(g.dialog) syncDialog();
+      if(g.msgT>0&&g.msg) { /* toast via canvas */ }
+      if(g.state==='over'&&!_overShown){
+        _overShown=true;
+        var od=el('overDesc'); if(od) od.textContent=g.overReason+'\n用时 '+fmtTime(g.time)+' · 击杀 '+g.kills+' · 宝石 '+g.gemsCollected()+'/8';
+        showOnly('ovlOver');
+      }
+      if(g.state==='ending'&&!_endShown){
+        _endShown=true;
+        var best=SAVE.bestTime;
+        if(!best||g.time<best) SAVE.bestTime=g.time;
+        SAVE.completions++; SAVE.bossUnlocked=true; SAVE.last=null;
+        storeMeta(SAVE);
+        var ed=el('endDesc');
+        if(ed) ed.textContent='直升机在晨光中接走了 Jill，洋馆在身后化作火球。\n但在废墟之中，有什么东西睁开了猫一样的眼睛……\n\n通关用时 '+fmtTime(g.time)+' · 击杀 '+g.kills+' · 得分 '+g.score+' · 宝石 '+g.gemsCollected()+'/8\n「暴君再战」已解锁！';
+        showOnly('ovlEnd');
+        refreshStatus();
+      }
+    }
+    if(g&&UI.mode==='play'&&ctx) drawGame(ctx,g);
+    if(!g&&ctx){
+      ctx.fillStyle='#0d0705'; ctx.fillRect(0,0,480,640);
+      ctx.fillStyle='rgba(232,220,200,.5)'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('RESIDENT EVIL',240,300);
+      ctx.font='14px sans-serif';
+      ctx.fillText('GENESIS · 2007',240,330);
+    }
+  }catch(err){}
+  try{ requestAnimationFrame(loop); }catch(err){}
+}
+
+// ----- 启动 -----
+bindInput();
+bindButtons();
+refreshStatus();
+showOnly('ovlTitle');
+_overShown=false; _endShown=false;
+try{ requestAnimationFrame(loop); }catch(err){}
+
+// ----- 测试导出 -----
+if(typeof window!=='undefined'){
+  window.__REGENESIS__={Game:Game,ITEMS:ITEMS,WEAPONS:WEAPONS,ENEMIES:ENEMIES,ROOMS:ROOMS,PUZZLES:PUZZLES,newGame:newGame,autoPlay:autoPlay,autoSolve:autoSolve,SAVE:SAVE,loadSave:loadMeta,DIFFS:DIFFS};
+}
+if(typeof module!=='undefined'&&module.exports){
+  module.exports={Game:Game,ITEMS:ITEMS,WEAPONS:WEAPONS,ENEMIES:ENEMIES,ROOMS:ROOMS,PUZZLES:PUZZLES,newGame:newGame,autoPlay:autoPlay,autoSolve:autoSolve,SAVE:SAVE,loadSave:loadMeta,DIFFS:DIFFS};
+}
+</script>
+</body>
+</html>
