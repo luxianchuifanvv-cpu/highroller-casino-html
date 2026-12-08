@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>百战天虫 2011 · Worms 2011 Armageddon（J2ME 复刻）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#0b0d12; color:#e8ecf1; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+  body { min-height:100vh; padding:10px 6px 0; }
+  .station-head { max-width:480px; margin:0 auto 10px; padding:0 4px; }
+  .station-head .t { font-size:19px; font-weight:700; letter-spacing:1px; color:#ff9ecf; }
+  .station-head .s { font-size:12px; color:#8b96a5; margin-top:2px; }
+  .station-status { max-width:480px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#aeb9c6; display:flex; justify-content:space-between; }
+  .phone { max-width:480px; margin:0 auto; background:linear-gradient(180deg,#2b1a26,#120a10); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+  .screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:480/640; }
+  canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#000; touch-action:none; }
+  .ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:12px; z-index:5; overflow:auto; }
+  .ovl.on { display:flex; }
+  #ovlTitle { background:radial-gradient(ellipse at 50% 28%, #4d1e3a 0%, #24101c 58%, #0d0509 100%); }
+  #ovlTitle .logo { font-size:32px; font-weight:900; color:#ffb3d9; letter-spacing:2px; text-shadow:0 0 18px #a32a6e, 0 3px 0 #3a0e28; line-height:1.15; }
+  #ovlTitle .logo .w { color:#b8f26d; text-shadow:0 0 18px #5da32a, 0 3px 0 #1d3a0e; }
+  #ovlTitle .sub { margin-top:5px; color:#e8a9c8; font-size:13px; letter-spacing:3px; }
+  #ovlTitle .eng { margin-top:2px; color:#8d7d88; font-size:10.5px; letter-spacing:2px; }
+  .menulist { margin-top:12px; display:flex; flex-direction:column; gap:6px; width:86%; }
+  .mbtn { position:relative; background:rgba(44,20,36,.92); border:1px solid #7a2e56; color:#fbeaf3; border-radius:8px; padding:8px 12px; font-size:15px; cursor:pointer; text-align:center; }
+  .mbtn:active { background:#5a2444; }
+  .mbtn.dis { opacity:.38; pointer-events:none; }
+  .mbtn.sel { outline:2px solid #ffb3d9; background:rgba(86,40,68,.95); }
+  .mbtn .r { float:right; color:#ffd98a; font-size:12.5px; }
+  .mbtn .kb { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#c22a72; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px; }
+  #ovlMenu, #ovlPack, #ovlAbout, #ovlHelp, #ovlOpt, #ovlPause, #ovlEnd, #ovlLevels, #ovlCustom, #ovlAch, #ovlTut { background:rgba(10,4,8,.94); justify-content:flex-start; padding-top:10px; }
+  .mtitle { color:#ffb3d9; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start; }
+  .msub { align-self:flex-start; color:#c09aad; font-size:12px; margin-top:3px; line-height:1.5; }
+  .mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.65; color:#f3dce9; background:rgba(36,16,28,.9); border:1px solid #7a2e56; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap; }
+  .cardbox { background:linear-gradient(180deg,#281222,#12060d); border:2px solid #7a2e56; border-radius:12px; padding:13px; width:94%; max-height:94%; overflow:auto; text-align:left; }
+  .cardbox h3 { color:#ffb3d9; font-size:16px; margin-bottom:8px; letter-spacing:1px; }
+  .cardbox p, .cardbox li { font-size:13px; line-height:1.7; color:#f3dce9; }
+  .cardbox ul { padding-left:18px; }
+  .rowbtns { display:flex; gap:8px; margin-top:12px; }
+  .rowbtns .mbtn { flex:1; text-align:center; }
+  .seedgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:100%; margin-top:10px; }
+  .seedcard { background:rgba(52,24,42,.9); border:1px solid #7a2e56; border-radius:8px; padding:6px 2px 5px; font-size:11.5px; color:#fbeaf3; cursor:pointer; text-align:center; line-height:1.35; }
+  .seedcard .ic { font-size:22px; display:block; }
+  .seedcard .cost { color:#ffd76a; font-size:11px; }
+  .seedcard.sel { outline:2px solid #ffd76a; background:rgba(96,48,74,.95); }
+  .seedcard.locked { opacity:.32; pointer-events:none; }
+  .almlist { width:100%; margin-top:8px; text-align:left; }
+  .almitem { background:rgba(44,20,36,.85); border:1px solid #5f2444; border-radius:8px; padding:7px 9px; margin-bottom:6px; font-size:12.5px; line-height:1.55; color:#f3dce9; }
+  .almitem b { color:#ffd76a; }
+  .almitem .ic { font-size:18px; margin-right:4px; }
+  .tabs { display:flex; gap:6px; margin-top:8px; width:100%; }
+  .tabs .mbtn { flex:1; padding:6px 4px; font-size:13px; }
+  .toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(18,6,12,.94); border:1px solid #7a2e56; color:#fbeaf3; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4; }
+  .softbar { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:10px; }
+  .softbtn { background:#2b1a26; color:#f3dce9; border:1px solid #5f2444; border-radius:9px; padding:9px 2px; font-size:13.5px; text-align:center; cursor:pointer; position:relative; user-select:none; }
+  .softbtn:active { background:#48253a; }
+  .softbtn.on { outline:2px solid #ffd76a; color:#ffd76a; }
+  .softbtn small { display:block; font-size:10px; color:#c09aad; }
+  .kbd-hint { max-width:480px; margin:8px auto 0; padding:0 6px 12px; font-size:11.5px; line-height:1.7; color:#8d7d88; }
+  .kbd-hint b { color:#e8a9c8; }
+  .lvlgrid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; width:100%; margin-top:10px; }
+  .lvlcell { background:rgba(52,24,42,.9); border:1px solid #7a2e56; border-radius:8px; padding:8px 2px; font-size:12px; color:#fbeaf3; cursor:pointer; text-align:center; }
+  .lvlcell.sel { outline:2px solid #ffd76a; }
+  .lvlcell.locked { opacity:.32; pointer-events:none; }
+  .lvlcell.done { border-color:#5da32a; }
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">🪱 百战天虫 2011</div><div class="s">Worms 2011 Armageddon · EA 2011 J2ME 英文版 HTML 复刻 · 第 8 款</div></div>
+<div class="station-status"><span id="saveStatus">存档：读取中…</span><span id="coinStatus">🏆 <span id="achCount">0</span> / 24 关</span></div>
+<div class="phone">
+  <div class="screen">
+    <canvas id="stage" width="480" height="640"></canvas>
+    <div class="flash" id="flash"></div>
+    <div class="toast" id="toast"></div>
+    <div class="ovl on" id="ovlTitle">
+      <div class="logo">百战<span class="w">天虫</span> 2011</div>
+      <div class="sub">算风向 · 调角度 · 一炮掀翻对面</div>
+      <div class="eng">WORMS 2011 ARMAGEDDON · J2ME REMAKE</div>
+      <div class="menulist" id="titleMenu"></div>
+    </div>
+    <div class="ovl" id="ovlMenu"><div class="mtitle" id="menuTitle">菜单</div><div class="msub" id="menuSub"></div><div class="menulist" id="menuList"></div><div class="mdesc" id="menuDesc" style="display:none"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="menuBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlLevels"><div class="mtitle">战役 · 选择关卡</div><div class="msub" id="lvlSub"></div><div class="lvlgrid" id="lvlGrid"></div><div class="mdesc" id="lvlDesc" style="display:none"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="lvlBack">← 返回</button><button class="mbtn" id="lvlStart">开始战斗 ▶</button></div></div>
+    <div class="ovl" id="ovlCustom"><div class="mtitle">自定义对战</div><div class="msub">模式 / 地形 / 对手，按原版选项配齐</div><div class="menulist" id="customList"></div><div class="mdesc" id="customDesc" style="display:none"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="customBack">← 返回</button><button class="mbtn" id="customStart">开始战斗 ▶</button></div></div>
+    <div class="ovl" id="ovlPack"><div class="mtitle">武器背包</div><div class="msub" id="packSub"></div><div class="seedgrid" id="packGrid"></div><div class="mdesc" id="packDesc" style="display:none"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="packClose">← 关闭</button></div></div>
+    <div class="ovl" id="ovlAch"><div class="mtitle">成就</div><div class="msub">原版 t_en 语言包实名成就</div><div class="almlist" id="achList"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="achBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlAbout"><div class="mtitle">关于</div><div class="msub">原版出处与复刻说明</div><div class="cardbox" id="aboutBox"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="aboutBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlHelp"><div class="mtitle">玩法说明</div><div class="msub">原版 t_en 教学原文（译）</div><div class="cardbox" id="helpBox"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="helpBack">← 返回</button></div></div>
+    <div class="ovl" id="ovlPause"><div class="mtitle">游戏已暂停</div><div class="msub" id="pauseSub"></div><div class="menulist" id="pauseList"></div></div>
+    <div class="ovl" id="ovlEnd"><div class="mtitle" id="endTitle">战斗结束</div><div class="msub" id="endSub"></div><div class="cardbox" id="endBox" style="margin-top:10px"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="endMenu">← 主菜单</button><button class="mbtn" id="endAgain">再打一局 ▶</button></div></div>
+    <div class="ovl" id="ovlTut"><div class="mtitle">新手教学</div><div class="msub" id="tutSub"></div><div class="cardbox" id="tutBox" style="margin-top:10px"></div><div class="rowbtns" style="width:100%"><button class="mbtn" id="tutBack">← 退出教学</button><button class="mbtn" id="tutNext">下一步 ▶</button></div></div>
+  </div>
+  <div class="softbar">
+    <div class="softbtn" id="btnLeft">◀<small>4 · 左移</small></div>
+    <div class="softbtn" id="btnRight">▶<small>6 · 右移</small></div>
+    <div class="softbtn" id="btnJump">跳<small>1 / 3</small></div>
+    <div class="softbtn" id="btnAim">瞄准<small>2 / 8</small></div>
+    <div class="softbtn" id="btnFire">开火<small>5 · 按住蓄力</small></div>
+    <div class="softbtn" id="btnPack">🎒 武器<small>左软键</small></div>
+  </div>
+</div>
+<div class="kbd-hint">
+  <b>数字键：</b>4/6 或 ←/→ 移动 · 1 跳左 / 3 跳右（背身跳为后跳）· 2/8 调角度 · 按住 5 蓄力开火，松开发射 · # 调手雷引信 · 7 小地图 · 9 望远镜 · 左软键/ B 打开武器背包 · P 暂停。<br>
+  <b>触屏：</b>下方按钮移动/跳跃/瞄准；按住「开火」蓄力，松手发射；点画面可为瞄准类武器选落点。落水即死，坠落太高会摔伤，风会影响火箭炮等武器。
+</div>
+<script>
+'use strict';
+/* ============================================================
+   百战天虫 2011 Armageddon — J2ME 复刻
+   原版：EA 2011，MIDlet "Worms 2011 Armageddon" v4.2.66，
+   来源 java.owoemu.com/4149.html，jar 已验 MANIFEST。
+   考古见 ARCHAEOLOGY.md；数值缺失处按系列通行口径补齐，
+   详见游戏内「关于」页。
+   ============================================================ */
+const W = 480, H = 640;
+const GRAV = 900;               // 重力 px/s^2（通行口径）
+const WORM_HP = 100;            // 虫子血量（通行口径）
+const TURN_TIME = 45;           // 回合限时 45 秒（通行口径）
+const RETREAT_TIME = 4;         // 开火后撤退时间（通行口径）
+const WATER_START = 600;        // 水面初始 y
+const SUDDEN_DEATH_TURN = 15;   // 15 回合后水位上涨（通行口径）
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function clamp(v,a,b){return v<a?a:v>b?b:v;}
+function dist2(ax,ay,bx,by){const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy;}
+function pick(rng,arr){return arr[Math.floor(rng()*arr.length)];}
+function shuffle(rng,arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ---------------- 数据表（全部取自 jar t_en 语言包实名） ---------------- */
+const WEAPONS = [
+  {id:'bazooka',   name:'BAZOOKA',          cn:'火箭炮',     ic:'🚀', type:'aim',    dmg:50, blast:42, ammo:-1, wind:true,  desc:'按住开火蓄力，松手发射。受风影响，满力约 50 伤。'},
+  {id:'grenade',   name:'GRENADE',          cn:'手雷',       ic:'💣', type:'fuse',   dmg:50, blast:40, ammo:-1, wind:false, fuse:3, desc:'不受风影响。按 # 调引信（1–5 秒），落地会弹跳。'},
+  {id:'cluster',   name:'CLUSTER BOMB',     cn:'集束炸弹',   ic:'💥', type:'fuse',   dmg:25, blast:34, ammo:2,  wind:false, fuse:3, desc:'爆炸后分裂成 5 枚小炸弹，每枚约 25 伤。'},
+  {id:'banana',    name:'BANANA BOMB',      cn:'香蕉炸弹',   ic:'🍌', type:'fuse',   dmg:30, blast:36, ammo:1,  wind:false, fuse:3, desc:'爆炸后分裂成 6 枚香蕉炸弹，跳得更欢。'},
+  {id:'holy',      name:'HOLY HAND GRENADE',cn:'圣手雷',     ic:'✝️', type:'fuse',   dmg:80, blast:70, ammo:1,  wind:false, fuse:3, desc:'3 秒引信，80 伤大爆炸，哈利路亚。'},
+  {id:'homing',    name:'HOMING MISSILE',   cn:'追踪导弹',   ic:'🎯', type:'aim',    dmg:45, blast:36, ammo:2,  wind:false, desc:'发射后自动转向最近的敌虫。'},
+  {id:'shotgun',   name:'SHOTGUN',          cn:'霰弹枪',     ic:'🔫', type:'instant',dmg:25, blast:0,  ammo:3,  wind:false, desc:'一回合可开两枪，每枪 25 伤，直线命中。'},
+  {id:'uzi',       name:'UZI',              cn:'乌兹冲锋枪', ic:'🔫', type:'instant',dmg:8,  blast:0,  ammo:3,  wind:false, desc:'一次扫射 8 发，每发 8 伤，近身利器。'},
+  {id:'railgun',   name:'RAIL GUN',         cn:'电磁炮',     ic:'⚡', type:'instant',dmg:45, blast:0,  ammo:2,  wind:false, desc:'直线贯穿地形，命中第一只虫子，45 伤。'},
+  {id:'airstrike', name:'AIR STRIKE',       cn:'空袭',       ic:'✈️', type:'target', dmg:45, blast:34, ammo:2,  wind:false, desc:'点选落点，5 发导弹从天而降。'},
+  {id:'napalm',    name:'NAPALM STRIKE',    cn:'凝固汽油弹', ic:'🔥', type:'target', dmg:35, blast:30, ammo:1,  wind:false, desc:'6 枚燃烧弹，落地留下火区，站上去持续掉血。'},
+  {id:'petrol',    name:'PETROL BOMB',      cn:'汽油弹',     ic:'🛢️', type:'aim',    dmg:30, blast:28, ammo:2,  wind:false, desc:'爆炸后留下火区，烧 3 秒。'},
+  {id:'firepunch', name:'FIRE PUNCH',       cn:'火焰拳',     ic:'🥊', type:'melee',  dmg:30, blast:26, ammo:-1, wind:false, desc:'近战重拳，穿透地形，击飞极远。'},
+  {id:'bat',       name:'BASEBALL BAT',     cn:'棒球棍',     ic:'🏏', type:'melee',  dmg:30, blast:24, ammo:-1, wind:false, desc:'一棍把虫子抽飞到天边。'},
+  {id:'axe',       name:'BATTLE AXE',       cn:'战斧',       ic:'🪓', type:'melee',  dmg:40, blast:24, ammo:-1, wind:false, desc:'近战 40 伤，劈得结实。'},
+  {id:'spartan',   name:'SPARTAN KICKS',    cn:'斯巴达飞踢', ic:'🦶', type:'melee',  dmg:35, blast:26, ammo:-1, wind:false, desc:'THIS IS WAARTA！双重飞踢。'},
+  {id:'dynamite',  name:'DYNAMITE',         cn:'炸药包',     ic:'🧨', type:'place',  dmg:75, blast:60, ammo:2,  wind:false, desc:'放在脚边，5 秒后爆炸，75 伤。'},
+  {id:'mine',      name:'MINE',             cn:'地雷',       ic:'💣', type:'place',  dmg:45, blast:34, ammo:3,  wind:false, desc:'埋在脚下，敌虫靠近触发，3 秒后爆炸。'},
+  {id:'gas',       name:'GAS PUMP',         cn:'油罐',       ic:'⛽', type:'place',  dmg:60, blast:44, ammo:2,  wind:false, desc:'放一个油罐，3 秒后爆炸，60 伤。'},
+  {id:'sheep',     name:'SHEEP',            cn:'绵羊',       ic:'🐑', type:'sheep',  dmg:55, blast:44, ammo:2,  wind:false, desc:'放出绵羊往前走，碰到虫子或 5 秒后爆炸。'},
+  {id:'supersheep',name:'SUPER SHEEP',      cn:'超级绵羊',   ic:'🐑', type:'supersheep',dmg:65,blast:50, ammo:1,  wind:false, desc:'会飞的绵羊：方向键控制，5 键引爆。'},
+  {id:'buffalo',   name:'BUFFALO OF LIES',  cn:'谎言水牛',   ic:'🐃', type:'aim',    dmg:45, blast:36, ammo:1,  wind:false, desc:'会在地面上弹跳 3 次再爆炸的水牛。'},
+  {id:'dragon',    name:'DRAGON BALL',      cn:'龙珠',       ic:'🐉', type:'aim',    dmg:60, blast:55, ammo:1,  wind:false, desc:'缓慢的大火球，60 伤大爆炸。'},
+  {id:'bunker',    name:'BUNKER BUSTER',    cn:'钻地弹',     ic:'🕳️', type:'aim',    dmg:55, blast:40, ammo:2,  wind:false, desc:'钻入地下再爆炸，专治躲坑里的虫。'},
+  {id:'donkey',    name:'CONCRETE DONKEY',  cn:'混凝土驴',   ic:'🫏', type:'target', dmg:100,blast:60, ammo:1,  wind:false, desc:'从天而降的混凝土驴，砸穿地形，100 伤。'},
+  {id:'armageddon',name:'ARMAGEDDON',       cn:'末日浩劫',   ic:'☄️', type:'target', dmg:45, blast:34, ammo:1,  wind:false, desc:'12 颗陨石覆盖全图，末日降临。'},
+  {id:'kamikaze',  name:'KAMIKAZE',         cn:'神风特攻',   ic:'💥', type:'melee',  dmg:60, blast:50, ammo:1,  wind:false, desc:'虫子本人化身导弹撞向目标，同归于尽。'},
+  {id:'lightning', name:'LIGHTNING STRIKE', cn:'闪电复活',   ic:'🌩️', type:'util',   dmg:0,  blast:0,  ammo:1,  wind:false, desc:'召唤闪电，复活最多 5 只阵亡的队友（50 血）。'},
+  {id:'jetpack',   name:'JETPACK',          cn:'喷气背包',   ic:'🎒', type:'jetpack',dmg:0,  blast:0,  ammo:2,  wind:false, desc:'按 5 点火，方向键飞行，燃料有限。'},
+  {id:'parachute', name:'PARACHUTE',        cn:'降落伞',     ic:'🪂', type:'util',   dmg:0,  blast:0,  ammo:-1, wind:false, desc:'跳下高处时自动减速，落地无摔伤。'},
+  {id:'teleport',  name:'TELEPORT',         cn:'传送',       ic:'🌀', type:'target', dmg:0,  blast:0,  ammo:2,  wind:false, desc:'点选落点，瞬间传送过去。'},
+  {id:'blowtorch', name:'BLOW TORCH',       cn:'喷灯',       ic:'🔥', type:'torch',  dmg:25, blast:20, ammo:2,  wind:false, desc:'向前烧出一条隧道，也能当武器烧虫。'},
+  {id:'drill',     name:'PNEUMATIC DRILL',  cn:'气钻',       ic:'🔩', type:'drill',  dmg:20, blast:18, ammo:2,  wind:false, desc:'向下钻洞，钻到虫子造成 20 伤。'},
+  {id:'binoculars',name:'BINOCULARS',       cn:'望远镜',     ic:'🔭', type:'util',   dmg:0,  blast:0,  ammo:-1, wind:false, desc:'按 9 使用，放大查看地形与敌虫位置。'},
+  {id:'skip',      name:'SKIP TURN',        cn:'跳过回合',   ic:'⏭️', type:'util',   dmg:0,  blast:0,  ammo:-1, wind:false, desc:'跳过本回合。'},
+  {id:'surrender', name:'SURRENDER',        cn:'投降',       ic:'🏳️', type:'util',   dmg:0,  blast:0,  ammo:-1, wind:false, desc:'认输，本局结束。'},
+];
+const WMAP = {}; WEAPONS.forEach(w=>WMAP[w.id]=w);
+const MELEE_IDS = ['firepunch','bat','axe','spartan','kamikaze'];
+
+const FACTIONS = [
+  {id:'waartans', name:'WAARTANS',       cn:'瓦尔坦斯', color:'#e74c3c', desc:'近战致命，保持安全距离！', taunts:['THIS IS WAARTA!','WAARTANS! SHARPEN YOUR BLADES AND TIGHTEN YOUR BOOTS!','WAARTANS, NO RETREAT, NO SURRENDER. OH, AND NO DIVING!','SOLDIERS! TODAY NO MORE WAARTANS DIE!!!','MADNESS! WHAT BRINGS THESE SOLDIERS SUCH MADNESS?']},
+  {id:'drowners', name:'TOUCH DROWNERS',cn:'溺水者',   color:'#3498db', desc:'一次带走你一只虫，专攻水边。', taunts:['HE SLEEPS WITH THE FISHES!','SANK YOU VERY MUCH!','A FANTASTIC TOUCH DROWN THERE!','EARTH AND WATER? HE\'LL FIND PLENTY OF BOTH DOWN THERE!']},
+  {id:'rratatat', name:'RRATATAT',       cn:'鼠群',     color:'#f1c40f', desc:'享受给对手做“团体治疗”。', taunts:['HE\'S THE RAT AMONGST US!','RRATATAT','TAKES LIFE... SERIOUSLY!','GLOBLOGLOB...']},
+  {id:'choke',    name:"CHOKE 'N' SINK", cn:'锁喉沉底', color:'#9b59b6', desc:'分而治之的战略家。', taunts:['CHOKE ON THIS!','SUNK \'EM ALL','HEHE! SEEMS THEY DON\'T LIKE EACH OTHER EITHER...']},
+];
+const TERRAIN_THEMES = [
+  {id:'medieval',    name:'MEDIEVAL',    cn:'中世纪', sky:['#7ec8e3','#d8f0ff'], ground:'#5da32a', dirt:'#6b4a2b', water:'#2f7fc2'},
+  {id:'sports',      name:'SPORTS',      cn:'运动场', sky:['#8fd0ff','#e8f7ff'], ground:'#3f9e4d', dirt:'#8a6d3b', water:'#2f7fc2'},
+  {id:'cheese',      name:'CHEESE',      cn:'奶酪',   sky:['#ffe9a8','#fff8dc'], ground:'#f2c230', dirt:'#c98f1b', water:'#7fc2e8'},
+  {id:'construction',name:'CONSTRUCTION',cn:'工地',   sky:['#b8c4cc','#e8ecef'], ground:'#8a7f70', dirt:'#5d5347', water:'#3a6a8a'},
+  {id:'manhattan',   name:'MANHATTAN',   cn:'曼哈顿', sky:['#2c3e6b','#7a8fc0'], ground:'#5a6a8a', dirt:'#3a4258', water:'#1f4e79'},
+];
+const TERRAIN_SHAPES = [
+  {id:'landmass', name:'SINGLE LANDMASS', cn:'单块大陆'},
+  {id:'low',      name:'SINGLE LOW',      cn:'低洼平原'},
+  {id:'peaks',    name:'TWO PEAKS',       cn:'双峰'},
+  {id:'peaksWater',name:'TWO PEAKS WATER',cn:'双峰水道'},
+];
+const MODES = [
+  {id:'deathmatch', name:'DEATHMATCH',     cn:'死亡竞赛', desc:'CLASSIC GAMEPLAY. LAST TEAM STANDING WINS! 经典玩法，活到最后的队伍获胜。'},
+  {id:'instantkill',name:'INSTANT KILL',   cn:'一击必杀', desc:'DON\'T TRY TO RUN, DON\'T TRY TO HIDE BECAUSE ALL THE DAMAGE IS LETHAL. 所有伤害一击致命。'},
+  {id:'god',        name:'GOD',            cn:'神之模式', desc:'ALL THE WORMS ARE IMMORTALS. EXCEPT WHEN IN WATER. 虫子不死，只有落水能杀。'},
+  {id:'bng',        name:"B 'N' G",        cn:'火箭炮与手雷', desc:'INFINITE BAZOOKAS AND GRENADES. RESTRICTED SET OF OTHER WEAPONS. 无限火箭炮和手雷，其他武器受限。'},
+  {id:'shopper',    name:'SHOPPER',        cn:'购物狂', desc:'CRATES ARE DROPPED IN EACH TURN. GO SHOP FOR WEAPONS! 每回合都空投补给箱。'},
+  {id:'brats',      name:'BRAWLING BRATS', cn:'街头斗殴', desc:'TAKE THE FIGHT OUTSIDE. PUNCH, KICK AND BRAWL! 只能用近战武器。'},
+];
+const AI_SKILLS = [
+  {id:'reckless', name:'RECKLESS',  cn:'鲁莽',   aimErr:0.45, think:0.5},
+  {id:'vengeful', name:'VENGEFUL',  cn:'复仇',   aimErr:0.30, think:0.7},
+  {id:'cocky',    name:'COCKY',     cn:'自负',   aimErr:0.18, think:0.85},
+  {id:'strategic',name:'STRATEGIC', cn:'战略家', aimErr:0.08, think:1.0},
+];
+const WORM_NAMES = ['KG BEEF','B EYE','INTA PAUL','IM 5','ABS','MESSENGER','GOGO','HOWLER','BIFF','MORE ENO','FOULER','DIVER','CHEESY','KRAFTY','LO PHAT','HI PHAT','RATCHET','FAUCET','GAG EM','SINK EM','WHEAT O','SAW KNEE','AFRAID O','MIKE EBUN D','JACKED','MAN SON','EGGZ BIT','FOUR PAC','J XYZ','RUSHER','KELLY','O REILLY','ATTILA','PICKLES'];
+const PLAYER_COLOR = '#ff6fa5';
+const ACHIEVEMENTS = [
+  {id:'camp4',   ic:'🪱', name:'WAATA WINNAH!',        desc:'通关任一派系前 4 关', test:s=>s.campWins>=4},
+  {id:'campAll', ic:'🏆', name:'TO VICTORY!',          desc:'通关战役全部 24 关', test:s=>s.campWins>=24},
+  {id:'res5',    ic:'🌩️', name:'HAND OF GOD',          desc:'用闪电复活累计 5 只队友', test:s=>s.resurrected>=5},
+  {id:'rangeAll',ic:'🎯', name:'WORMINATOR',           desc:'在射击场试过全部背包武器', test:s=>s.rangeTried>=WEAPONS.length},
+  {id:'kill300', ic:'💀', name:'PIED PIPER',           desc:'累计击杀 300 只虫子', test:s=>s.kills>=300},
+  {id:'crate100',ic:'📦', name:'GREED IS GOOD',        desc:'累计拾取 100 个补给箱', test:s=>s.crates>=100},
+  {id:'noff',    ic:'🕊️', name:'BROTHERS IN ARMS',     desc:'赢一局且全程无误伤队友', test:s=>s.cleanWin>=1},
+  {id:'ff10',    ic:'😈', name:'FRIENDLY INDEED',      desc:'累计误杀 10 只队友', test:s=>s.friendlyKills>=10},
+];
+
+function campaignLevel(n){
+  const f = FACTIONS[Math.floor((n-1)/6)];
+  const sub = (n-1)%6+1;
+  const skill = n<=6?'reckless':n<=12?'vengeful':n<=18?'cocky':'strategic';
+  const worms = Math.min(6, 4+Math.floor((n-1)/4));
+  const theme = TERRAIN_THEMES[(n-1)%5];
+  const shape = TERRAIN_SHAPES[(n-1)%4];
+  return {n, faction:f, sub, skill, worms, theme, shape};
+}
+function defaultSave(){
+  return {campaignUnlocked:1, campWins:0, kills:0, crates:0, wins:0, cleanWin:0,
+    friendlyKills:0, resurrected:0, rangeTried:0, rangeTriedList:[], achievements:{},
+    sound:true, tutDone:false, campaignDone:{}};
+}
+function loadSave(){
+  try{ const raw = (typeof localStorage!=='undefined')?localStorage.getItem('worms2011_save_v1'):null;
+    if(raw){ const s=JSON.parse(raw); const d=defaultSave(); for(const k in d) if(s[k]===undefined) s[k]=d[k]; return s; }
+  }catch(e){}
+  return defaultSave();
+}
+function storeSave(s){
+  try{ if(typeof localStorage!=='undefined') localStorage.setItem('worms2011_save_v1', JSON.stringify(s)); }catch(e){}
+}
+/* ---------------- 地形生成 ---------------- */
+function genTerrain(rng, shape, theme){
+  const h = new Array(W);
+  const base = 300 + rng()*60;
+  for(let x=0;x<W;x++){
+    let y = base;
+    if(shape.id==='landmass'){
+      y = base - 90*Math.sin(Math.PI*x/W) - 40*Math.sin(Math.PI*2*x/W+1.2) + (rng()-0.5)*14;
+    } else if(shape.id==='low'){
+      y = base + 30 + 18*Math.sin(x*0.02+2) + (rng()-0.5)*10;
+    } else if(shape.id==='peaks'){
+      y = base - 110*Math.exp(-Math.pow((x-120)/70,2)) - 110*Math.exp(-Math.pow((x-360)/70,2)) + (rng()-0.5)*12;
+    } else { // peaksWater
+      y = base - 110*Math.exp(-Math.pow((x-100)/60,2)) - 110*Math.exp(-Math.pow((x-380)/60,2)) + (rng()-0.5)*12;
+      if(x>210 && x<270) y = base + 120; // 中间水道：地面沉到水下
+    }
+    h[x] = clamp(Math.round(y), 180, 585);
+  }
+  return {h, theme, shape};
+}
+function groundY(t, x){ x=clamp(Math.round(x),0,W-1); return t.h[x]; }
+function carve(t, cx, cy, r){
+  for(let x=Math.max(0,Math.floor(cx-r)); x<=Math.min(W-1,Math.ceil(cx+r)); x++){
+    const dx=x-cx, dy2=r*r-dx*dx; if(dy2<0) continue;
+    const dy=Math.sqrt(dy2);
+    const top=cy-dy, bot=cy+dy;
+    if(t.h[x]>=top && t.h[x]<=bot) t.h[x]=Math.min(600, Math.round(bot));
+    else if(t.h[x]<top && t.h[x]>top-6) t.h[x]=Math.min(600, Math.round(bot));
+  }
+}
+
+/* ---------------- 引擎 ---------------- */
+class Engine {
+  constructor(opts){
+    opts=opts||{};
+    this.rng = mulberry32(opts.seed||((Math.random()*1e9)|0));
+    this.save = opts.save||defaultSave();
+    this.mode = opts.mode||'deathmatch';
+    this.level = opts.level||0;           // 战役关号，0=非战役
+    this.aiSkill = AI_SKILLS.find(s=>s.id===(opts.aiSkill||'reckless'))||AI_SKILLS[0];
+    this.teams = [];
+    this.terrain = genTerrain(this.rng, opts.shape||TERRAIN_SHAPES[0], opts.theme||TERRAIN_THEMES[0]);
+    this.theme = this.terrain.theme; this.shape = this.terrain.shape;
+    this.wind = (Math.floor(this.rng()*11)-5);
+    this.waterY = WATER_START;
+    this.turn = 0;               // 回合序号
+    this.turnIdx = 0;            // 当前队伍
+    this.wormIdx = 0;            // 队伍内当前虫子
+    this.phase = 'aim';          // aim | flying | retreat | over
+    this.phaseT = 0;
+    this.turnT = TURN_TIME;
+    this.aim = -45;              // 瞄准角（度，-90..90，-45=右上）
+    this.power = 0; this.charging=false;
+    this.fuse = 3;
+    this.weapon = 'bazooka';
+    this.proj = null;            // 当前飞行物
+    this.particles = [];
+    this.fires = [];             // 火区 {x,y,t}
+    this.crates = [];
+    this.mines = [];             // {x,y,team,arm,t}
+    this.floaters = [];          // 空袭/陨石等下落物
+    this.sheep = null;           // 绵羊实体
+    this.jetFuel = 0; this.jetting=false;
+    this.torchT = 0; this.drillT=0;
+    this.shotsLeft = 0;          // 霰弹枪剩余
+    this.kills = 0; this.friendlyKills = 0; this.cratesGot=0; this.resurrected=0;
+    this.status = 'play'; this.winner = -1; this.result = null;
+    this.log = [];
+    this.suddenDeath = false;
+    this.dummyMode = !!opts.dummyMode;   // 射击场
+    this.rangeTried = new Set();
+    this.lastTaunt = '';
+    this.buildTeams(opts);
+    this.placeWorms();
+  }
+  buildTeams(opts){
+    const nW = opts.worms||4;
+    const mkTeam=(name,color,names,human)=>{
+      const worms=[];
+      for(let i=0;i<nW;i++) worms.push({name:names[i%names.length], hp:WORM_HP, maxhp:WORM_HP, x:0, y:0, vx:0, vy:0, alive:true, facing:1, falling:0, onGround:true, team:0, burn:0, parachute:false});
+      return {name, color, worms, human:!!human, ammo:{}, usedWeapon:false};
+    };
+    const pNames = shuffle(this.rng, WORM_NAMES).slice(0,nW);
+    const t0 = mkTeam(opts.playerName||'DOUBAO', PLAYER_COLOR, pNames, true);
+    WEAPONS.forEach(w=>{ t0.ammo[w.id]= w.ammo<0?Infinity:w.ammo; });
+    if(this.mode==='bng'){ WEAPONS.forEach(w=>{ if(w.id!=='bazooka'&&w.id!=='grenade'&&w.id!=='skip'&&w.id!=='surrender'&&w.id!=='binoculars') t0.ammo[w.id]=0; }); }
+    if(this.mode==='brats'){ WEAPONS.forEach(w=>{ if(MELEE_IDS.indexOf(w.id)<0&&w.id!=='skip'&&w.id!=='surrender'&&w.id!=='binoculars') t0.ammo[w.id]=0; }); }
+    this.teams.push(t0);
+    const nAI = opts.players||1;
+    for(let a=0;a<nAI;a++){
+      const f = opts.faction||FACTIONS[a%FACTIONS.length];
+      const eNames = shuffle(this.rng, WORM_NAMES).slice(0,nW);
+      const te = mkTeam(f.name, f.color, eNames, false);
+      WEAPONS.forEach(w=>{ te.ammo[w.id]= w.ammo<0?Infinity:w.ammo; });
+      if(this.mode==='bng'){ WEAPONS.forEach(w=>{ if(w.id!=='bazooka'&&w.id!=='grenade'&&w.id!=='skip'&&w.id!=='surrender'&&w.id!=='binoculars') te.ammo[w.id]=0; }); }
+      if(this.mode==='brats'){ WEAPONS.forEach(w=>{ if(MELEE_IDS.indexOf(w.id)<0&&w.id!=='skip'&&w.id!=='surrender'&&w.id!=='binoculars') te.ammo[w.id]=0; }); }
+      te.faction=f;
+      this.teams.push(te);
+    }
+    if(this.dummyMode){
+      const dummies = mkTeam('DUMMIES','#95a5a6', ['DUMMY 1','DUMMY 2','DUMMY 3'], false);
+      dummies.worms.forEach(w=>{w.hp=9999;w.maxhp=9999;});
+      dummies.isDummy=true;
+      this.teams=[t0, dummies];
+    }
+    this.teams.forEach((t,ti)=>t.worms.forEach(w=>w.team=ti));
+  }
+  placeWorms(){
+    const spots=[];
+    const n=this.teams.reduce((s,t)=>s+t.worms.length,0);
+    for(let i=0;i<n;i++){
+      let x; let tries=0;
+      do{ x=30+Math.floor(this.rng()*(W-60)); tries++; }while(tries<50 && spots.some(s=>Math.abs(s-x)<45));
+      spots.push(x);
+    }
+    let k=0;
+    this.teams.forEach(t=>t.worms.forEach(w=>{
+      w.x=spots[k++]; w.y=groundY(this.terrain,w.x)-8; w.vx=0; w.vy=0; w.alive=true; w.hp=w.maxhp; w.falling=0;
+      w.facing = w.x<W/2?1:-1;
+    }));
+  }
+  curTeam(){ return this.teams[this.turnIdx]; }
+  curWorm(){
+    const t=this.curTeam(); if(!t) return null;
+    for(let i=0;i<t.worms.length;i++){ const w=t.worms[(this.wormIdx+i)%t.worms.length]; if(w.alive) return w; }
+    return null;
+  }
+  aliveTeams(){ return this.teams.map((t,i)=>({t,i})).filter(o=>o.t.worms.some(w=>w.alive)&&!o.t.isDummy); }
+  aliveCount(t){ return t.worms.filter(w=>w.alive).length; }
+
+  startTurn(){
+    this.turn++;
+    this.turnT=TURN_TIME; this.phase='aim'; this.phaseT=0;
+    this.proj=null; this.sheep=null; this.jetting=false; this.torchT=0; this.drillT=0;
+    this.shotsLeft=0; this.power=0; this.charging=false;
+    const team=this.curTeam();
+    team.usedWeapon=false;
+    const w=this.curWorm();
+    if(w){ this.wormIdx=team.worms.indexOf(w); }
+    this.wind=Math.floor(this.rng()*11)-5;
+    if(this.mode==='shopper' || this.rng()<0.35) this.dropCrate();
+    if(this.turn>SUDDEN_DEATH_TURN){ this.suddenDeath=true; this.waterY=Math.max(260,this.waterY-6); }
+    if(this.curTeam().isDummy){ this.endTurn(); return; }
+  }
+  endTurn(){
+    this.charging=false; this.jetting=false;
+    let guard=0;
+    do{
+      this.turnIdx=(this.turnIdx+1)%this.teams.length;
+      guard++;
+    }while(guard<10 && (!this.aliveCount(this.teams[this.turnIdx]) || this.teams[this.turnIdx].isDummy));
+    this.wormIdx=0;
+    this.startTurn();
+  }
+  dropCrate(){
+    const x=40+this.rng()*(W-80);
+    this.crates.push({x, y:0, vy:0, landed:false, kind: pick(this.rng,['weapon','weapon','health'])});
+  }
+  checkEnd(){
+    const alive=this.aliveTeams();
+    if(this.dummyMode) return;
+    if(alive.length===0){ this.finish(-1,'draw'); return; }
+    if(alive.length===1){
+      const w=alive[0].i;
+      this.finish(w, w===0?'win':'lose');
+    }
+  }
+  finish(winner, result){
+    if(this.status!=='play') return;
+    this.status=result; this.winner=winner; this.phase='over';
+    this.result={winner, result, turns:this.turn, kills:this.kills, crates:this.cratesGot};
+    const s=this.save;
+    s.kills+=this.kills; s.crates+=this.cratesGot; s.friendlyKills+=this.friendlyKills; s.resurrected+=this.resurrected;
+    if(result==='win'){ s.wins++; if(this.friendlyKills===0) s.cleanWin++;
+      if(this.level>0){ s.campaignDone[this.level]=true; s.campWins=Object.keys(s.campaignDone).length;
+        s.campaignUnlocked=Math.max(s.campaignUnlocked, Math.min(24,this.level+1)); } }
+    ACHIEVEMENTS.forEach(a=>{ if(!s.achievements[a.id] && a.test(s)){ s.achievements[a.id]=true; this.log.push('成就解锁：'+a.name); } });
+    storeSave(s);
+  }
+
+  moveWorm(w, dir, dt){
+    if(!w||!w.alive||this.phase!=='aim') return;
+    const sp=55;
+    const nx=w.x+dir*sp*dt;
+    if(nx<12||nx>W-12) return;
+    const gy=groundY(this.terrain,nx);
+    const dy=gy-w.y;
+    if(dy<-26) return;
+    w.x=nx; w.facing=dir;
+    if(w.onGround) w.y=gy-8;
+  }
+  jumpWorm(w, dir){
+    if(!w||!w.alive||this.phase!=='aim'||!w.onGround) return;
+    w.vy=-330; w.vx=dir*120; w.onGround=false; w.falling=0;
+  }
+  aimAdjust(d){
+    if(this.phase!=='aim') return;
+    this.aim=clamp(this.aim+d*2.5,-170,170);
+  }
+  curAmmo(){ const w=WMAP[this.weapon]; const t=this.curTeam(); return t.ammo[w.id]; }
+  selectWeapon(id){
+    const w=WMAP[id]; if(!w) return '未知武器';
+    const t=this.curTeam();
+    if(t.usedWeapon) return '本回合已用过武器';
+    if((t.ammo[id]||0)<=0) return '弹药已耗尽';
+    if(this.mode==='brats' && MELEE_IDS.indexOf(id)<0 && id!=='skip'&&id!=='surrender'&&id!=='binoculars') return '斗殴模式只能用近战武器';
+    this.weapon=id;
+    return null;
+  }
+  startCharge(){ if(this.phase==='aim' && !this.curTeam().usedWeapon){ this.charging=true; this.power=0; } }
+  releaseFire(){
+    if(!this.charging) return;
+    this.charging=false;
+    const w=WMAP[this.weapon];
+    this.fireWeapon(w, this.power);
+    this.power=0;
+  }
+  fireWeapon(w, power){
+    const team=this.curTeam(); const me=this.curWorm(); if(!me) return;
+    if((team.ammo[w.id]||0)<=0) return;
+    if(team.ammo[w.id]!==Infinity) team.ammo[w.id]--;
+    team.usedWeapon=true;
+    const rad=this.aim*Math.PI/180;
+    const px=me.x+Math.cos(rad)*16, py=me.y-14+Math.sin(rad)*16;
+    const spd=120+power*4.6;
+    switch(w.type){
+      case 'aim': {
+        let vx=Math.cos(rad)*spd, vy=Math.sin(rad)*spd;
+        if(w.id==='dragon'){ vx*=0.55; vy*=0.55; }
+        this.proj={kind:w.id, x:px, y:py, vx, vy, t:0, fuse:w.fuse||3, dmg:w.dmg, blast:w.blast, bounces:0, trail:[]};
+        this.phase='flying'; this.phaseT=0;
+        break; }
+      case 'fuse': {
+        const vx=Math.cos(rad)*spd*0.85, vy=Math.sin(rad)*spd*0.85;
+        this.proj={kind:w.id, x:px, y:py, vx, vy, t:0, fuse:this.fuse, dmg:w.dmg, blast:w.blast, bounces:0, trail:[]};
+        this.phase='flying'; this.phaseT=0;
+        break; }
+      case 'instant': {
+        if(w.id==='shotgun'){
+          this.shootHitscan(w, rad);
+          this.shotCount=(this.shotCount||0)+1;
+          if(this.shotCount>=2){ this.shotCount=0; this.afterAttack(); }
+          else { team.usedWeapon=false; this.weapon='shotgun'; }
+        } else if(w.id==='uzi'){
+          for(let i=0;i<8;i++) this.shootHitscan(w, rad+(this.rng()-0.5)*0.16);
+          this.afterAttack();
+        } else if(w.id==='railgun'){
+          this.shootHitscan(w, rad, true);
+          this.afterAttack();
+        }
+        break; }
+      case 'melee': {
+        if(w.id==='kamikaze'){
+          me.vx=Math.cos(rad)*520; me.vy=Math.sin(rad)*520-60; me.onGround=false; me.kamikaze=true;
+          this.phase='flying'; this.phaseT=0; this.kamikazeWorm=me;
+          break;
+        }
+        const tx=me.x+me.facing*26, ty=me.y-8;
+        this.meleeHit(w, tx, ty, me.facing);
+        this.afterAttack();
+        break; }
+      case 'place': {
+        if(w.id==='dynamite'||w.id==='gas'){
+          this.floaters.push({kind:w.id, x:me.x+me.facing*14, y:me.y-10, vx:0, vy:0, t:0, fuse:w.id==='dynamite'?5:3, dmg:w.dmg, blast:w.blast, placed:true});
+        } else if(w.id==='mine'){
+          this.mines.push({x:me.x+me.facing*12, y:groundY(this.terrain,me.x+me.facing*12)-4, team:this.turnIdx, t:0, armed:false});
+        }
+        this.afterAttack();
+        break; }
+      case 'sheep': {
+        this.sheep={x:me.x+me.facing*16, y:me.y-8, vx:me.facing*46, vy:0, t:0, fuse:5, dmg:w.dmg, blast:w.blast, onGround:true};
+        this.phase='flying'; this.phaseT=0;
+        break; }
+      case 'supersheep': {
+        this.sheep={x:me.x, y:me.y-30, vx:0, vy:-30, t:0, fuse:12, dmg:w.dmg, blast:w.blast, flying:true, super:true};
+        this.phase='flying'; this.phaseT=0;
+        break; }
+      case 'target': {
+        const tx=(this.targetX!==undefined)?this.targetX:this.nearestEnemyX();
+        this.targetX=undefined;
+        if(w.id==='teleport'){ me.x=clamp(tx,14,W-14); me.y=groundY(this.terrain,me.x)-8; me.vx=0; me.vy=0; this.afterAttack(); break; }
+        if(w.id==='airstrike'){ for(let i=0;i<5;i++) this.floaters.push({kind:'missile', x:tx+(i-2)*26+(this.rng()-0.5)*20, y:-20-i*46, vx:0, vy:260, t:0, dmg:w.dmg, blast:w.blast}); }
+        else if(w.id==='napalm'){ for(let i=0;i<6;i++) this.floaters.push({kind:'fireball', x:tx+(i-2.5)*24+(this.rng()-0.5)*16, y:-20-i*30, vx:0, vy:300, t:0, dmg:w.dmg, blast:w.blast}); }
+        else if(w.id==='donkey'){ this.floaters.push({kind:'donkey', x:tx, y:-40, vx:0, vy:200, t:0, dmg:w.dmg, blast:w.blast}); }
+        else if(w.id==='armageddon'){ for(let i=0;i<12;i++) this.floaters.push({kind:'meteor', x:20+this.rng()*(W-40), y:-20-i*70, vx:0, vy:340, t:0, dmg:w.dmg, blast:w.blast}); }
+        this.phase='flying'; this.phaseT=0;
+        break; }
+      case 'util': {
+        if(w.id==='lightning'){ this.doLightning(); }
+        else if(w.id==='skip'){ this.afterAttack(); }
+        else if(w.id==='surrender'){ this.finish(-1, this.turnIdx===0?'lose':'win'); }
+        else if(w.id==='parachute'){ me.parachute=true; this.afterAttack(); }
+        else if(w.id==='binoculars'){ this.binoc=!this.binoc; team.usedWeapon=false; }
+        break; }
+      case 'jetpack': {
+        this.jetFuel=100; this.jetting=true; this.phase='aim'; team.usedWeapon=false;
+        break; }
+      case 'torch': { this.torchT=2.2; this.phase='flying'; this.phaseT=0; break; }
+      case 'drill': { this.drillT=1.6; this.phase='flying'; this.phaseT=0; break; }
+    }
+  }
+  shootHitscan(w, rad, pierce){
+    const me=this.curWorm(); if(!me) return;
+    const sx=me.x+Math.cos(rad)*16, sy=me.y-14+Math.sin(rad)*16;
+    const dx=Math.cos(rad), dy=Math.sin(rad);
+    let best=null, bestD=1e9;
+    this.teams.forEach(t=>t.worms.forEach(wm=>{
+      if(!wm.alive||wm===me) return;
+      const rx=wm.x-sx, ry=(wm.y-8)-sy;
+      const along=rx*dx+ry*dy; if(along<0||along>700) return;
+      const perp=Math.abs(rx*dy-ry*dx);
+      if(perp<16 && along<bestD){ bestD=along; best=wm; }
+    }));
+    if(best){
+      this.damageWorm(best, w.dmg, dx*260, -160, me.team);
+      this.particles.push({kind:'tracer', x:sx, y:sy, x2:sx+dx*bestD, y2:sy+dy*bestD, t:0, life:0.15});
+    } else {
+      this.particles.push({kind:'tracer', x:sx, y:sy, x2:sx+dx*420, y2:sy+dy*420, t:0, life:0.15});
+    }
+  }
+  meleeHit(w, tx, ty, facing){
+    const me=this.curWorm();
+    let hit=false;
+    this.teams.forEach(t=>t.worms.forEach(wm=>{
+      if(!wm.alive||wm===me) return;
+      if(Math.abs(wm.x-tx)<34 && Math.abs((wm.y-8)-ty)<34){
+        hit=true;
+        const kb = w.id==='bat'?520:(w.id==='firepunch'?420:300);
+        this.damageWorm(wm, w.dmg, facing*kb, -320, me.team);
+        if(w.id==='firepunch') carve(this.terrain, tx, ty, 12);
+      }
+    }));
+    if(!hit){ this.particles.push({kind:'whiff', x:tx, y:ty, t:0, life:0.3}); }
+  }
+  doLightning(){
+    const team=this.curTeam();
+    const dead=team.worms.filter(w=>!w.alive);
+    let n=0;
+    dead.slice(0,5).forEach(w=>{
+      w.alive=true; w.hp=50; w.maxhp=WORM_HP;
+      w.x=40+this.rng()*(W-80); w.y=groundY(this.terrain,w.x)-8; w.vx=0; w.vy=0; w.onGround=true;
+      this.particles.push({kind:'bolt', x:w.x, y:w.y-40, t:0, life:0.4});
+      n++;
+    });
+    this.resurrected+=n;
+    this.afterAttack();
+  }
+  afterAttack(){
+    this.phase='retreat'; this.phaseT=0;
+  }
+  nearestEnemyX(){
+    const me=this.curWorm(); if(!me) return W/2;
+    let best=null, bd=1e9;
+    this.teams.forEach((t,ti)=>{ if(ti===this.turnIdx) return; t.worms.forEach(w=>{ if(!w.alive) return; const d=Math.abs(w.x-me.x); if(d<bd){bd=d;best=w;} }); });
+    return best?best.x:W/2;
+  }
+  nearestEnemy(){
+    const me=this.curWorm(); if(!me) return null;
+    let best=null, bd=1e9;
+    this.teams.forEach((t,ti)=>{ if(ti===this.turnIdx) return; t.worms.forEach(w=>{ if(!w.alive) return; const d=Math.abs(w.x-me.x)+Math.abs(w.y-me.y); if(d<bd){bd=d;best=w;} }); });
+    return best;
+  }
+  damageWorm(w, dmg, kx, ky, srcTeam){
+    if(!w.alive) return;
+    if(this.mode==='god' && srcTeam!==undefined){ return; }
+    if(this.mode==='instantkill') dmg=9999;
+    w.hp-=dmg;
+    w.vx=(w.vx||0)+(kx||0); w.vy=(w.vy||0)+(ky||0); w.onGround=false;
+    if(w.hp<=0){
+      w.hp=0; w.alive=false;
+      this.kills++;
+      if(srcTeam!==undefined && srcTeam===w.team) this.friendlyKills++;
+      this.particles.push({kind:'poof', x:w.x, y:w.y-10, t:0, life:0.6});
+      const f=this.teams[w.team].faction;
+      if(f && f.taunts && this.rng()<0.5) this.lastTaunt=pick(this.rng,f.taunts);
+    }
+  }
+  explode(x, y, r, dmg, srcTeam){
+    carve(this.terrain, x, y, r);
+    this.particles.push({kind:'boom', x, y, r, t:0, life:0.5});
+    this.flashBang=true;
+    this.teams.forEach(t=>t.worms.forEach(w=>{
+      if(!w.alive) return;
+      const d=Math.sqrt(dist2(w.x, w.y-8, x, y));
+      if(d<r+26){
+        const f=1-d/(r+26);
+        const dd=Math.round(dmg*(0.4+0.6*f));
+        const ang=Math.atan2((w.y-8)-y, w.x-x);
+        this.damageWorm(w, dd, Math.cos(ang)*260*f+ (w.x<x?-40:40), -240*f-60, srcTeam);
+      }
+    }));
+    this.mines.forEach(m=>{ if(Math.abs(m.x-x)<r+20 && m.armed){ m.t=99; } });
+  }
+  bounceProj(p){
+    const gy=groundY(this.terrain,p.x);
+    if(p.y>=gy){ p.y=gy-2; }
+    if(Math.abs(p.vy)>90){ p.vy=-Math.abs(p.vy)*0.45; p.vx*=0.7; }
+    else if(Math.abs(p.vx)>40){ p.vy=0; p.vx*=0.5; p.y=groundY(this.terrain,p.x)-2; }
+    else { p.vy=0; p.vx=0; p.y=groundY(this.terrain,p.x)-2; }
+    if(p.x<4){ p.x=4; p.vx=Math.abs(p.vx)*0.5; }
+    if(p.x>W-4){ p.x=W-4; p.vx=-Math.abs(p.vx)*0.5; }
+  }
+  clusterBurst(p){
+    const me=this.curWorm();
+    for(let i=0;i<(p.kind==='banana'?6:5);i++){
+      const a=-Math.PI/2+(i-2)*0.5+(this.rng()-0.5)*0.3;
+      const sp=120+this.rng()*80;
+      this.floaters.push({kind:'bomblet', x:p.x, y:p.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:0, fuse:0, dmg:p.kind==='banana'?30:25, blast:p.blast-6});
+    }
+    this.particles.push({kind:'boom', x:p.x, y:p.y, r:p.blast*0.5, t:0, life:0.3});
+  }
+  bounceOrBurst(p){
+    if(p.t>=p.fuse){ this.clusterBurst(p); this.proj=null; this.afterAttack(); return; }
+    this.bounceProj(p);
+  }
+  addFire(x,y){
+    this.fires.push({x, y:groundY(this.terrain,x), t:3});
+  }
+
+  /* ---------- 主循环 ---------- */
+  step(dt){
+    if(this.status!=='play') return;
+    const me=this.curWorm();
+    // 蓄力
+    if(this.charging && this.phase==='aim'){
+      this.power=Math.min(100, this.power+dt*70);
+    }
+    // 回合计时
+    if(this.phase==='aim'){
+      this.turnT-=dt;
+      if(this.turnT<=0){ this.log.push('时间到，回合结束'); this.endTurn(); return; }
+    }
+    // 喷气背包
+    if(this.jetting && me){
+      this.jetFuel-=dt*22;
+      const k=this.keys||{};
+      if(k.up) me.vy-=520*dt;
+      if(k.left) me.vx-=260*dt;
+      if(k.right) me.vx+=260*dt;
+      me.vy+=GRAV*0.35*dt;
+      if(this.jetFuel<=0){ this.jetting=false; this.afterAttack(); }
+    }
+    // 喷灯 / 气钻
+    if(this.torchT>0 && me){
+      this.torchT-=dt;
+      const tx=me.x+me.facing*18, ty=me.y-8;
+      carve(this.terrain, tx, ty, 10);
+      this.teams.forEach(t=>t.worms.forEach(w=>{ if(w.alive&&w!==me&&Math.abs(w.x-tx)<22&&Math.abs(w.y-ty)<22) this.damageWorm(w, 25*dt*3, me.facing*60, -60, me.team); }));
+      if(this.torchT<=0) this.afterAttack();
+    }
+    if(this.drillT>0 && me){
+      this.drillT-=dt;
+      carve(this.terrain, me.x, me.y+6, 9);
+      me.y+=40*dt;
+      this.teams.forEach(t=>t.worms.forEach(w=>{ if(w.alive&&w!==me&&Math.abs(w.x-me.x)<16&&Math.abs(w.y-me.y)<24) this.damageWorm(w, 20*dt*3, 0, -40, me.team); }));
+      if(this.drillT<=0) this.afterAttack();
+    }
+    // 飞行物
+    if(this.proj){
+      const p=this.proj;
+      p.t+=dt;
+      const windA = (WMAP[p.kind]&&WMAP[p.kind].wind)? this.wind*9 : 0;
+      if(p.kind==='homing'){
+        const tgt=this.nearestEnemy();
+        if(tgt){ const ang=Math.atan2((tgt.y-8)-p.y, tgt.x-p.x); const cur=Math.atan2(p.vy,p.vx);
+          let da=ang-cur; while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI;
+          const na=cur+clamp(da,-2.4*dt,2.4*dt); const sp=Math.hypot(p.vx,p.vy);
+          p.vx=Math.cos(na)*sp; p.vy=Math.sin(na)*sp; }
+      }
+      p.vx+=windA*dt; p.vy+=GRAV*dt;
+      p.x+=p.vx*dt; p.y+=p.vy*dt;
+      p.trail.push({x:p.x,y:p.y}); if(p.trail.length>14) p.trail.shift();
+      // 碰地形 / 出界 / 碰虫
+      let hit=false;
+      if(p.x<0||p.x>W){ hit=true; }
+      else if(p.y>=groundY(this.terrain,p.x)){ hit=true; }
+      else if(p.y>this.waterY){ hit=true; }
+      else {
+        const srcW = this.kamikazeWorm;
+        this.teams.forEach(t=>t.worms.forEach(w=>{
+          if(!w.alive) return;
+          if(w===me && p.t<0.25) return;
+          if(Math.abs(w.x-p.x)<13 && Math.abs((w.y-8)-p.y)<16) hit=true;
+        }));
+      }
+      if(p.kind==='banana'||p.kind==='cluster'){
+        if(p.t>=p.fuse){ this.clusterBurst(p); this.proj=null; this.afterAttack(); }
+        else if(hit){ this.bounceOrBurst(p); }
+      } else if(p.kind==='holy'||p.kind==='grenade'){
+        if(p.t>=p.fuse){ this.explode(p.x,p.y,p.blast,p.dmg, me?me.team:0); this.proj=null; this.afterAttack(); }
+        else if(hit){ this.bounceProj(p); }
+      } else if(p.kind==='buffalo'){
+        if(hit){
+          if(p.bounces<3 && p.y<groundY(this.terrain,p.x)){ p.vy=-Math.abs(p.vy)*0.55; p.vx*=0.7; p.bounces++; }
+          else { this.explode(p.x,p.y,p.blast,p.dmg, me?me.team:0); this.proj=null; this.afterAttack(); }
+        }
+      } else if(p.kind==='bunker'){
+        if(hit){
+          // 钻入地下 0.4 秒再炸
+          p.buried=(p.buried||0)+dt;
+          p.x+=p.vx*dt*0.3; p.y+=p.vy*dt*0.3;
+          if(p.buried>0.4){ this.explode(p.x,Math.min(p.y,groundY(this.terrain,p.x)+10),p.blast,p.dmg, me?me.team:0); this.proj=null; this.afterAttack(); }
+        }
+      } else {
+        if(hit){ this.explode(p.x,p.y,p.blast,p.dmg, me?me.team:0); this.proj=null; this.afterAttack(); }
+      }
+      if(this.proj && p.t>8){ this.proj=null; this.afterAttack(); }
+    }
+    // 神风虫
+    if(this.kamikazeWorm){
+      const kw=this.kamikazeWorm;
+      if(kw.alive===false && kw.hp<=0.001){ /* 已在飞行中 */ }
+      let boom=false;
+      this.teams.forEach(t=>t.worms.forEach(w=>{
+        if(!w.alive||w===kw) return;
+        if(Math.abs(w.x-kw.x)<18&&Math.abs(w.y-kw.y)<20) boom=true;
+      }));
+      if(kw.y>=groundY(this.terrain,kw.x)||boom||this.phaseT>4){
+        this.explode(kw.x,kw.y-8,50,60, kw.team);
+        kw.alive=false; kw.hp=0; this.kills++;
+        this.kamikazeWorm=null; this.phase='retreat'; this.phaseT=0;
+      }
+    }
+    // 绵羊
+    if(this.sheep){
+      const s=this.sheep;
+      s.t+=dt;
+      if(s.super){
+        const k=this.keys||{};
+        if(k.left) s.vx-=260*dt; if(k.right) s.vx+=260*dt;
+        if(k.up) s.vy-=260*dt; if(k.down) s.vy+=200*dt;
+        s.vx=clamp(s.vx,-170,170); s.vy=clamp(s.vy,-170,170);
+        s.x+=s.vx*dt; s.y+=s.vy*dt;
+        if(s.t>=s.fuse || s.x<6||s.x>W-6||s.y<6||s.y>H-6){ this.explode(s.x,s.y,s.blast,s.dmg, me?me.team:0); this.sheep=null; this.afterAttack(); }
+      } else {
+        s.vy+=GRAV*dt;
+        const nx=s.x+s.vx*dt;
+        const gy=groundY(this.terrain,nx);
+        if(s.y+8>=gy){ s.y=gy-8; s.vy=0; s.onGround=true; s.x=nx; }
+        else { s.y+=s.vy*dt; s.onGround=false; }
+        if(s.x<8||s.x>W-8) s.vx*=-1;
+        let boom=s.t>=s.fuse;
+        this.teams.forEach(t=>t.worms.forEach(w=>{
+          if(!w.alive) return;
+          if(Math.abs(w.x-s.x)<16&&Math.abs(w.y-s.y)<18) boom=true;
+        }));
+        if(boom){ this.explode(s.x,s.y-6,s.blast,s.dmg, me?me.team:0); this.sheep=null; this.afterAttack(); }
+      }
+    }
+    // 下落物（空袭/火球/驴/陨石/炸药）
+    for(let i=this.floaters.length-1;i>=0;i--){
+      const f=this.floaters[i];
+      f.t+=dt;
+      if(f.placed){
+        if(f.t>=f.fuse){ this.explode(f.x,f.y,f.blast,f.dmg, me?me.team:0); this.floaters.splice(i,1); if(this.phase==='retreat'||this.phase==='aim'){} }
+        continue;
+      }
+      f.y+=f.vy*dt; f.x+=f.vx*dt;
+      if(f.kind==='bomblet'){
+        f.vy+=GRAV*dt;
+        const gy2=groundY(this.terrain,f.x);
+        if(f.y>=gy2 || f.t>1.2){ this.explode(f.x,Math.min(f.y,gy2),f.blast,f.dmg, me?me.team:0); this.floaters.splice(i,1); }
+        continue;
+      }
+      const gy=groundY(this.terrain,f.x);
+      if(f.y>=gy||f.y>=this.waterY){
+        if(f.kind==='missile'){ this.explode(f.x,Math.min(f.y,gy),f.blast,f.dmg, me?me.team:0); }
+        else if(f.kind==='fireball'){ this.explode(f.x,Math.min(f.y,gy),f.blast*0.6,f.dmg*0.6, me?me.team:0); this.addFire(f.x,Math.min(f.y,gy)); }
+        else if(f.kind==='donkey'){ carve(this.terrain,f.x,gy,26); this.explode(f.x,gy-6,f.blast,f.dmg, me?me.team:0); }
+        else if(f.kind==='meteor'){ this.explode(f.x,Math.min(f.y,gy),f.blast,f.dmg, me?me.team:0); }
+        this.floaters.splice(i,1);
+      }
+    }
+    // 地雷
+    this.mines.forEach(m=>{
+      if(!m.armed){ m.t+=dt; if(m.t>1) m.armed=true; return; }
+      let trig=false;
+      this.teams.forEach((t,ti)=>{ if(ti===m.team) return; t.worms.forEach(w=>{ if(w.alive&&Math.abs(w.x-m.x)<30&&Math.abs(w.y-m.y)<26) trig=true; }); });
+      if(trig){ m.t+=dt; if(m.t>3){ this.explode(m.x,m.y-4,34,45, me?me.team:0); m.dead=true; } }
+    });
+    this.mines=this.mines.filter(m=>!m.dead);
+    // 补给箱下落与拾取
+    this.crates.forEach(c=>{
+      if(!c.landed){
+        c.vy+=GRAV*0.5*dt; c.y+=c.vy*dt;
+        if(c.y>=groundY(this.terrain,c.x)){ c.y=groundY(this.terrain,c.x)-8; c.landed=true; }
+      }
+    });
+    this.teams.forEach(t=>t.worms.forEach(w=>{
+      if(!w.alive) return;
+      this.crates.forEach(c=>{
+        if(c.landed && Math.abs(w.x-c.x)<20 && Math.abs(w.y-c.y)<22){
+          c.got=true;
+          if(c.kind==='health'){ w.hp=Math.min(w.maxhp,w.hp+50); }
+          else { const ids=WEAPONS.filter(x=>x.ammo>0&&x.ammo!==Infinity).map(x=>x.id); const id=pick(this.rng,ids); t.ammo[id]=(t.ammo[id]||0)+1; }
+          if(t.human) this.cratesGot++;
+        }
+      });
+    }));
+    this.crates=this.crates.filter(c=>!c.got);
+    // 火区
+    this.fires.forEach(f=>{ f.t-=dt;
+      this.teams.forEach(t=>t.worms.forEach(w=>{
+        if(w.alive&&Math.abs(w.x-f.x)<26&&Math.abs(w.y-f.y)<20){ w.hp-=10*dt; if(w.hp<=0){ w.hp=0; w.alive=false; this.kills++; } }
+      }));
+    });
+    this.fires=this.fires.filter(f=>f.t>0);
+    // 虫子物理
+    this.teams.forEach(t=>t.worms.forEach(w=>{
+      if(!w.alive) return;
+      const wasAir=!w.onGround;
+      if(!w.onGround){
+        const prevY=w.y;
+        const oldVy=w.vy;
+        w.vy+=GRAV*dt;
+        if(w.parachute && w.vy>60) w.vy=60;
+        w.x+=w.vx*dt; w.y+=w.vy*dt;
+        w.vx*=0.995;
+        w.x=clamp(w.x, 8, W-8);   // 虫子不出地图边界（击飞也不行）
+        const gy=groundY(this.terrain,w.x);
+        if(w.vy>=0 && prevY+8<=gy && w.y+8>=gy){
+          w.y=gy-8; w.onGround=true;
+          const fallH=w.falling;
+          if(fallH>130 && !w.parachute){
+            const dmg=Math.min(50, Math.round((fallH-130)/8));
+            this.damageWorm(w, dmg, 0, 0, undefined);
+            if(w.alive) this.log.push(w.name+' 摔伤 '+dmg);
+          }
+          w.vy=0; w.vx=0; w.falling=0; w.parachute=false;
+        } else {
+          w.falling+=Math.max(0, w.vy*dt);
+        }
+      } else {
+        const gy=groundY(this.terrain,w.x);
+        if(w.y+8<gy-2){ w.onGround=false; w.falling=0; }
+        else w.y=gy-8;
+      }
+      // 落水即死
+      if(w.y>this.waterY){
+        w.alive=false; w.hp=0; this.kills++;
+        this.particles.push({kind:'splash', x:w.x, y:this.waterY, t:0, life:0.6});
+        this.log.push(w.name+' 掉进水里！');
+      }
+      // 烧伤
+      if(w.burn>0){ w.burn-=dt; w.hp-=6*dt; if(w.hp<=0){w.hp=0;w.alive=false;this.kills++;} }
+    }));
+    // 粒子
+    this.particles.forEach(p=>{ p.t+=dt; });
+    this.particles=this.particles.filter(p=>p.t<p.life);
+    // 阶段流转
+    if(this.phase==='flying'){
+      this.phaseT+=dt;
+      const quiet = !this.proj && !this.sheep && this.floaters.length===0 && !this.kamikazeWorm && this.torchT<=0 && this.drillT<=0;
+      if(quiet && this.phaseT>0.6){ this.phase='retreat'; this.phaseT=0; }
+      if(this.phaseT>14){ this.proj=null; this.sheep=null; this.floaters=[]; this.phase='retreat'; this.phaseT=0; }
+    } else if(this.phase==='retreat'){
+      this.phaseT+=dt;
+      if(this.phaseT>=RETREAT_TIME){
+        this.checkEnd();
+        if(this.status==='play') this.endTurn();
+      }
+    }
+    if(this.flashBang){ this.flashBang=false; }
+    this.checkEnd();
+  }
+} // end Engine
+
+/* ---------------- AI ---------------- */
+function solveShot(e, from, target, weaponId, rng){
+  const w=WMAP[weaponId];
+  const windA = w.wind? e.wind*9 : 0;
+  let best=null, bestD=1e9;
+  for(let ang=-170; ang<=170; ang+=4){
+    for(let pw=20; pw<=100; pw+=6){
+      const rad=ang*Math.PI/180;
+      const spd=(120+pw*4.6)*(weaponId==='grenade'?0.85:1);
+      let x=from.x+Math.cos(rad)*16, y=from.y-14+Math.sin(rad)*16;
+      let vx=Math.cos(rad)*spd, vy=Math.sin(rad)*spd;
+      let px=x, py=y;
+      for(let s=0;s<300;s++){
+        vx+=windA*0.016; vy+=GRAV*0.016;
+        px+=vx*0.016; py+=vy*0.016;
+        if(py>=groundY(e.terrain,px)||py>e.waterY||px<0||px>W) break;
+        if(Math.abs(px-target.x)<14 && Math.abs(py-(target.y-8))<18) break;
+      }
+      const d=Math.abs(px-target.x)+Math.abs(py-(target.y-8))*0.5;
+      if(d<bestD){ bestD=d; best={angle:ang, power:pw}; }
+    }
+  }
+  return best||{angle:-45, power:60};
+}
+function aiDecide(e){
+  if(e.status!=='play'||e.phase!=='aim') return;
+  const me=e.curWorm(); if(!me) return;
+  const team=e.curTeam();
+  const tgt=e.nearestEnemy();
+  if(!tgt){ e.endTurn(); return; }
+  const dx=tgt.x-me.x;
+  const dist=Math.abs(dx);
+  const err=e.aiSkill?e.aiSkill.aimErr:0.3;
+  const noise=()=> (e.rng()-0.5)*2*err*60;
+  // 斗殴模式：没有远程武器，走近敌虫再用近战
+  if(e.mode==='brats'){
+    if(dist<34){
+      e.aiMoveDir=0;
+      const melee=['firepunch','bat','axe','spartan'][Math.floor(e.rng()*4)];
+      if((team.ammo[melee]||0)>0){
+        me.facing=dx>0?1:-1;
+        e.selectWeapon(melee);
+        e.fireWeapon(WMAP[melee], 50);
+        return;
+      }
+    }
+    e.aiMoveDir = dx>0?1:-1;
+    return;
+  }
+  e.aiMoveDir=0;
+  if(dist<34 && e.rng()<0.8){
+    const melee=['firepunch','bat','axe','spartan'][Math.floor(e.rng()*4)];
+    if((team.ammo[melee]||0)>0){
+      me.facing=dx>0?1:-1;
+      e.selectWeapon(melee);
+      e.fireWeapon(WMAP[melee], 50);
+      return;
+    }
+  }
+  if(dist<150 && e.rng()<0.35){
+    const gun = (team.ammo['shotgun']||0)>0 ? 'shotgun' : ((team.ammo['uzi']||0)>0?'uzi':null);
+    if(gun){
+      e.selectWeapon(gun);
+      e.aim = dx>0? -10+noise()*0.3 : -170+noise()*0.3;
+      if(gun==='shotgun'){
+        e.fireWeapon(WMAP[gun], 50);
+        e.fireWeapon(WMAP[gun], 50);
+      } else e.fireWeapon(WMAP[gun], 50);
+      return;
+    }
+  }
+  if(dist>260 && e.rng()<0.25){
+    const tw = (team.ammo['airstrike']||0)>0?'airstrike':((team.ammo['homing']||0)>0?'homing':null);
+    if(tw){
+      e.selectWeapon(tw);
+      if(tw==='airstrike'){ e.targetX=tgt.x; e.fireWeapon(WMAP[tw], 50); }
+      else { const s=solveShot(e, me, tgt, 'homing', e.rng); e.aim=clamp(s.angle+noise(),-170,170); e.fireWeapon(WMAP[tw], s.power); }
+      return;
+    }
+  }
+  const useGrenade = e.rng()<0.35 && (team.ammo['grenade']||0)>0;
+  let wid = useGrenade?'grenade':'bazooka';
+  if((team.ammo[wid]||0)<=0) wid = (team.ammo['bazooka']||0)>0?'bazooka':((team.ammo['grenade']||0)>0?'grenade':null);
+  if(!wid){ // 没有任何远程弹药：走近用近战
+    e.aiMoveDir = dx>0?1:-1;
+    if(dist<34){
+      const melee=['firepunch','bat','axe','spartan'].find(id=>(team.ammo[id]||0)>0);
+      if(melee){ me.facing=dx>0?1:-1; e.selectWeapon(melee); e.fireWeapon(WMAP[melee], 50); }
+    }
+    return;
+  }
+  e.selectWeapon(wid);
+  const s=solveShot(e, me, tgt, wid, e.rng);
+  e.aim=clamp(s.angle+noise(), -170, 170);
+  e.fuse=2+Math.floor(e.rng()*3);
+  e.fireWeapon(WMAP[wid], clamp(s.power+noise()*0.3, 10, 100));
+}
+function autoPlay(e, opts){
+  opts=opts||{};
+  const maxTicks=opts.maxTicks||60*30*15;
+  const dt=1/30;
+  let ticks=0;
+  let decideT=0;
+  while(e.status==='play' && ticks<maxTicks){
+    if(e.phase==='aim'){
+      decideT-=dt;
+      if(decideT<=0){ decideT=0.4; aiDecide(e); }
+      // AI 移动（如斗殴模式走近敌虫）：带卡住跳跃
+      if(e.aiMoveDir && !e.curTeam().human){
+        const mw=e.curWorm();
+        if(mw){
+          const beforeX=mw.x;
+          e.moveWorm(mw, e.aiMoveDir, dt);
+          if(Math.abs(mw.x-beforeX)<0.01){
+            e._stuckT=(e._stuckT||0)+dt;
+            if(e._stuckT>0.6){ e.jumpWorm(mw, e.aiMoveDir); e._stuckT=0; }
+          } else e._stuckT=0;
+        }
+      }
+    }
+    e.step(dt);
+    ticks++;
+  }
+  return {result:e.status, ticks, seconds:+(ticks/30).toFixed(1), kills:e.kills,
+    turns:e.turn, winner:e.winner, level:e.level, mode:e.mode};
+}
+/* ---------------- 渲染 ---------------- */
+let cv=null, cx=null;
+function drawGame(e){
+  if(!cv){ cv=(typeof document!=='undefined')?document.getElementById('stage'):null; if(cv) cx=cv.getContext('2d'); }
+  if(!cx) return;
+  const g=cx;
+  const th=e.theme;
+  // 天空
+  const sky=g.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,th.sky[0]); sky.addColorStop(1,th.sky[1]);
+  g.fillStyle=sky; g.fillRect(0,0,W,H);
+  // 太阳/云
+  g.fillStyle='rgba(255,244,180,.9)'; g.beginPath(); g.arc(70,70,26,0,7); g.fill();
+  g.fillStyle='rgba(255,255,255,.75)';
+  [[150,90,40],[330,60,52],[420,140,36]].forEach(c=>{ g.beginPath(); g.ellipse(c[0],c[1],c[2],12,0,0,7); g.fill(); });
+  // 地形
+  g.beginPath(); g.moveTo(0,H);
+  for(let x=0;x<W;x++) g.lineTo(x, e.terrain.h[x]);
+  g.lineTo(W,H); g.closePath();
+  g.fillStyle=th.dirt; g.fill();
+  g.beginPath(); g.moveTo(0,e.terrain.h[0]);
+  for(let x=0;x<W;x++) g.lineTo(x, e.terrain.h[x]);
+  for(let x=W-1;x>=0;x--) g.lineTo(x, e.terrain.h[x]+14);
+  g.closePath(); g.fillStyle=th.ground; g.fill();
+  // 火区
+  e.fires.forEach(f=>{ g.fillStyle='rgba(255,120,20,.75)'; g.beginPath(); g.ellipse(f.x,f.y,24,7,0,0,7); g.fill();
+    g.fillStyle='#ffd23e'; g.beginPath(); g.ellipse(f.x,f.y-4,12,6,0,0,7); g.fill(); });
+  // 地雷
+  e.mines.forEach(m=>{ g.fillStyle='#222'; g.beginPath(); g.arc(m.x,m.y-3,5,0,7); g.fill(); g.fillStyle='#e74c3c'; g.fillRect(m.x-1,m.y-12,2,8); });
+  // 补给箱
+  e.crates.forEach(c=>{ g.fillStyle='#8a5a2b'; g.fillRect(c.x-9,c.y-9,18,18); g.fillStyle='#ffd76a'; g.fillRect(c.x-9,c.y-2,18,3); g.fillStyle='#fff'; g.font='11px sans-serif'; g.textAlign='center'; g.fillText(c.kind==='health'?'+':'?', c.x, c.y+4); });
+  // 虫子
+  e.teams.forEach((t,ti)=>{
+    t.worms.forEach(w=>{
+      if(!w.alive) return;
+      const isCur = e.curWorm()===w && e.status==='play';
+      g.save(); g.translate(w.x, w.y);
+      // 身体
+      g.fillStyle=t.color;
+      g.beginPath(); g.ellipse(0,-8,11,9,0,0,7); g.fill();
+      g.fillStyle='#ffb6c1';
+      g.beginPath(); g.ellipse(0,-8,9,7,0,0,7); g.fill();
+      // 眼睛
+      g.fillStyle='#fff'; g.beginPath(); g.arc(-3+w.facing*2,-13,3,0,7); g.arc(3+w.facing*2,-13,3,0,7); g.fill();
+      g.fillStyle='#222'; g.beginPath(); g.arc(-3+w.facing*3,-13,1.5,0,7); g.arc(3+w.facing*3,-13,1.5,0,7); g.fill();
+      // 头带
+      g.fillStyle=t.color; g.fillRect(-10,-17,20,4);
+      if(isCur){ g.strokeStyle='#ffd76a'; g.lineWidth=2; g.beginPath(); g.arc(0,-8,16,0,7); g.stroke(); }
+      g.restore();
+      // 名字+血条
+      g.font='10px sans-serif'; g.textAlign='center';
+      g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(w.x-18, w.y-34, 36, 4);
+      g.fillStyle= w.hp>50?'#7ec850':(w.hp>25?'#f1c40f':'#e74c3c');
+      g.fillRect(w.x-18, w.y-34, 36*Math.max(0,w.hp)/w.maxhp, 4);
+      g.fillStyle='#fff'; g.fillText(w.name+' '+Math.ceil(w.hp), w.x, w.y-38);
+    });
+  });
+  // 飞行物
+  if(e.proj){
+    const p=e.proj;
+    g.strokeStyle='rgba(255,255,255,.5)'; g.lineWidth=1.5; g.beginPath();
+    p.trail.forEach((pt,i)=>{ if(i===0) g.moveTo(pt.x,pt.y); else g.lineTo(pt.x,pt.y); }); g.stroke();
+    const ic={bazooka:'🚀',grenade:'💣',cluster:'💥',banana:'🍌',holy:'✝️',homing:'🎯',buffalo:'🐃',dragon:'🐉',bunker:'🕳️'}[p.kind]||'💣';
+    g.font='16px sans-serif'; g.textAlign='center'; g.fillText(ic, p.x, p.y+6);
+    if(p.kind==='grenade'||p.kind==='cluster'||p.kind==='banana'||p.kind==='holy'){
+      g.fillStyle='#fff'; g.font='10px sans-serif'; g.fillText(Math.max(0,p.fuse-p.t).toFixed(1), p.x, p.y-12);
+    }
+  }
+  // 绵羊
+  if(e.sheep){ const s=e.sheep; g.font='20px sans-serif'; g.textAlign='center'; g.fillText('🐑', s.x, s.y+6); }
+  // 下落物
+  e.floaters.forEach(f=>{
+    g.font='18px sans-serif'; g.textAlign='center';
+    const ic=f.kind==='missile'?'🚀':f.kind==='fireball'?'🔥':f.kind==='donkey'?'🫏':f.kind==='meteor'?'☄️':f.kind==='dynamite'?'🧨':'⛽';
+    g.fillText(ic, f.x, f.y+6);
+    if(f.placed){ g.fillStyle='#fff'; g.font='10px sans-serif'; g.fillText(Math.max(0,f.fuse-f.t).toFixed(1), f.x, f.y-12); }
+  });
+  // 粒子
+  e.particles.forEach(p=>{
+    const a=1-p.t/p.life;
+    if(p.kind==='boom'){
+      g.fillStyle='rgba(255,'+Math.floor(140*a+40)+',20,'+a+')';
+      g.beginPath(); g.arc(p.x,p.y,p.r*(0.6+0.6*a),0,7); g.fill();
+      g.fillStyle='rgba(255,220,120,'+a+')'; g.beginPath(); g.arc(p.x,p.y,p.r*0.5*a,0,7); g.fill();
+    } else if(p.kind==='poof'){
+      g.fillStyle='rgba(255,255,255,'+a+')'; g.font='22px sans-serif'; g.textAlign='center'; g.fillText('💨', p.x, p.y);
+    } else if(p.kind==='tracer'){
+      g.strokeStyle='rgba(255,230,120,'+a+')'; g.lineWidth=2; g.beginPath(); g.moveTo(p.x,p.y); g.lineTo(p.x2,p.y2); g.stroke();
+    } else if(p.kind==='bolt'){
+      g.strokeStyle='rgba(255,255,120,'+a+')'; g.lineWidth=3; g.beginPath(); g.moveTo(p.x,p.y-50); g.lineTo(p.x-8,p.y-20); g.lineTo(p.x+6,p.y); g.stroke();
+    } else if(p.kind==='splash'){
+      g.fillStyle='rgba(255,255,255,'+a+')'; g.font='18px sans-serif'; g.textAlign='center'; g.fillText('💦', p.x, p.y);
+    } else if(p.kind==='whiff'){
+      g.fillStyle='rgba(255,255,255,'+a+')'; g.font='12px sans-serif'; g.textAlign='center'; g.fillText('挥空！', p.x, p.y);
+    }
+  });
+  // 水
+  g.fillStyle=th.water; g.globalAlpha=0.85;
+  g.beginPath(); g.moveTo(0,e.waterY);
+  for(let x=0;x<=W;x+=16) g.lineTo(x, e.waterY+Math.sin((x+e.animT||0)*0.05)*3);
+  g.lineTo(W,H); g.lineTo(0,H); g.closePath(); g.fill(); g.globalAlpha=1;
+  // 瞄准线
+  if(e.phase==='aim' && e.status==='play'){
+    const me=e.curWorm();
+    if(me){
+      const w=WMAP[e.weapon];
+      if(w.type==='aim'||w.type==='fuse'){
+        const rad=e.aim*Math.PI/180;
+        g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=2; g.setLineDash([6,5]);
+        g.beginPath(); g.moveTo(me.x, me.y-14);
+        g.lineTo(me.x+Math.cos(rad)*70, me.y-14+Math.sin(rad)*70); g.stroke(); g.setLineDash([]);
+        g.fillStyle='#fff'; g.beginPath(); g.arc(me.x+Math.cos(rad)*70, me.y-14+Math.sin(rad)*70, 3, 0, 7); g.fill();
+      }
+      if(e.charging){
+        g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(60, 600, 360, 14);
+        g.fillStyle=e.power>80?'#e74c3c':'#ffd76a'; g.fillRect(60, 600, 360*e.power/100, 14);
+        g.fillStyle='#fff'; g.font='11px sans-serif'; g.textAlign='center'; g.fillText('力度 '+Math.round(e.power), W/2, 596);
+      }
+    }
+  }
+  // HUD
+  g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(0,0,W,54);
+  e.teams.forEach((t,ti)=>{
+    const alive=t.worms.filter(w=>w.alive);
+    const hp=alive.reduce((s,w)=>s+w.hp,0);
+    const max=t.worms.length*WORM_HP;
+    g.fillStyle=t.color; g.fillRect(8+ti*150, 8, 140, 8);
+    g.fillStyle='rgba(255,255,255,.25)'; g.fillRect(8+ti*150+140*hp/max, 8, 140*(1-hp/max), 8);
+    g.fillStyle='#fff'; g.font='11px sans-serif'; g.textAlign='left';
+    g.fillText(t.name+'  '+alive.length+'只  '+hp, 8+ti*150, 28);
+  });
+  g.fillStyle='#fff'; g.font='12px sans-serif'; g.textAlign='left';
+  const me=e.curWorm();
+  g.fillText('风 '+(e.wind>0?'→':'←')+' '+Math.abs(e.wind)+'   '+(e.phase==='aim'?'⏱ '+Math.ceil(e.turnT)+'s':'')+'   回合 '+e.turn+(e.suddenDeath?'  🌊水位上涨':''), 8, 46);
+  g.textAlign='right';
+  g.fillText((WMAP[e.weapon]?WMAP[e.weapon].cn:'')+'  引信 '+e.fuse+'s', W-8, 46);
+  if(me){
+    g.textAlign='center'; g.fillStyle='#ffd76a'; g.font='12px sans-serif';
+    g.fillText((e.turnIdx===0?'你的回合':'对手回合')+' · '+me.name, W/2, 70);
+  }
+  if(e.lastTaunt){ g.fillStyle='#ffe9a8'; g.font='13px sans-serif'; g.textAlign='center'; g.fillText('“'+e.lastTaunt+'”', W/2, 90); }
+  // 小地图
+  if(e.minimap){
+    g.fillStyle='rgba(0,0,0,.7)'; g.fillRect(W-130, 60, 120, 110);
+    g.strokeStyle='#fff'; g.strokeRect(W-130, 60, 120, 110);
+    for(let x=0;x<W;x+=4){ const y=60+ (e.terrain.h[x]/H)*100; g.fillStyle=th.ground; g.fillRect(W-130+x/4, y, 1, 2); }
+    e.teams.forEach(t=>t.worms.forEach(w=>{ if(!w.alive) return; g.fillStyle=t.color; g.fillRect(W-130+w.x/4-1, 60+(w.y/H)*100-1, 3, 3); }));
+  }
+  // 望远镜
+  if(e.binoc){
+    g.fillStyle='rgba(0,0,0,.45)'; g.fillRect(0,0,W,H);
+    g.strokeStyle='#ffd76a'; g.lineWidth=3; g.beginPath(); g.arc(W/2,H/2,150,0,7); g.stroke();
+    g.fillStyle='#fff'; g.font='13px sans-serif'; g.textAlign='center'; g.fillText('望远镜：再按 9 或点画面退出', W/2, H-20);
+  }
+  e.animT=(e.animT||0)+0.016;
+}
+
+/* ---------------- 界面 ---------------- */
+let save=loadSave();
+let eng=null;
+let uiMode='title';      // title | play | levels | custom | pack | ach | about | help | pause | end | tut
+let selLevel=1;
+let customCfg={mode:'deathmatch', theme:0, shape:0, players:1, skill:'reckless'};
+let tutStep=0;
+let rafId=0, lastTs=0;
+let keys={};
+
+function $(id){ return (typeof document!=='undefined')?document.getElementById(id):null; }
+function show(id){
+  ['ovlTitle','ovlMenu','ovlLevels','ovlCustom','ovlPack','ovlAch','ovlAbout','ovlHelp','ovlPause','ovlEnd','ovlTut'].forEach(o=>{ const el=$(o); if(el) el.classList.toggle('on', o===id); });
+}
+function toast(msg){
+  const t=$('toast'); if(!t) return;
+  t.textContent=msg; t.style.display='block';
+  clearTimeout(t._tm); t._tm=setTimeout(()=>{ t.style.display='none'; }, 2200);
+}
+function refreshStatus(){
+  const s=$('saveStatus'); if(s) s.textContent='存档：战役 '+save.campWins+'/24 关 · 击杀 '+save.kills+' · 胜 '+save.wins;
+  const a=$('achCount'); if(a) a.textContent=Object.keys(save.achievements||{}).length+' 成就 · '+save.campWins;
+}
+function titleMenu(){
+  uiMode='title'; show('ovlTitle');
+  const m=$('titleMenu'); if(!m) return;
+  const items=[
+    ['战役模式','24 关 · 4 派系', ()=>openLevels()],
+    ['快速对战','随机死亡竞赛', ()=>startQuick()],
+    ['自定义对战','模式 / 地形 / 对手自选', ()=>openCustom()],
+    ['射击场','全部武器随便练', ()=>startRange()],
+    ['新手教学','原版教学，一步步来', ()=>openTut()],
+    ['成就','8 项原版成就', ()=>openAch()],
+    ['玩法说明','操作与规则', ()=>openHelp()],
+    ['关于','原版出处与数值说明', ()=>openAbout()],
+  ];
+  m.innerHTML='';
+  items.forEach(it=>{
+    const b=document.createElement('button'); b.className='mbtn';
+    b.innerHTML=it[0]+'<span class="r">'+it[1]+'</span>';
+    b.onclick=it[2]; m.appendChild(b);
+  });
+  refreshStatus();
+}
+function openLevels(){
+  uiMode='levels'; show('ovlLevels');
+  const g=$('lvlGrid'); g.innerHTML='';
+  for(let n=1;n<=24;n++){
+    const L=campaignLevel(n);
+    const c=document.createElement('div');
+    c.className='lvlcell'+(n>save.campaignUnlocked?' locked':'')+(save.campaignDone[n]?' done':'');
+    c.textContent=n;
+    c.onclick=()=>{ selLevel=n; document.querySelectorAll('.lvlcell').forEach(x=>x.classList.remove('sel')); c.classList.add('sel');
+      const d=$('lvlDesc'); d.style.display='block';
+      d.textContent='第 '+n+' 关 · '+L.faction.cn+'（'+L.faction.name+'）第 '+L.sub+'/6 关\n'+L.faction.desc+'\n地形：'+L.theme.cn+' · '+L.shape.cn+' · '+L.worms+'v'+L.worms+' · AI：'+AI_SKILLS.find(s=>s.id===L.skill).cn;
+    };
+    g.appendChild(c);
+  }
+  $('lvlSub').textContent='已解锁到第 '+save.campaignUnlocked+' 关 · 已通关 '+save.campWins+' 关';
+  $('lvlStart').onclick=()=>{
+    const L=campaignLevel(selLevel);
+    startBattle({mode:'deathmatch', level:selLevel, faction:L.faction, aiSkill:L.skill, worms:L.worms, theme:L.theme, shape:L.shape, players:1});
+  };
+  $('lvlBack').onclick=titleMenu;
+}
+function openCustom(){
+  uiMode='custom'; show('ovlCustom');
+  const list=$('customList'); list.innerHTML='';
+  const mk=(label, cur, fn)=>{
+    const b=document.createElement('button'); b.className='mbtn';
+    b.innerHTML=label+'<span class="r">'+cur+'</span>'; b.onclick=()=>{ fn(); openCustom(); };
+    list.appendChild(b);
+  };
+  mk('模式', MODES.find(m=>m.id===customCfg.mode).cn, ()=>{ const i=MODES.findIndex(m=>m.id===customCfg.mode); customCfg.mode=MODES[(i+1)%MODES.length].id; });
+  mk('地形主题', TERRAIN_THEMES[customCfg.theme].cn, ()=>{ customCfg.theme=(customCfg.theme+1)%TERRAIN_THEMES.length; });
+  mk('地形', TERRAIN_SHAPES[customCfg.shape].cn, ()=>{ customCfg.shape=(customCfg.shape+1)%TERRAIN_SHAPES.length; });
+  mk('对手', customCfg.players===1?'你 vs AI':(customCfg.players===2?'你 vs 2 个 AI':'三人轮流（Pass\'n\'Play）'), ()=>{ customCfg.players=customCfg.players%3+1; });
+  mk('AI 难度', AI_SKILLS.find(s=>s.id===customCfg.skill).cn, ()=>{ const i=AI_SKILLS.findIndex(s=>s.id===customCfg.skill); customCfg.skill=AI_SKILLS[(i+1)%AI_SKILLS.length].id; });
+  const d=$('customDesc'); d.style.display='block';
+  d.textContent=MODES.find(m=>m.id===customCfg.mode).desc;
+  $('customStart').onclick=()=>{
+    startBattle({mode:customCfg.mode, level:0, aiSkill:customCfg.skill, worms:4, theme:TERRAIN_THEMES[customCfg.theme], shape:TERRAIN_SHAPES[customCfg.shape], players:customCfg.players});
+  };
+  $('customBack').onclick=titleMenu;
+}
+function openPack(){
+  if(!eng) return;
+  uiMode='pack'; show('ovlPack');
+  const g=$('packGrid'); g.innerHTML='';
+  const team=eng.curTeam();
+  $('packSub').textContent='当前武器：'+WMAP[eng.weapon].cn+' · 本回合'+(team.usedWeapon?'已开火':'未开火');
+  WEAPONS.forEach(w=>{
+    const ammo=team.ammo[w.id];
+    const c=document.createElement('div');
+    c.className='seedcard'+(eng.weapon===w.id?' sel':'')+((ammo||0)<=0?' locked':'');
+    c.innerHTML='<span class="ic">'+w.ic+'</span>'+w.cn+'<span class="cost">'+(ammo===Infinity?'∞':ammo)+'</span>';
+    c.onclick=()=>{
+      const err=eng.selectWeapon(w.id);
+      if(err){ toast(err); return; }
+      const d=$('packDesc'); d.style.display='block'; d.textContent=w.name+' · '+w.desc;
+      if(w.type==='target'&&eng.phase==='aim'&&eng.curTeam().human){ toast('点画面选择落点，再按开火'); }
+      if(w.type==='util'){ eng.fireWeapon(w, 0); if(w.id==='skip'||w.id==='surrender'||w.id==='lightning'||w.id==='parachute'){ closePack(); return; } }
+      openPack();
+    };
+    g.appendChild(c);
+  });
+  const d=$('packDesc'); d.style.display='block'; d.textContent=WMAP[eng.weapon].name+' · '+WMAP[eng.weapon].desc;
+  $('packClose').onclick=closePack;
+}
+function closePack(){ if(uiMode==='pack'){ uiMode='play'; show(null); } }
+function openAch(){
+  uiMode='ach'; show('ovlAch');
+  const l=$('achList'); l.innerHTML='';
+  ACHIEVEMENTS.forEach(a=>{
+    const got=save.achievements[a.id];
+    const d=document.createElement('div'); d.className='almitem';
+    d.innerHTML='<span class="ic">'+(got?'✅':'🔒')+'</span><b>'+a.name+'</b> '+a.desc;
+    l.appendChild(d);
+  });
+  $('achBack').onclick=titleMenu;
+}
+function openAbout(){
+  uiMode='about'; show('ovlAbout');
+  $('aboutBox').innerHTML='<h3>关于 · 原版出处</h3><p>原版：EA《Worms 2011 Armageddon》J2ME 英文版，MIDlet v4.2.66，2011-02-04 构建，来源 java.owoemu.com/4149.html，jar 已验 MANIFEST（705,296 B）。© 2011 Electronic Arts Inc. / Team 17。</p><p>考古：语言包 t_en 完整解出——36 个武器、6 种自定义模式、5 种地形主题、4 种地形、4 派系 × 6 关战役、34 个虫子名、8 项成就，全部按 jar 实名复刻。详见 ARCHAEOLOGY.md。</p><h3>数值说明（未冒充原版）</h3><p>jar 类文件已混淆，伤害/血量/回合时长等数值无法从原版提取，按百战天虫系列通行口径补齐：虫子 100 血、火箭炮满力约 50 伤、回合 45 秒、风力 −5…+5、15 回合后水位上涨、坠落超 130px 摔伤。EA 推广与内购内容未复刻。</p><p>玩法：竖屏回合炮战，4/6 移动、1/3 跳、2/8 瞄准、按住 5 蓄力开火、# 调引信、7 小地图、9 望远镜。落水即死。</p>';
+  $('aboutBack').onclick=titleMenu;
+}
+function openHelp(){
+  uiMode='help'; show('ovlHelp');
+  $('helpBox').innerHTML='<h3>玩法说明（原版教学译文）</h3><ul><li>4 / 6 或方向键左右移动。落水即死！</li><li>1 跳左、3 跳右；背身跳是后跳，跳得更高。</li><li>左软键打开武器背包，右软键暂停。</li><li>2 / 8 调整瞄准角度。部分武器有引信，按 # 调整。</li><li>蓄力武器：按住 5 蓄力，松手发射，力度越大飞得越远。</li><li>近战武器：靠近对手再用。速射武器：瞄准按 5 开火。</li><li>瞄准类武器：选目标点按 5 部署。</li><li>7 打开小地图，9 使用望远镜。</li><li>风会影响火箭炮等武器；手雷不受风影响。</li><li>从高处掉落会摔伤；火焰拳能穿透地形；霰弹枪一回合可开两枪。</li><li>补给箱会空投，拾取得武器或回血；15 回合后水位上涨，别拖太久。</li></ul>';
+  $('helpBack').onclick=titleMenu;
+}
+const TUT_STEPS=[
+  {t:'移动', b:'按 4 / 6 或 ←/→ 左右移动你的虫子。掉进水里会立刻死亡，小心边缘！'},
+  {t:'跳跃', b:'按 1 向左跳、3 向右跳。先转身再按跳是后跳，能跳得更高，翻过陡坡。'},
+  {t:'武器背包', b:'点「🎒 武器」或按 B 打开背包，选一把武器。火箭炮和手雷无限，其他武器有弹药数。'},
+  {t:'瞄准与蓄力', b:'按 2 / 8 调整角度；按住 5 蓄力，松手发射。力度越大飞得越远。注意左上角的风向！'},
+  {t:'手雷引信', b:'手雷不受风影响，但有引信：按 # 在 1–5 秒之间调整，落地弹跳几下才炸。'},
+  {t:'实战', b:'去射击场练练手：可以加假人、调风向，试遍全部 36 种武器。打完教学就去战役第 1 关吧！'},
+];
+function openTut(){
+  uiMode='tut'; tutStep=0; show('ovlTut'); renderTut();
+  $('tutNext').onclick=()=>{ tutStep++; if(tutStep>=TUT_STEPS.length){ save.tutDone=true; storeSave(save); titleMenu(); } else renderTut(); };
+  $('tutBack').onclick=titleMenu;
+}
+function renderTut(){
+  const s=TUT_STEPS[tutStep];
+  $('tutSub').textContent='第 '+(tutStep+1)+' / '+TUT_STEPS.length+' 步：'+s.t;
+  $('tutBox').innerHTML='<p>'+s.b+'</p>';
+  $('tutNext').textContent= tutStep>=TUT_STEPS.length-1 ? '完成教学 ✓' : '下一步 ▶';
+}
+function startBattle(opts){
+  save=loadSave();
+  eng=new Engine(Object.assign({save}, opts));
+  eng.keys=keys;
+  eng.startTurn();
+  uiMode='play'; show(null);
+  refreshStatus();
+  toast(opts.level?('第 '+opts.level+' 关：'+(opts.faction?opts.faction.cn:'')+'，开战！'):'战斗开始！');
+  loop();
+}
+function startQuick(){
+  const th=TERRAIN_THEMES[Math.floor(Math.random()*5)];
+  const sh=TERRAIN_SHAPES[Math.floor(Math.random()*4)];
+  startBattle({mode:'deathmatch', level:0, worms:4, theme:th, shape:sh, players:1, aiSkill:'vengeful', seed:(Math.random()*1e9)|0});
+}
+function startRange(){
+  save=loadSave();
+  eng=new Engine({save, mode:'deathmatch', dummyMode:true, worms:4, theme:TERRAIN_THEMES[0], shape:TERRAIN_SHAPES[0], seed:(Math.random()*1e9)|0});
+  eng.keys=keys;
+  eng.startTurn();
+  uiMode='play'; show(null);
+  toast('射击场：全部武器无限弹药，暂停菜单可加假人、调风');
+  loop();
+}
+function openPause(){
+  if(!eng||uiMode!=='play') return;
+  uiMode='pause'; show('ovlPause');
+  const l=$('pauseList'); l.innerHTML='';
+  const items=[
+    ['继续游戏','', ()=>{ uiMode='play'; show(null); }],
+    ['武器背包','', ()=>{ openPack(); }],
+    ['小地图','按 7 也可开关', ()=>{ eng.minimap=!eng.minimap; uiMode='play'; show(null); }],
+    ['望远镜','按 9 也可开关', ()=>{ eng.binoc=!eng.binoc; uiMode='play'; show(null); }],
+  ];
+  if(eng.dummyMode){
+    items.push(['加一只假人','', ()=>{ const d=eng.teams[1]; const w={name:'DUMMY '+(d.worms.length+1), hp:9999, maxhp:9999, x:60+Math.random()*360, y:300, vx:0, vy:0, alive:true, facing:1, falling:0, onGround:true, team:1, burn:0, parachute:false}; w.y=groundY(eng.terrain,w.x)-8; d.worms.push(w); uiMode='play'; show(null); toast('假人已加入'); }]);
+    items.push(['风向 +1','', ()=>{ eng.wind=Math.min(5,eng.wind+1); uiMode='play'; show(null); }]);
+    items.push(['风向 −1','', ()=>{ eng.wind=Math.max(-5,eng.wind-1); uiMode='play'; show(null); }]);
+    items.push(['补满弹药','', ()=>{ WEAPONS.forEach(w=>{ eng.curTeam().ammo[w.id]=w.ammo<0?Infinity:99; }); uiMode='play'; show(null); }]);
+  }
+  items.push(['投降认输','', ()=>{ eng.fireWeapon(WMAP['surrender'],0); }]);
+  items.push(['回主菜单','', ()=>{ eng=null; titleMenu(); }]);
+  items.forEach(it=>{
+    const b=document.createElement('button'); b.className='mbtn'; b.textContent=it[0];
+    b.onclick=it[2]; l.appendChild(b);
+  });
+  $('pauseSub').textContent='第 '+eng.turn+' 回合 · '+(eng.curWorm()?eng.curWorm().name:'');
+}
+function showEnd(){
+  uiMode='end'; show('ovlEnd');
+  const r=eng.result||{};
+  $('endTitle').textContent = r.result==='win'?'🎉 胜利！':(r.result==='lose'?'😢 失败':'🤝 平局');
+  $('endSub').textContent='回合 '+r.turns+' · 击杀 '+r.kills+' · 拾取补给 '+r.crates;
+  let txt='';
+  if(eng.level>0 && r.result==='win'){
+    txt='<p>第 '+eng.level+' 关通过！'+(eng.level<24?'已解锁第 '+(eng.level+1)+' 关。':'战役全部通关！')+'</p>';
+  } else if(eng.level>0){
+    txt='<p>第 '+eng.level+' 关未通过，再试一次吧。</p>';
+  } else {
+    txt='<p>'+(r.result==='win'?'对手全灭，干得漂亮！':'下次一定能赢。')+'</p>';
+  }
+  if(eng.log.length) txt+='<p>'+eng.log.join('<br>')+'</p>';
+  $('endBox').innerHTML=txt;
+  refreshStatus();
+  $('endMenu').onclick=()=>{ eng=null; titleMenu(); };
+  $('endAgain').onclick=()=>{
+    if(eng.level>0){ const L=campaignLevel(eng.level); startBattle({mode:'deathmatch', level:eng.level, faction:L.faction, aiSkill:L.skill, worms:L.worms, theme:L.theme, shape:L.shape, players:1}); }
+    else startQuick();
+  };
+}
+function loop(ts){
+  if(!eng) return;
+  const now=ts||0;
+  const dt=Math.min(0.05, lastTs?(now-lastTs)/1000:0.016);
+  lastTs=now;
+  if(uiMode==='play'){
+    // AI 回合自动决策
+    if(eng.status==='play' && eng.phase==='aim' && !eng.curTeam().human){
+      eng._aiT=(eng._aiT||0)+dt;
+      if(eng._aiT>0.8){ eng._aiT=0; aiDecide(eng); }
+      if(eng.aiMoveDir){
+        const mw=eng.curWorm();
+        if(mw){
+          const beforeX=mw.x;
+          eng.moveWorm(mw, eng.aiMoveDir, dt);
+          if(Math.abs(mw.x-beforeX)<0.01){
+            eng._stuckT=(eng._stuckT||0)+dt;
+            if(eng._stuckT>0.6){ eng.jumpWorm(mw, eng.aiMoveDir); eng._stuckT=0; }
+          } else eng._stuckT=0;
+        }
+      }
+    }
+    // 玩家按键移动
+    if(eng.status==='play' && eng.phase==='aim' && eng.curTeam().human){
+      const me=eng.curWorm();
+      if(me){
+        if(keys.left) eng.moveWorm(me,-1,dt);
+        if(keys.right) eng.moveWorm(me,1,dt);
+        if(keys.up) eng.aimAdjust(-1);
+        if(keys.down) eng.aimAdjust(1);
+        if(eng.jetting){
+          if(keys.up) me.vy-=520*dt;
+          if(keys.left) me.vx-=260*dt;
+          if(keys.right) me.vx+=260*dt;
+        }
+        if(eng.sheep&&eng.sheep.super){
+          if(keys.left) eng.sheep.vx-=260*dt;
+          if(keys.right) eng.sheep.vx+=260*dt;
+          if(keys.up) eng.sheep.vy-=260*dt;
+          if(keys.down) eng.sheep.vy+=200*dt;
+        }
+      }
+    }
+    eng.step(dt);
+    drawGame(eng);
+    if(eng.flashBang){ const f=$('flash'); if(f){ f.style.opacity='0.55'; setTimeout(()=>{ f.style.opacity='0'; }, 90); } }
+    if(eng.status!=='play'){ setTimeout(showEnd, 600); }
+  }
+  rafId=requestAnimationFrame(loop);
+}
+function bindInput(){
+  if(typeof document==='undefined') return;
+  const cvEl=$('stage');
+  // 画布点选：瞄准类武器选落点 / 望远镜退出
+  if(cvEl){
+    cvEl.addEventListener('pointerdown', (ev)=>{
+      if(!eng||uiMode!=='play') return;
+      const r=cvEl.getBoundingClientRect();
+      const x=(ev.clientX-r.left)/r.width*W, y=(ev.clientY-r.top)/r.height*H;
+      if(eng.binoc){ eng.binoc=false; return; }
+      const w=WMAP[eng.weapon];
+      if(w && w.type==='target' && eng.phase==='aim' && eng.curTeam().human && !eng.curTeam().usedWeapon){
+        eng.targetX=x; eng.fireWeapon(w, 50);
+      }
+    });
+  }
+  const hold=(id, on, off)=>{
+    const el=$(id); if(!el) return;
+    el.addEventListener('pointerdown', (e)=>{ e.preventDefault(); on(); });
+    el.addEventListener('pointerup', ()=>{ if(off) off(); });
+    el.addEventListener('pointerleave', ()=>{ if(off) off(); });
+  };
+  hold('btnLeft', ()=>{ keys.left=true; }, ()=>{ keys.left=false; });
+  hold('btnRight', ()=>{ keys.right=true; }, ()=>{ keys.right=false; });
+  hold('btnJump', ()=>{ if(eng&&eng.curWorm()) eng.jumpWorm(eng.curWorm(), eng.curWorm().facing); });
+  hold('btnAim', ()=>{ keys.aimCyc=true; if(eng) eng.aimAdjust(eng.aim>0?-1:1); }, ()=>{ keys.aimCyc=false; });
+  hold('btnFire', ()=>{ if(eng) eng.startCharge(); }, ()=>{ if(eng) eng.releaseFire(); });
+  hold('btnPack', ()=>{ if(eng&&uiMode==='play') openPack(); });
+  document.addEventListener('keydown', (e)=>{
+    const k=e.key;
+    if(k==='4'||k==='ArrowLeft') keys.left=true;
+    if(k==='6'||k==='ArrowRight') keys.right=true;
+    if(k==='2'||k==='ArrowUp') keys.up=true;
+    if(k==='8'||k==='ArrowDown') keys.down=true;
+    if(k==='1'&&eng&&eng.curWorm()) eng.jumpWorm(eng.curWorm(), -1);
+    if(k==='3'&&eng&&eng.curWorm()) eng.jumpWorm(eng.curWorm(), 1);
+    if(k==='5'&&eng) eng.startCharge();
+    if(k==='#'&&eng){ eng.fuse=eng.fuse%5+1; toast('引信 '+eng.fuse+' 秒'); }
+    if(k==='7'&&eng) eng.minimap=!eng.minimap;
+    if(k==='9'&&eng) eng.binoc=!eng.binoc;
+    if((k==='b'||k==='B')&&eng&&uiMode==='play') openPack();
+    if((k==='p'||k==='P'||k==='Escape')){
+      if(uiMode==='play') openPause();
+      else if(uiMode==='pause'){ uiMode='play'; show(null); }
+    }
+    if(k==='5'||k===' ') e.preventDefault();
+  });
+  document.addEventListener('keyup', (e)=>{
+    const k=e.key;
+    if(k==='4'||k==='ArrowLeft') keys.left=false;
+    if(k==='6'||k==='ArrowRight') keys.right=false;
+    if(k==='2'||k==='ArrowUp') keys.up=false;
+    if(k==='8'||k==='ArrowDown') keys.down=false;
+    if(k==='5'&&eng) eng.releaseFire();
+  });
+}
+if(typeof document!=='undefined'){
+  bindInput();
+  titleMenu();
+  if(!save.tutDone){
+    // 首次打开提示教学（不强制）
+  }
+}
+if(typeof window!=='undefined') window.__WORMS__={Engine,WEAPONS,WMAP,FACTIONS,TERRAIN_THEMES,TERRAIN_SHAPES,MODES,AI_SKILLS,WORM_NAMES,ACHIEVEMENTS,campaignLevel,autoPlay,aiDecide,solveShot,defaultSave,loadSave};
+if(typeof module!=='undefined'&&module.exports) module.exports={Engine,WEAPONS,WMAP,FACTIONS,TERRAIN_THEMES,TERRAIN_SHAPES,MODES,AI_SKILLS,WORM_NAMES,ACHIEVEMENTS,campaignLevel,autoPlay,aiDecide,solveShot,defaultSave,loadSave};
+</script>
+</body>
+</html>
