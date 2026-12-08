@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>FIFA 2016 · FIFA 16（J2ME 复刻）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#07130c; color:#e8ecf1; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+  body { min-height:100vh; padding:10px 6px 0; }
+  .station-head { max-width:480px; margin:0 auto 10px; padding:0 4px; }
+  .station-head .t { font-size:19px; font-weight:700; letter-spacing:1px; color:#7dff9e; }
+  .station-head .s { font-size:12px; color:#8b96a5; margin-top:2px; }
+  .station-status { max-width:480px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#aeb9c6; display:flex; justify-content:space-between; }
+  .phone { max-width:480px; margin:0 auto; background:linear-gradient(180deg,#0d2a16,#07130c); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+  .screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:480/640; }
+  canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#0b5d1e; touch-action:none; }
+  .ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; padding:12px; z-index:5; overflow:auto; }
+  .ovl.on { display:flex; }
+  #ovlTitle { background:radial-gradient(ellipse at 50% 28%, #0d4d22 0%, #0a2e15 58%, #04140a 100%); justify-content:center; }
+  #ovlTitle .logo { font-size:44px; font-weight:900; color:#fff; letter-spacing:2px; text-shadow:0 0 18px #1d9e46, 0 3px 0 #062a12; line-height:1.1; }
+  #ovlTitle .logo .g { color:#7dff9e; }
+  #ovlTitle .sub { margin-top:6px; color:#b8f5c8; font-size:13px; letter-spacing:3px; }
+  #ovlTitle .eng { margin-top:2px; color:#7ba889; font-size:10.5px; letter-spacing:2px; }
+  .menulist { margin-top:12px; display:flex; flex-direction:column; gap:6px; width:86%; }
+  .mbtn { position:relative; background:rgba(10,46,22,.92); border:1px solid #1d9e46; color:#eafff0; border-radius:8px; padding:8px 12px; font-size:15px; cursor:pointer; text-align:center; }
+  .mbtn:active { background:#14532a; }
+  .mbtn.dis { opacity:.38; pointer-events:none; }
+  .mbtn.sel { outline:2px solid #7dff9e; background:rgba(20,83,42,.95); }
+  .mbtn .r { float:right; color:#ffd98a; font-size:12.5px; }
+  .mbtn .kb { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#1d9e46; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px; }
+  #ovlMenu, #ovlTeams, #ovlSetup, #ovlPause, #ovlResult, #ovlSeason, #ovlCup, #ovlPro, #ovlTrain, #ovlShoot, #ovlFK, #ovlHelp, #ovlAbout, #ovlAch, #ovlLineup, #ovlDrill { background:rgba(4,20,10,.96); justify-content:flex-start; padding-top:10px; }
+  .mtitle { color:#7dff9e; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start; }
+  .msub { align-self:flex-start; color:#9dc8ab; font-size:12px; margin-top:3px; line-height:1.5; text-align:left; }
+  .mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.65; color:#eafff0; background:rgba(10,46,22,.9); border:1px solid #1d9e46; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap; }
+  .cardbox { background:linear-gradient(180deg,#0d2a16,#07130c); border:2px solid #1d9e46; border-radius:12px; padding:13px; width:94%; max-height:94%; overflow:auto; text-align:left; }
+  .cardbox h3 { color:#7dff9e; font-size:16px; margin-bottom:8px; letter-spacing:1px; }
+  .cardbox p, .cardbox li { font-size:13px; line-height:1.7; color:#eafff0; }
+  .cardbox ul { padding-left:18px; }
+  .rowbtns { display:flex; gap:8px; margin-top:12px; }
+  .rowbtns .mbtn { flex:1; text-align:center; }
+  .tabs { display:flex; gap:6px; margin-top:8px; width:100%; flex-wrap:wrap; }
+  .tabs .mbtn { flex:1; padding:6px 4px; font-size:12.5px; min-width:60px; }
+  .teamgrid { display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%; margin-top:10px; }
+  .teamcell { background:rgba(16,64,30,.9); border:1px solid #1d9e46; border-radius:8px; padding:7px 6px; font-size:12.5px; color:#eafff0; cursor:pointer; text-align:left; line-height:1.4; }
+  .teamcell b { display:block; font-size:13px; }
+  .teamcell span { color:#ffd98a; font-size:11px; }
+  .teamcell.sel { outline:2px solid #ffd76a; background:rgba(42,96,58,.95); }
+  .toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(4,20,10,.94); border:1px solid #1d9e46; color:#eafff0; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4; }
+  .softbar { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:10px; }
+  .softbtn { background:#0d2a16; color:#eafff0; border:1px solid #1d9e46; border-radius:9px; padding:9px 2px; font-size:13.5px; text-align:center; cursor:pointer; position:relative; user-select:none; }
+  .softbtn:active { background:#14532a; }
+  .softbtn.on { outline:2px solid #ffd76a; color:#ffd76a; }
+  .softbtn small { display:block; font-size:10px; color:#9dc8ab; }
+  .kbd-hint { max-width:480px; margin:8px auto 0; padding:0 6px 12px; font-size:11.5px; line-height:1.7; color:#7ba889; }
+  .kbd-hint b { color:#b8f5c8; }
+  .scoretable { width:100%; margin-top:8px; font-size:12.5px; line-height:1.8; color:#eafff0; text-align:left; }
+  .scoretable .row { display:flex; justify-content:space-between; border-bottom:1px solid rgba(125,255,158,.15); padding:2px 4px; }
+  .scoretable .row.me { color:#ffd76a; font-weight:700; }
+  .bigscore { font-size:34px; font-weight:900; color:#fff; margin:8px 0 2px; }
+  .bigscore small { font-size:14px; color:#9dc8ab; font-weight:400; }
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">⚽ FIFA 2016</div><div class="s">FIFA 16 · EA 2015 J2ME 英文版 HTML 复刻 · 第 9 款</div></div>
+<div class="station-status"><span id="saveStatus">存档：读取中…</span><span id="trophyStatus">🏆 <span id="achCount">0</span> / 12 成就</span></div>
+<div class="phone">
+  <div class="screen">
+    <canvas id="stage" width="480" height="640"></canvas>
+    <div class="flash" id="flash"></div>
+    <div class="toast" id="toast"></div>
+    <div class="ovl on" id="ovlTitle">
+      <div class="logo">FIFA <span class="g">16</span></div>
+      <div class="sub">带球 · 过人 · 射门 · 夺冠</div>
+      <div class="eng">EA SPORTS · 2015 · J2ME 复刻版</div>
+      <div class="menulist" style="margin-top:18px">
+        <div class="mbtn" id="btnTitleStart">▶ 开始比赛</div>
+        <div class="mbtn" id="btnTitleContinue">继续赛季 / 生涯</div>
+        <div class="mbtn" id="btnTitleHelp">玩法说明</div>
+        <div class="mbtn" id="btnTitleAbout">关于 · 考古来源</div>
+      </div>
+      <div class="msub" style="margin-top:14px;text-align:center">137 支俱乐部 + 10 支国家队 · 8 大模式<br>点按开始，或按 Enter</div>
+    </div>
+    <div class="ovl" id="ovlMenu">
+      <div class="mtitle">主菜单</div>
+      <div class="msub">原版菜单照录：QUICK MATCH / SEASON / VIRTUAL PRO / MY CUP / PENALTY SHOOTOUT / FREE KICK CHALLENGE / TRAINING GROUND / ECC COMPETITION</div>
+      <div class="menulist" id="menuList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnMenuBack">← 返回标题</div></div>
+    </div>
+    <div class="ovl" id="ovlTeams">
+      <div class="mtitle" id="teamsTitle">选择球队</div>
+      <div class="msub" id="teamsSub"></div>
+      <div class="tabs" id="leagueTabs"></div>
+      <div class="teamgrid" id="teamGrid"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnTeamsBack">← 返回</div><div class="mbtn" id="btnTeamsOk">确定 ✓</div></div>
+    </div>
+    <div class="ovl" id="ovlSetup">
+      <div class="mtitle" id="setupTitle">比赛设置</div>
+      <div class="msub" id="setupSub"></div>
+      <div class="menulist" id="setupList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnSetupBack">← 返回</div><div class="mbtn" id="btnSetupGo">开球 ▶</div></div>
+    </div>
+    <div class="ovl" id="ovlPause">
+      <div class="mtitle">暂停</div>
+      <div class="msub" id="pauseSub"></div>
+      <div class="menulist" id="pauseList"></div>
+    </div>
+    <div class="ovl" id="ovlResult">
+      <div class="mtitle" id="resultTitle">全场比赛结束</div>
+      <div class="bigscore" id="resultScore"></div>
+      <div class="msub" id="resultSub" style="text-align:center;align-self:center"></div>
+      <div class="scoretable" id="resultStats"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnResultMenu">主菜单</div><div class="mbtn" id="btnResultAgain">再踢一场</div></div>
+    </div>
+    <div class="ovl" id="ovlSeason">
+      <div class="mtitle" id="seasonTitle">赛季</div>
+      <div class="msub" id="seasonSub"></div>
+      <div class="scoretable" id="seasonTable"></div>
+      <div class="menulist" id="seasonList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnSeasonBack">← 主菜单</div></div>
+    </div>
+    <div class="ovl" id="ovlCup">
+      <div class="mtitle" id="cupTitle">杯赛</div>
+      <div class="msub" id="cupSub"></div>
+      <div class="scoretable" id="cupBracket"></div>
+      <div class="menulist" id="cupList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnCupBack">← 主菜单</div></div>
+    </div>
+    <div class="ovl" id="ovlPro">
+      <div class="mtitle" id="proTitle">虚拟职业球员</div>
+      <div class="msub" id="proSub"></div>
+      <div class="mdesc" id="proDesc"></div>
+      <div class="menulist" id="proList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnProBack">← 主菜单</div></div>
+    </div>
+    <div class="ovl" id="ovlTrain">
+      <div class="mtitle">训练场 TRAINING GROUND</div>
+      <div class="msub">原版五项教程：MOVEMENT / TACKLING / PASSING / SHOOTING / ADVANCED。练一项，拿评分。</div>
+      <div class="menulist" id="trainList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnTrainBack">← 主菜单</div></div>
+    </div>
+    <div class="ovl" id="ovlShoot">
+      <div class="mtitle">点球大战 PENALTY SHOOTOUT</div>
+      <div class="msub" id="shootSub"></div>
+      <div class="mdesc" id="shootDesc"></div>
+      <div class="menulist" id="shootList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnShootBack">← 主菜单</div></div>
+    </div>
+    <div class="ovl" id="ovlFK">
+      <div class="mtitle">任意球挑战 FREE KICK CHALLENGE</div>
+      <div class="msub" id="fkSub"></div>
+      <div class="mdesc" id="fkDesc"></div>
+      <div class="menulist" id="fkList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnFKBack">← 主菜单</div></div>
+    </div>
+    <div class="ovl" id="ovlLineup">
+      <div class="mtitle">球队阵容 TEAM LINE UP</div>
+      <div class="msub" id="lineupSub"></div>
+      <div class="scoretable" id="lineupList"></div>
+      <div class="tabs" id="formationTabs"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnLineupBack">← 返回</div></div>
+    </div>
+    <div class="ovl" id="ovlHelp">
+      <div class="mtitle">玩法说明</div>
+      <div class="cardbox"><h3>操作（原版照录）</h3>
+<p>移动：方向键 / 1 2 3 4 6 7 8 数字键<br>
+短传：点中键 / 5 键（轻点）<br>
+长传：按住中键 / 5 键<br>
+射门：按住 0 键蓄力，松开射门（蓄力越满力量越大）<br>
+快速射门：轻点 0 键<br>
+吊射：双击 0 键<br>
+换人：点中键 / 5 键（防守时）<br>
+铲断：按住中键 / 5 键再松开（防守时）<br>
+冲刺：按住 Shift 或屏幕右侧冲刺键<br>
+暂停：P 键或暂停键</p>
+<h3>触屏玩法</h3>
+<p>左半屏拖动跑位；点场上队友或蓝色箭头短传，橙色箭头长传；闪烁指示出现时点它打直塞；按住足球键蓄力射门；球在空中时点屏幕头球 / 凌空抽射。</p>
+<h3>比赛规则</h3>
+<p>比赛时长 2 / 3 / 5 分钟三档，上下半场；每场最多换 3 人；犯规可能吃黄牌，两黄变一红罚下；平局按设置打加时 / 点球。越位按简化规则：直塞接应不判越位（原版判定过严，复刻放宽，已在“关于”注明）。</p>
+<h3>模式</h3>
+<p>快速比赛、赛季（7 大联赛升降级）、虚拟职业球员（4 赛季生涯）、自创杯赛（8/16/32 队）、点球大战、任意球挑战、训练场、ECC 欧洲俱乐部杯。蓝牙多人对战原版需蓝牙，HTML 版改为同屏轮流踢点球。</p>
+</div>
+      <div class="rowbtns"><div class="mbtn" id="btnHelpBack">← 返回</div></div>
+    </div>
+    <div class="ovl" id="ovlAbout">
+      <div class="mtitle">关于 · 考古来源</div>
+      <div class="cardbox"><h3>FIFA 16（FIFA 2016）· EA 2015</h3>
+<p>原版：J2ME 手机游戏，EA 制作，2015 年发行，FIFA 官方授权、FIFPRO 授权真实球员。复刻来源：Java 游戏小站 https://java.owoemu.com/4060.html 单 jar（fifa2016.jar，1,265,699 字节），MANIFEST 验明：MIDlet-Name “FIFA 16”，版本 1.1.0，厂商 Electronic Arts Inc.，CLDC-1.1 / MIDP-2.0。</p>
+<h3>jar 实证了什么</h3>
+<p>语言包 t_en（35,034 字节）完整解出：8 大模式、13 种阵型、3 档难度、2/3/5 分钟比赛时长、天气、战术、换人规则、成就表、制作名单，全部照录进游戏。球队数据库 df409_0 解出 137 支俱乐部球队、每队 14 人 2015-16 真实阵容（队名与球员名均取自 jar，见 ARCHAEOLOGY.md）。</p>
+<h3>通行口径补齐（非原版数据，如实标注）</h3>
+<p>① 球队评分（72–92）与球员单项能力：jar 内属性字节为私有二进制，未解出，按 2015-16 赛季实力通行口径给定，仅用于平衡比赛。② 10 支国家队阵容：jar 里只有队名没有国家队球员名单，按 2015-16 通行阵容补齐。③ 射门力量、球员速度、门将扑救率、体能消耗、铲断成功率等数值：jar 无可读常量，按足球游戏通行口径补齐。④ 越位放宽、犯规简化、伤病略去：为手机可玩性做的简化。⑤ 赛季为单循环 + 升降级判定；原版“十个联赛”实证为 8 个（7 俱乐部联赛 + 国际队），以 jar 为准。</p>
+<h3>不复刻的部分</h3>
+<p>EA 推广与内购（dedomil.net / MORE EA GAMES）、蓝牙联机对战。</p>
+<p>本复刻为致敬性质的 HTML 重制，与 EA / FIFA 无关。</p></div>
+      <div class="rowbtns"><div class="mbtn" id="btnAboutBack">← 返回</div></div>
+    </div>
+    <div class="ovl" id="ovlAch">
+      <div class="mtitle">成就 · 最高分</div>
+      <div class="msub" id="achSub"></div>
+      <div class="scoretable" id="achList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnAchBack">← 主菜单</div></div>
+    </div>
+    <div class="ovl" id="ovlDrill">
+      <div class="mtitle" id="drillTitle">训练</div>
+      <div class="msub" id="drillSub"></div>
+      <div class="mdesc" id="drillDesc"></div>
+      <div class="menulist" id="drillList"></div>
+      <div class="rowbtns"><div class="mbtn" id="btnDrillBack">← 训练场</div></div>
+    </div>
+  </div>
+  <div class="softbar">
+    <div class="softbtn" id="sbPass">传球<small>5 / J</small></div>
+    <div class="softbtn" id="sbShoot">射门<small>0 / K（按住蓄力）</small></div>
+    <div class="softbtn" id="sbTackle">铲断<small>X</small></div>
+    <div class="softbtn" id="sbSprint">冲刺<small>Shift</small></div>
+    <div class="softbtn" id="sbSwitch">切换<small>Tab</small></div>
+    <div class="softbtn" id="sbPause">暂停<small>P</small></div>
+  </div>
+</div>
+<div class="kbd-hint">
+<b>键盘：</b>方向键/WASD 移动 · <b>5/J</b> 传球（按住=长传） · <b>0/K</b> 射门（按住蓄力，轻点=快速射门，双击=吊射） · <b>X</b> 铲断 · <b>Shift</b> 冲刺 · <b>Tab</b> 切换球员 · <b>P</b> 暂停<br>
+<b>触屏：</b>左半屏拖动跑位，右侧按钮传球/射门/铲断/冲刺；点球时点选射门区域，守门时点选扑救方向。
+</div>
+<script>
+var TEAMS={"ENG":[{"name":"Arsenal","code":"ARS","rating":88,"squad":["P.Čech","H. Bellerín","P.Mertesacker","L.Koscielny","Nacho Monreal","A.Ramsey","F.Coquelin","M.Özil","Santi Cazorla","A.Sánchez","O.Giroud","D.Ospina","M.Debuchy","K.Gibbs"]},{"name":"Aston Villa","code":"AVL","rating":74,"squad":["B.Guzan","L.Bacuna","M.Richards","C.Clark","J.Amavi","J.Ayew","A.Westwood","S.Sinclair","J.Veretout","I.Gueye","Yu","G.Agbonlahor","M.Bunn","J.Lescott"]},{"name":"Bournemouth","code":"BOU","rating":76,"squad":["A.Boruc","S.Francis","T.Elphick","S.Cook","C.Daniels","M.Ritchie","H.Arter","A.Surman","M.Pugh","J.King","C.Wilson","A.Federici","M.Gradel","G.Murray"]},{"name":"Chelsea","code":"CHE","rating":86,"squad":["T.Courtois","B.Ivanović","G.Cahill","J.Terry","Azpilicueta","Cesc Fàbregas","N.Matić","Pedro","E.Hazard","Willian","Diego Costa","A.Begović","K.Zouma","Zre"]},{"name":"Crystal Palace","code":"CRY","rating":78,"squad":["J.Ward","S.Dann","D.Delaney","P.Souaré","Y.Cabaye","W.Zaha","B.Sako","Za","J.Puncheon","C.Wickham","Iv","W.Hennessey","P.Bamford","Y.Bolasie"]},{"name":"Everton","code":"EVE","rating":82,"squad":["T.Howard","S.Coleman","J.Stones","P.Jagielka","L.Baines","G.Barry","A.Koné","Va","T.Cleverley","R.Barkley","R.Lukaku","Joel Robles","B.Oviedo","Jv"]},{"name":"Leicester City","code":"LEI","rating":86,"squad":["K.Schmeichel","R.De Laet","R.Huth","W.Morgan","J.Schlupp","R.Mahrez","A.King","D.Drinkwater","M.Albrighton","S.Okazaki","J.Vardy","M.Schwarzer","G.Inler","N.Kanté"]},{"name":"Liverpool","code":"LIV","rating":85,"squad":["S.Mignolet","N.Clyne","M.Škrtel","M.Sakho","J.Gomez","J.Henderson","J.Milner","Coutinho","J.Ibe","A.Lallana","C.Benteke","Vh","Á.Bogdán","D.Lovren"]},{"name":"Man City","code":"MCI","rating":88,"squad":["J.Hart","P.Zabaleta","V.Kompany","E.Mangala","A.Kolarov","Jesús Navas","Y.Touré","Fernandinho","R.Sterling","David Silva","S.Agüero","W.Caballero","B.Sagna","Yr"]},{"name":"Man Utd","code":"MUN","rating":86,"squad":["S.Romero","M.Darmian","C.Smalling","Hv","D.Blind","L.Shaw","M.Carrick","M.Schneiderlin","Juan Mata","M.Depay","M.Fellaini","W.Rooney","De Gea","A.Martial"]},{"name":"Newcastle Utd","code":"NEW","rating":76,"squad":["T.Krul","D.Janmaat","C.Mbemba","F.Coloccini","M.Haïdara","V.Anita","Zm","J.Colback","M.Sissoko","F.Thauvin","G.Wijnaldum","A.Mitrović","K.Darlow","S.Taylor"]},{"name":"Norwich City","code":"NOR","rating":74,"squad":["J.Ruddy","S.Whittaker","R.Martin","S.Bassong","Rm","R.Brady","G.Dorrans","A.Tettey","J.Howson","N.Redmond","W.Hoolahan","L.Grabban","D.Rudd","A.Wisdom"]},{"name":"Southampton","code":"SOU","rating":82,"squad":["M.Stekelenburg","Cédric","José Fonte","M.Yoshida","M.Targett","S.Davis","V.Wanyama","Im","D.Tadić","J.Rodriguez","S.Mané","G.Pellè","P.Gazzaniga","S.Caulker"]},{"name":"Stoke City","code":"STK","rating":79,"squad":["J.Butland","G.Johnson","G.Cameron","Marc Muniesa","Gr","E.Pieters","J.Walters","G.Whelan","I.Afellay","C.Adam","M.Diouf","S.Given","P.Wollscheid","X.Shaqiri"]},{"name":"Sunderland","code":"SUN","rating":75,"squad":["C.Pantilimon","B.Jones","S.Coates","Ed","Hu","A.Johnson","L.Cattermole","J.Lens","Zwa","S.Larsson","J.Defoe","V.Mannone","L.Bridcutt","Y.Kaboul"]},{"name":"Swansea City","code":"SWA","rating":78,"squad":["Ł.Fabiański","K.Naughton","F.Fernández","Cm","A.Williams","N.Taylor","J.Shelvey","Ki Sung Yueng","A.Ayew","J.Montero","G.Sigurðsson","B.Gomis","K.Nordfeldt","F.Tabanou"]},{"name":"Tottenham","code":"TOT","rating":87,"squad":["H.Lloris","K.Walker","T.Alderweireld","J.Vertonghen","B.Davies","E.Dier","N.Bentaleb","M.Dembélé","N.Chadli","C.Eriksen","H.Kane","M.Vorm","R.Mason","E.Lamela"]},{"name":"Watford","code":"WAT","rating":77,"squad":["Gomes","A.Nyom","Gw","S.Prödl","C.Cathcart","J.Holebas","I.Anya","E.Capoue","V.Behrami","Jurado","O.Ighalo","Vb","T.Deeney","R.Gilmartin"]},{"name":"West Brom","code":"WBA","rating":77,"squad":["B.Myhill","C.Dawson","J.Chester","J.Olsson","C.Brunt","C.Yacob","D.Fletcher","J.Morrison","S.Rondón","A.Lindegaard","R.Lambert","S.Berahino","J.Evans","Cr"]},{"name":"West Ham","code":"WHU","rating":83,"squad":["Adrián","C.Jenkinson","W.Reid","A.Ogbonna","A.Cresswell","M.Noble","C.Kouyaté","Pedro Obiang","D.Payet","D.Sakho","E.Valencia","D.Randolph","J.Collins","A.Carroll"]}],"ESP":[{"name":"Athletic Bilbao","code":"ATH","rating":83,"squad":["Iraizoz","De Marcos","Mikel San José","A.Laporte","Balenziaga","Susaeta","Iturraspe","Raúl García","Beñat","Muniaín","Aduriz","Herrerín","Gurpegi","Mikel Rico"]},{"name":"Atlético Madrid","code":"ATM","rating":88,"squad":["J.Oblak","Juanfran","J.Giménez","D.Godín","Filipe Luís","Óliver Torres","Gabi","Tiago","Koke","Fernando Torres","A.Griezmann","Moyá","S.Savić","F. Carrasco"]},{"name":"Celta Vigo","code":"CEL","rating":82,"squad":["Sergio","Hugo Mallo","Fontàs","G.Cabral","Jonny","D.Wass","F.Orellana","A.Fernández","P.Hernández","Nolito","Iago Aspas","Rubén Blanco","Sergi Gómez","N.Radoja"]},{"name":"Barcelona","code":"BAR","rating":92,"squad":["C.Bravo","Dani Alves","Piqué","J.Mascherano","Jordi Alba","L.Messi","I.Rakitić","Sergio Busquets","Iniesta","Neymar","L.Suárez","J.Mathieu","T.Vermaelen","Marc Bartra"]},{"name":"Getafe","code":"GET","rating":76,"squad":["Guaita","D.Suárez","S.Vergini","Ir","Alexis","En","Roberto Lago","Juan Rodriguez","M.Lacen","Pedro León","V. Rodríguez","Pablo Sarabia","Álvaro","B.Megyeri"]},{"name":"Granada","code":"GRA","rating":75,"squad":["A. Fernández","D.Foulquier","J.Babin","Mainz","C.Biraghi","Javi Márquez","Fran Rico","Rober Ibañez","Piti","Rochina","Y.El Arabi","I.Kelava","Miguel Lopes","Dória"]},{"name":"Levante","code":"LEV","rating":74,"squad":["Rubén","Iván López","Trujillo","David Navarro","Juanfran","Toño","José Mari","Verza","Camarasa","N.Ghilas","Deyverson","Ri","Diego Mariño","Pedro López"]},{"name":"Málaga","code":"MAL","rating":79,"squad":["C.Kameni","R.Rosales","M.Angeleri","Weligton","A.Boka","F.Tissone","Camacho","Ricardo Horta","N.Amrabat","Duda","Charles","G.Ochoa","Juan Carlos","Miguel Torres"]},{"name":"Rayo Vallecano","code":"RAY","rating":76,"squad":["Toño","Tito","Amaya","Zé Castro","Nacho","L.Bangoura","Trashorras","Baena","P.Ebert","Miku","Manucho","Cobeño","Dorado","R.Raţ"]},{"name":"Deportivo","code":"DEP","rating":77,"squad":["G.Lux","Laure","Arribas","Sidnei","Gj","Fernando Navarro","C.Borges","Mosquera","Juanfran","F.Fajr","Luis Alberto","Lucas Pérez","Fabricio","Lopo"]},{"name":"Espanyol","code":"ESP","rating":78,"squad":["Pau","Arbilla","Álvaro","E.Roco","Fuentes","José Cañas","Javi López","Montañés","Víctor Álvarez","Salva Sevilla","F.Caicedo","Ra","F.Bardi","M.Ciani"]},{"name":"Real Betis","code":"BET","rating":77,"squad":["Adán","C.Piccini","Hr","G.Pezzella","Bruno","J.Vargas","Xavi Torres","Joaquín","Portillo","Rubén Castro","Dani Giménez","H.Westermann","D.Digard","Dani Ceballos"]},{"name":"Real Madrid","code":"RMA","rating":91,"squad":["K.Navas","Carvajal","Pepe","Sergio Ramos","Marcelo","T.Kroos","L.Modrić","G.Bale","C. Ronaldo","J.Rodríguez","K.Benzema","Kiko Casilla","Danilo","R.Varane"]},{"name":"Real Sociedad","code":"SOC","rating":80,"squad":["G.Rulli","Carlos Martínez","D.Reyes","Iñigo MartínezlŲ-","Rubén Pardo","Illarramendi","Xabi Prieto","Bruma","C.Vela","Jonathas","Oier","Mikel Gonzalez","Canales","Granero"]},{"name":"Eibar","code":"EIB","rating":77,"squad":["Riesgo","Lillo","Ekiza","Iván Ramis","Ei","Luna","Dani García","A. González","Capa","Saúl Berjón","Arruabarrena","Sergi Enrich","Irureta","M.Dos Santos"]},{"name":"Sevilla","code":"SEV","rating":85,"squad":["Beto","Coke","A.Rami","M.Andreolli","B.Trémoulinas","Iborra","G.Krychowiak","Reyes","Vitolo","É.Banega","Llorente","Sergio Rico","Mariano","Y.Konoplyanka"]},{"name":"Las Palmas","code":"LPA","rating":76,"squad":["Javi Varas","David Simón","A.Alcaraz","Aythami Artiles","Bigas","Garrido","Roque","Nauzet Alemán","Jonathan Viera","Hernán","S.Araujo","Raúl Lizoain","Ángel","Valerón"]},{"name":"Valencia","code":"VAL","rating":83,"squad":["M.Ryan","Barragán","S.Mustafi","A.Abdennour","Gayà","Rodrigo","Parejo","Javi Fuego","André Gomes","P.Piatti","Negredo","Yoel","L.Orbán","Aderllan Santos"]},{"name":"Villarreal","code":"VIL","rating":85,"squad":["A.Aréola","Mario Gaspar","E.Bailly","Víctor Ruíz","Jaume Costa","Tomás Pina","Bruno","Samu Castillejo","Leo Baptistao","Soldado","M.Barbosa","B.Jokič","M.Musacchio","Manu Trigueros"]}],"ITA":[{"name":"Atalanta","code":"ATA","rating":78,"squad":["M.Sportiello","G.Bellini","G.Stendardo","G.Paletta","B.Dramé","A.Gómez","L.Cigarini","J.Kurtić","C.Carmona","M.Moralez","G.Denis","D.Bassi","M.Pinilla","D.Brivio"]},{"name":"Bologna","code":"BOL","rating":76,"squad":["A.Mirante","I.Mbaye","M.Oikonomou","L.Rossettini","A.Masina","S.Taïder","M.Brighi","E.Giaccherini","F.Zuculini","R.Acquafresca","M.Mancosu","Da Costa","D.Gastaldello","L.Crisetig"]},{"name":"Carpi","code":"CAR","rating":72,"squad":["Ž.Brkić","Wallace","C.Zaccardo","Zm","N.Spolli","R.Gagliolo","A.Lazzari","I.Cofie","A.Di Gaudio","Ryder","M.Borriello","F.Benussi","K.Lasagna","L.Marrone"]},{"name":"Chievo","code":"CHI","rating":77,"squad":["A.Bizzarri","N.Frey","A.Gamberini","B.Cesar","Pe","M.Gobbi","V.Birsa","I.Radovanovic","P.Hetemaj","L.Castro","S.Pellissier","A.Paloschi","A.Seculin","R.Meggiorini"]},{"name":"Empoli","code":"EMP","rating":78,"squad":["Ł.Skorupski","M.Zambelli","L.Tonelli","Pu","F.Barba","Mário Rui","A.Dioussé","P.Zieliński","D.Croce","R.Saponara","M.Maccarone","M.Pucciarelli","A.Pelagotti","M.Büchel"]},{"name":"Fiorentina","code":"FIO","rating":84,"squad":["C.Tătăruşanu","N.Tomović","G.Rodríguez","D.Astori","M.Pasqual","Mario Suárez","Borja Valero","J.Błaszczykowsk","J.Iličić","M.Fernández","N.Kalinić","L.Sepe","F.Roncaglia","G.Rossi"]},{"name":"Frosinone","code":"FRO","rating":71,"squad":["N.Leali","A.Rosi","L.Blanchard","M.Diakité","R.Crivello","D.Verde","R.Gucher","P.Sammarco","A.Tonev","F.Dionisi","S.Longo","M.Zappino","M.Ciofani","M.Carlini"]},{"name":"Genoa","code":"GEN","rating":79,"squad":["M.Perin","E.Muñoz","N.Burdisso","S.De Maio","D.Perotti","T.Rincón","A.Costa","B.Džemaili","D.Laxalt","S.Gakpé","G.Pandev","E.Lamanna","L.Pavoletti","C.Ansaldi"]},{"name":"Hellas Verona","code":"VER","rating":72,"squad":["Rafael","J.Sala","R.Márquez","V.Moras","S.Souprayen","A.Ioniţă","Rômulo","E.Hallfreðsson","B.Janković","L.Toni","G.Pazzini","F.Coppola","F.Helander","M.Albertazzi"]},{"name":"Inter","code":"INT","rating":85,"squad":["S.Handanovič","Montoya","Miranda","J.Murillo","Juan Jesus","G.Medel","G.Kondogbia","F.Guarín","S.Jovetić","M.Icardi","R.Palacio","J.Carrizo","Felipe Melo","N.Vidić"]},{"name":"Juventus","code":"JUV","rating":90,"squad":["G.Buffon","S.Lichtsteiner","L.Bonucci","G.Chiellini","P.Evra","C.Marchisio","S.Sturaro","P.Pogba","Hernanes","M.Mandžukić","Morata","Neto","P.Dybala","A.Barzagli"]},{"name":"Lazio","code":"LAZ","rating":83,"squad":["F.Marchetti","D.Basta","Maurício","S.Radu","A.Candreva","S.Lulić","L.Biglia","M.Parolo","Felipe Anderson","M.Klose","E.Berisha","B.Keita","Zh","W.Hoedt"]},{"name":"Milan","code":"MIL","rating":84,"squad":["Diego López","I.Abate","P.Mexès","A.Romagnoli","L.Antonelli","R.Montolivo","A.Bertolacci","G.Bonaventura","Luiz Adriano","C.Bacca","C.Abbiati","Alex","M.Balotelli","A.Poli"]},{"name":"Napoli","code":"NAP","rating":88,"squad":["José Reina","C.Maggio","Raúl Albiol","K.Koulibaly","E.Hysaj","M.Hamšik","M.Valdifiori","Allan","L.Insigne","G.Higuaín","D.Mertens","Gabriel","Henrique","David López"]},{"name":"Palermo","code":"PAL","rating":75,"squad":["S.Sorrentino","R.Vitiello","G.González","A.El Kaoutari","M.Jajalo","A.Rispoli","L.Rigoni","I.Chochev","A.Lazaar","R.Quaison","F.Vázquez","S.Colombi","A.Gilardino","S.Anđelković"]},{"name":"Roma","code":"ROM","rating":87,"squad":["W.Szczęsny","A.Florenzi","K.Manolas","Leandro Castán","V.Torosidis","M.Salah","R.Nainggolan","D.De Rossi","M.Pjanić","Iago Falqué","E.Džeko","Yr","M.De Sanctis","F.Totti"]},{"name":"Sampdoria","code":"SAM","rating":79,"squad":["E.Viviano","M.Cassani","M.Silvestre","N.Moisander","D.Mesbah","E.Barreto","Fernando","D.Ivan","R.Soriano","Eder","L.Muriel","A.Brignoli","C.Carbonero","A.Cassano"]},{"name":"Sassuolo","code":"SAS","rating":81,"squad":["A.Consigli","Š.Vrsaljko","P.Cannavaro","F.Acerbi","F.Peluso","D.Berardi","F.Magnanelli","S.Missiroli","A.Duncan","A.Floro Flores","G.Defrel","A.Pomini","D.Biondini","N.Sansone"]},{"name":"Torino","code":"TOR","rating":80,"squad":["D.Padelli","Bruno Peres","N.Maksimović","K.Glik","E.Moretti","Ym","Danilo Avelar","M.Benassi","D.Baselli","A.Acquah","M.López","F.Quagliarella","S.Ichazo","G.Vives"]},{"name":"Udinese","code":"UDI","rating":77,"squad":["O.Karnezis","T.Heurtaux","Danilo","I.Piris","M.Iturra","Edenílson","Zl","E.Badu","Bruno Fernandes","A.Adnan","C.Théréau","A.Di Natale","A.Meret","D.Zapata"]}],"FRA":[{"name":"Angers","code":"SCO","rating":79,"squad":["L.Butelle","V.Manceau","I.Traoré","Id","R.Thomas","Y.Andreu","F.Doré","Giu","R.Saïss","Gr","T.Mangani","A.Camara","G.Sunu","A.Letellier"]},{"name":"Monaco","code":"ASM","rating":84,"squad":["D.Subašić","Fabinho","A.Raggi","Fábio Coentrão","M.Pašalić","J.Toulalan","Bernardo Silva","Ivan Cavaleiro","Zwb","João Moutinho","G.Carrillo","Ir","P.Nardi","Wallace"]},{"name":"Guingamp","code":"EAG","rating":77,"squad":["J.Lössl","L.Jacobsen","C.Kerbrat","J.Sorbon","D.Lévêque","Fn","N.Benezet","M.Diallo","Y.Sankharé","T.Giresse","J.Briand","S.Privat","M.Samassa","B.Angoua"]},{"name":"Troyes","code":"TRO","rating":70,"squad":["D.Petric","Martins P.","M.Saunier","Rincón","Ie","L.Karaboué","T.Ayasse","J.Pi","S.Darbion","Y.Court","F.Camus","C.Jean","P.Bernardoni","C.Mavinga"]},{"name":"Lorient","code":"FCL","rating":77,"squad":["B.Lecomte","L.Gassama","Dr","W.Lautoa","F.Bellugou","V.Le Goff","B.Moukandjo","D.Ndong","W.Mesloub","R.Guerreiro","A.Waris","B.Jeannot","Ir","F.Chaigneau"]},{"name":"Nantes","code":"FCN","rating":78,"squad":["R.Riou","Y.Sabaly","K.Djidji","En","L.Cana","W.Moimbé","L.Deaux","A.Thomasson","V.Rongier","Adryan","K.Sigþórsson","Ir","E.Sala","M.Dupé"]},{"name":"Ajaccio","code":"GFC","rating":71,"squad":["C.Maury","A.Coeff","R.Filippi","P.Martinez","I.Sylla","Hv","I.Dia","A.Youga","D.Djoković","D.Ducourtioux","J.Le Moigne","J.Zoua","J.Goda","A.Mangane"]},{"name":"Lille","code":"LIL","rating":80,"squad":["V.Enyeama","S.Corchia","M.Baša","R.Civelli","D.Sidibé","S.Boufal","R.Mavuba","E.Bauthéac","F.Balmont","M.Obbadi","B.Guillaume","S.Elana","S.Sunzu","Ryan Mendes"]},{"name":"Montpellier","code":"MON","rating":78,"squad":["G.Jourdren","B.Dabo","Id","Hilton","R.Bensebaini","D.Congré","M.Sanson","J.Martin","P.Lasne","D.Bakar","R.Boudebouz","K.Bérigaud","J.Ligali","M.Deplagne"]},{"name":"Nice","code":"OGC","rating":82,"squad":["S.Pouplin","R.Genevois","M.Bodmer","M.Le Marchand","N.Hult","N.Mendy","V.Koziello","J.Seri","H.Ben Arfa","A.Pléa","V.Germain","M.Hassen","K.Gomis","P.Baysse"]},{"name":"Lyon","code":"OLY","rating":84,"squad":["A.Lopes","Rafael","Qre","S.Umtiti","H.Bedimo","M.Gonalons","J.Ferri","C.Tolisso","M.Valbuena","A.Lacazette","N.Fékir","M.Gorgelin","M.Biševac","C.Jallet"]},{"name":"Marseille","code":"OLY","rating":81,"squad":["S.Mandanda","B.Dja Djédjé","N.Nkoulou","K.Rekik","B.Mendy","R.Alessandrini","A.Barrada","L.Diarra","Lucas Silva","R.Cabella","M.Batshuayi","Y.Pelé","Rolando","M.Isla"]},{"name":"Bastia","code":"SCB","rating":76,"squad":["J.Hansen","A.Djiku","F.Modesto","S.Squillaci","F.Marange","Gm","M.Mostefa","Y.Cahuzac","F.Kamano","J.Palmieri","G.Danic","F.Ayité","J.Leca","M.Peybernès"]},{"name":"Caen","code":"SMC","rating":78,"squad":["R.Vercoutre","D.Appiah","S.Ben Youssef","D.Da Silva","E.Imorou","H.Bazile","J.Delaplace","N.Seube","J.Féret","V.Bessat","A.Delort","P.Reulet","A.Yahia","J.Adéoti"]},{"name":"Reims","code":"STA","rating":74,"squad":["K.Agassa","H.Traoré","Vd","A.Mandi","A.Weber","F.Signorino","Hr","F.Bulot","J.Kankava","N.De Préville","A.Devaux","P.Oniangué","Ym","Ir"]},{"name":"Rennes","code":"REN","rating":79,"squad":["B.Costil","S.Moreira","F.Diagne","Mexer","Gre","S.Armand","L.Baal","Y.Sylla","Pedro Henrique","P.Ntep","G.Sio","O.Sorin","M.Zeffane","J.Quintero"]},{"name":"Toulouse","code":"TOU","rating":76,"squad":["M.Goicoechea","M.Tisserand","J.Kana-Biyik","U.Spajić","Gn","William Matheus","E.Didot","J.Akpa Akpro","T.Doumbia","Ó.Trejo","M.Braithwaite","W.Ben Yedder","A.Ahamada","S.Yago"]}],"TUR":[{"name":"Akhisarspor","code":"AKH","rating":75,"squad":["M.Lukač","A.Cebe","Douglão","C.Osmanpaşa","K.Keleş","Custódio","A.Özdemir","G.Vural","H.Çolak","A.Çeviker","H.Kabze","B.Körk","M.Yüce","M.Çelik"]},{"name":"Antalyaspor","code":"ANT","rating":76,"squad":["S.Fornezzi","Ö.Kandemir","Diego Ângelo","L.Gör","J.Kvesic","K.Bekmezci","Chico","E.Başsan","D.Lazarević","E.Kılıç","O.Čelůstka","Guilherme","J.Makoun","Wk"]},{"name":"Beşiktaş","code":"BJK","rating":84,"squad":["T.Zengin","A.Beck","Rhodolfo","E.Gülüm","D.Tošić","A.Hutchinson","O.Özyakup","G.Töre","O.Şahan","Quaresma","M.Gomez","G.Güvenç","Ramon Motta","K.Frei"]},{"name":"Bursaspor","code":"BUR","rating":78,"squad":["F.Günok","L.Advíncula","S.Aziz","T.Sivok","A.Behich","S.Cinaz","C.Jorquera","B.Dzsudzsák","Isaac Cuenca","Josué","S.Yıldırım","H.Tekin","T.Necid","M.Stoch"]},{"name":"Eskişehirspor","code":"ESK","rating":73,"squad":["R.Boffin","N.Toko","Ht","J.Akaminko","Vm","S.Coşkun","A.Karaer","O.Bayramoğlu","Xr","A.Öztürk","R.Lawal","M.Defederico","N.Ben Khalifa","T.Gekas"]},{"name":"Fenerbahçe","code":"FEN","rating":84,"squad":["V.Demirel","Ş.Özbayrakli","S.Kjær","Bruno Alves","C.Erkin","Raúl Meireles","Souza","Nani","Diego","M.Sow","Fabiano","A.Ba","M.Topal","L.Marković"]},{"name":"Galatasaray","code":"GAL","rating":83,"squad":["F.Muslera","S.Sarıoğlu","A.Chedjou","H.Balta","L.Carole","José Rodríguez","S.İnan","Y.Öztekin","L.Podolski","W.Sneijder","B.Yılmaz","C.Gönen","T.Çamdal","S.Kaya"]},{"name":"Gaziantepspor","code":"GAZ","rating":74,"squad":["Z.Karcemarskas","B.Yardımcı","E.Süme","O.Vranješ","Marçal","D.Larsson","J.Chibuike","Abuda","Hrl","O.Türk","A.Camara","M.Demir","B.Sevim","M.Sedef"]},{"name":"Gençlerbirliği","code":"GEN","rating":75,"squad":["F.Kaplan","A.Oğuz","A.Çalık","W.Atta","I.Latovlevici","Ó.Skúlason","D.Kaya","N.Tomić","G.Landel","B.Stancu","M.El Kabir","J.Hopf","H.Balioğlu","G.Koçer"]},{"name":"Kasımpaşa","code":"KAS","rating":77,"squad":["A.Isaksson","V.Sarı","J.Omeruo","Rd","Titi","F.Kiraz","R.Donk","Castro","A.Yılmaz","T.Torun","Ó.Scarione","A.Büyük","E.Birniçan","O.Veigneau"]},{"name":"Kayserispor","code":"KYS","rating":75,"squad":["H.Arıkan","C.Can","M.Simić","L.Mabiala","Ö.Bayram","İ.Dağaşan","S.Mijailović","D.Türüç","D.Biseswar","B.Özbek","Derley","Ir","K.Erdoğan","M.Akbaş"]},{"name":"Konyaspor","code":"KON","rating":78,"squad":["S.Kırıntılı","Ö.Şahiner","Dossa Júnior","J.Vuković","M.Uslu","S.Holmén","V.Fındıklı","I.Sissoko","A.Meha","A.Traoré","R.Bajić","M. Felgueiras","S.Ay","S.Alibaz"]},{"name":"Başakşehir","code":"BAS","rating":79,"squad":["V.Babacan","U.Uçar","Y.Ayhan","B.İrtegün","F.Öztorun","M.Tekdemir","E.Belözoğlu","E.Višća","Doka","Mossoró","S.Şentürk","U.Ceylan","A.Epureanu","S.Badji"]},{"name":"Mersin","code":"MIY","rating":72,"squad":["N.Mihaylov","S.Balcı","E.Özarslan","M.Mitrović","G. Vederson","R.Pedriel","Kr","M.Ceylan","L.Sadiku","O.Delibalta","Hr","P.Nakoulma","Welliton","M.Yıldırım"]},{"name":"Sivasspor","code":"SIV","rating":74,"squad":["E.Šetkus","Cicinho","Y.İncedemir","Gi","Ü.Kurt","E.Kaş","A.Koçak","H.Özmert","İ.Akın","A.Chahechouhe","Y.Kurtuluş","B.Karadeniz","K.Çelikay","O.Gülle"]},{"name":"Trabzonspor","code":"TRA","rating":80,"squad":["O.Kıvrak","L.Cavanda","M.Yumlu","Hi","C.Medjani","K.Constant","Wu","O.Yokuşlu","Y.Erdoğan","E.Zengin","Ö.Hurmacı","Ó.Cardozo","E.Alvarado","Douglas"]},{"name":"Rizespor","code":"RIZ","rating":75,"squad":["C.Itandje","O.Ovacıklı","O.Viera","G.Oboabona","E.Albayrak","K.Altınay","R.Yalcin","S.Kaya","D.Kadah","A.Özek","L.Kweuke","G.Akkan","T.Chevalier","M.Akyüz"]},{"name":"Osmanlıspor","code":"OSM","rating":76,"squad":["A.Şahin","H.Aslantaş","Ł.Szukała","B.Soro","Tiago Pinto","A.Umar","M.Güven","G.Torje","P.Ndiaye","M.Çağıran","R.Rusescu","Yr","Artur Moraes","U.Demirok"]}],"MEX":[{"name":"América","code":"AME","rating":82,"squad":["M.Muñoz","P.Aguilar","P.Goltz","M.Samudio","J.Güemez","A.Andrade","Hw","R.Sambueza","O.Martínez","O.Peralta","Ir","D.Benedetto","H.González","V.Alvarado"]},{"name":"Atlas","code":"ATS","rating":77,"squad":["M.Pinto","C.Arreola","Rc","F.Baloy","J.Valenzuela","G.Garza","Hr","E.Loboa","Jw","A.Ramírez","J.Medina","J.Zárate","Hw","A.González"]},{"name":"Chiapas","code":"CHI","rating":75,"squad":["J.Villalpando","L.Venegas","M. Mustafá","Eb","F.Araujo","J.Insaurralde","F.Silva","L.Rodríguez","E.Armenteros","S.Romero","A.Hurtado","O.Jiménez","A.Carreño","M.Vidangossy"]},{"name":"Cruz Azul","code":"CRZ","rating":79,"squad":["J.Corona","G.Flores","F.Rodríguez","J.Domínguez","Fábio Santos","Marc Crosas","G.Torrado","R.Ruiz","J.Rojas","C.Giménez","M.Vuoso","G.Allison","A.Rojas","F.Pinto"]},{"name":"Dorados","code":"DOR","rating":70,"squad":["L.Michel","N.Vidrio","J.Lacerda","M.Romero","W.Ayoví","M.Bravo","G.Hernández","S.Castillo","F.Arce","C.Suárez","R.Nurse","A.Frausto","J.Chávez","D.Arreola"]},{"name":"Guadalajara","code":"GUA","rating":78,"squad":["J.Rodríguez","R.López","C.Salcedo","O.Alanís","E.Hernández","J.Enríquez","C.Salcido","I.Brizuela","M.Ponce","M.Fabián","O.Bravo","R.Cota","C.Fierro","I.Castro"]},{"name":"León","code":"LEO","rating":79,"squad":["W.Yarbrough","F.Navarro","G.Burdisso","I.González","E.Velarde","E.Hernández","C.Peña","J.Vázquez","D.Burbano","Zwb","L.Montes","M.Boselli","Gn","C.Martínez"]},{"name":"Morelia","code":"MOR","rating":75,"squad":["C.Saucedo","H.Ruíz","E.Pérez","F.Erpen","M.Torsiglieri","C.Morales","D.Villalpando","C.Pellerano","J.Rodríguez","P.Velázquez","J.Cuero","C.Rodríguez","J.Huiqui","R.Millar"]},{"name":"Monterrey","code":"MTY","rating":82,"squad":["J.Orozco","R.Osorio","J.Basanta","S.Medina","E.Castillo","W.Gargano","N.Cardozo","C.Ramírez","E.Cardona","R.Funes Mori","D.Pabón","J.Ibarra","S.Meza","Fr"]},{"name":"Pachuca","code":"PAC","rating":80,"squad":["Ó.Pérez","J.Martínez","M.Herrera","A.Mosquera","H.Olvera","Fr","R.Botta","R.Pizarro","J.Hernández","E.Gutiérrez","H.Lozano","A.Nahuelpan","S.Sosa","O.Esparza"]},{"name":"Puebla","code":"PUE","rating":76,"squad":["C.Campestrini","Ó.Rojas","P.Araujo","En","R.Herrera","A.Cortés","Fr","F.Santos","L.Robles","F.Torres","C.Bermúdez","L.Rey","M.Alustiza","I.Villaseñor"]},{"name":"Querétaro","code":"QUE","rating":77,"squad":["Tiago Volpi","G.Corral","M.Martínez","Y.Corona","J.Bornstein","Danilinho","Wilson Tiago","William","E.Benítez","O.Pineda","Js","E.Villa","Gi","E.Hernández"]},{"name":"Santos Laguna","code":"SAN","rating":79,"squad":["A.Marchesín","J.Abella","C.Izquierdoz","N.Araujo","A.Aldrete","A.Escoboza","J.Molina","D.González","A.Rentería","Djaniny","J.Orozco","Ir","J.González","N.Calderón"]},{"name":"Tigres","code":"TIG","rating":83,"squad":["N.Guzmán","I.Jiménez","H.Ayala","Juninho","J.Torres Nilo","J.Damm","G.Pizarro","E.Arévalo Ríos","J.Aquino","Rafael Sóbis","A.Gignac","E.Palos","J.Torres","J.Guerrón"]},{"name":"Tijuana","code":"TIJ","rating":76,"squad":["F.Vilar","R.Salinas","M.Orozco","J.Gandolfi","L.Jiménez","Rm","J.Núñez","J.Arango","H.Martín","G.Hauche","D.Moreno","Ir","A.Zendejas","P.Arriola"]},{"name":"Toluca","code":"TOL","rating":79,"squad":["A.Talavera","Ó.Rojas","J.Silva","A.Galindo","P.Da Silva","G.Rodríguez","A.Ríos","M.Velasco","D.Bottinelli","F.Uribe","E.Triverio","L.Sánchez","C.Esquivel","F.Gamboa"]},{"name":"Pumas UNAM","code":"UNA","rating":78,"squad":["A.Palacios","J.Van Rankin","G.Alcoba","D.Verón","L.Fuentes","I.Sosa","Ir","J.Cortés","Hr","D.Cabrera","F.Martínez","E.Herrera","M.Britos","A.Saldívar"]},{"name":"Veracruz","code":"VER","rating":74,"squad":["M.Hernández","J.Paganoni","Hr","H.Cervantes","L.López","E.García","F.Meneses","J.Corona","G.Peñalba","J.Albín","E.Andrade","J.Furch","S.García","A.Zurdo"]}],"ARG":[{"name":"Argentinos Jrs.","code":"ARG","rating":74,"squad":["A.Gabbarini","P.Matricardi","M.Torrén","N.Freire","R.Lenis","C.Ledesma","L.Navarro","L.Cabral","F.Gallego","A.Franzoia","G.Castillejos","S.Giovini","J.Sabia","M.Giménez"]},{"name":"Olimpo","code":"BAH","rating":72,"squad":["N.Champagne","E.Parnisari","I.Furios","N.Moiraghi","J.Quiroga","H.Encina","Ir","J.Cobo","M.Vidal","D.Vega","Hr","G.Klusener","W.Acuña","E.Viola"]},{"name":"Banfield","code":"BAN","rating":76,"squad":["F.Pellegrino","N.Yeri","N.Bianchi Arce","S.Vittor","L.Civelli","M.Cuero","Hh","N.Domingo","J.Cazares","W.Erviti","F.Castillón","L.Viatri","Ii","E.Bologna"]},{"name":"Belgrano","code":"BEL","rating":76,"squad":["J.Olave","R.Saravia","C.Pérez","G.Turus","F.Álvarez","E.Rígoni","M.Bolatti","S.Prediger","L.Zelarayán","F.Márquez","M.Óbolo","P.Heredia","C.Lema","G.Farré"]},{"name":"Boca Juniors","code":"BOC","rating":83,"squad":["A.Orión","G.Peruzzi","F.Tobio","D.Díaz","N.Colazo","C.Erbes","P.Pérez","F.Gago","C.Tévez","S.Palacios","J.Calleri","G.Sara","A.Rolin","C.Meli"]},{"name":"Estudiantes","code":"EST","rating":78,"squad":["H.Navarro","L.Jara","S.Domínguez","L.Desábato","Á.Pereira","L.Acosta","I.Damonte","G.Gil Romero","J.Sánchez Miño","G.Fernández","Iv","E.Cerutti","A.Silva","J.Schunke"]},{"name":"Defensa y Justicia","code":"FLV","rating":74,"squad":["G.Arias","D.Martínez","E.Saveljich","E.Faccioli","R.Delgado","C.Rius","N.Bertocchi","E.Tellechea","E.Isnaldo","J.Rodríguez","S. Sotelo","P.Santillo","C.Matheu","N.Leyes"]},{"name":"Gimnasia LP","code":"GLP","rating":76,"squad":["N.Navarro","E.Bonifacio","O.Barsottini","M.Coronel","L.Licht","J.Rojas","Á.Fernández","F.Rinaudo","I.Fernández","M.Meza","A.Medina","Y.Bonnin","O.Benitez","J.Mendoza"]},{"name":"Godoy Cruz","code":"GOD","rating":77,"squad":["R.Rey","L.Ceballos","E.Burgos","L.Galeano","N.Zárate","G.Fernández","F.Zuqui","L.Jerez Silva","G.Giménez","Hr","G.Díaz","J.Ayoví","Ir","S.Moyano"]},{"name":"Independiente","code":"IND","rating":79,"squad":["D.Rodríguez","G.Toledo","M.Victorino","V.Cuesta","E.Papa","M.Pisano","J.Méndez","F.Mancuello","C.Rodríguez","L.Albertengo","J.Lucero","G.Montoya","H.Pellerano","J.Ortiz"]},{"name":"Lanús","code":"LAN","rating":80,"squad":["F.Monetti","C.Araujo","G.Gómez","D.Braghieri","M.Velázquez","M.Astina","G.Castellani","M.Fritzler","V.Ayala","L.Acosta","D.Stracqualursi","M.Ibáñez","F.Monteseirín","R.Martínez"]},{"name":"Aldosivi","code":"MDP","rating":73,"squad":["P.Campodonico","G.Díaz","F.León","M.Lequi","F.Canever","P.Lugüercio","M.Rivero","H.Lamberti","D.Lagos","Hr","R.Martínez","J.Sand","M.Vega","G.Ortiz"]},{"name":"Nueva Chicago","code":"MAT","rating":70,"squad":["A.Sánchez","M.Galarza","L.Acevedo","A.Masuero","M.Arias","A.Gagliardi","D.Lemos","S.Grazzini","R.Lentini","M.Carrasco","N.Tauber","L.Caballero","L.Prichoda","M.Puch"]},{"name":"Newell's","code":"NOB","rating":76,"squad":["O.Ustari","F.Escobar","M.Cáceres","V.López","M.Casco","M.Tonso","H.Villalba","D.Mateo","L.Mugni","M.Rodríguez","I.Scocco","L.Pocrnjic","L.Fernández","V.Figueroa"]},{"name":"Crucero del Norte","code":"POS","rating":69,"squad":["G.Caffa","A.Pérez","J.Barraza","G.Tomasini","M.Oliva","F.Vázquez","N.Olmedo","G.Chironi","F.Monserrat","Hr","N.Martínez","E.Álvarez","H.Ramírez","N.Dematei"]},{"name":"Quilmes","code":"QUI","rating":73,"squad":["W.Benítez","A.Alegre","D.Malrechauffe","J.Carli","E.Morales","R.Gómez","S.Romero","R.Braña","L.Godoy","M.Pérez Guedes","C.Bieler","F.Assmann","M.Uglessich","A.Scifo"]},{"name":"Racing Club","code":"RAC","rating":80,"squad":["S.Saja","G.Díaz","L.Lollo","N.Sánchez","L.Grimi","Hv","R.Noir","F.Cerro","E.Videla","W.Camacho","G.Bou","Iv","D.Milito","N.Ibáñez"]},{"name":"Atl. Rafaela","code":"RAF","rating":72,"squad":["C.De Giorgi","J.Sacks","S.Martínez","G.Ré","B.Urribarri","R.Depetris","A.Bastía","O.Ferreyra","Ir","G.Marino","R. Rojas","F.Parra","A.Werner","A.Barboza"]},{"name":"River Plate","code":"RIV","rating":82,"squad":["M.Barovero","G.Mercado","J.Maidana","Á. Balanta","L.Vangioni","M.Kranevitter","L.González","C.Sánchez","G.Martínez","L.Pisculichi","J.Saviola","J.Chiarini","E.Mammana","C.Mayada"]},{"name":"Rosario Central","code":"CEN","rating":79,"squad":["M.Caranta","P.Álvarez","A.Donatti","J.Pinola","C.Villagra","G.Colman","C.Delgado","J.Fernández","F.Cervi","M.Ruben","M.Larrondo","M.García","Y.Gómez Andrade","N.Domínguez"]},{"name":"San Lorenzo","code":"SLO","rating":81,"squad":["S.Torrico","J.Buffarini","M.Cetto","M.Yepes","E.Mas","H.Villalba","J.Mercier","N.Ortigoza","S.Blanco","M.Cauteruccio","M.Matos","J.Devecchi","M.Caruzzo","M.Rolle"]},{"name":"Arsenal Sarandí","code":"SAR","rating":73,"squad":["E.Andrada","M.Curado","M.Sarulyte","R. Valencia","C.Corvalán","F.Muñoz","I.Marcone","F.Lértora","R.Carrera","M.Caneo","S.Silva","Ii","A.Limia","J.Curbelo"]},{"name":"Temperley","code":"TEM","rating":72,"squad":["F.Crivelli","C.Chimino","G.Aguirre","I.Boggino","G.Bojanich","A.Arregui","A.Frezzotti","F.Sambueza","G.Esparza","E.Ledesma","J.Dinenno","N.Rodríguez","C.Paz","G.Aprile"]},{"name":"Tigre","code":"TIG","rating":75,"squad":["J.García","E.Godoy","G. Pirez","M.Echeverría","E.Goñi","L.Wílchez","H.Orzan","J.Arzura","J.Rodríguez","S.Rincón","C.Luna","J.Blengio","F.Sánchez","A.Pelletieri"]},{"name":"Unión","code":"UNI","rating":74,"squad":["N.Fernández","E.Brítez","L.Sánchez","G. Guerreño","M.Cardozo","F.Affranchino","M.Sánchez","Fr","M.Martínez","I.Malcorra","L.Gamba","C.Riaño","M.Castro","S.Zurbriggen"]}],"INT":[{"name":"Brazil","cn":"巴西","code":"BRA","rating":88,"squad":["Alisson","Dani Alves","Thiago Silva","Miranda","Marcelo","Casemiro","Fernandinho","Willian","Oscar","Neymar","Firmino","Coutinho","Hulk","David Luiz"]},{"name":"England","cn":"英格兰","code":"ENG","rating":85,"squad":["J.Hart","K.Walker","G.Cahill","C.Smalling","D.Rose","E.Dier","D.Alli","R.Sterling","W.Rooney","A.Lallana","H.Kane","J.Vardy","D.Sturridge","J.Henderson"]},{"name":"France","cn":"法国","code":"FRA","rating":88,"squad":["H.Lloris","B.Sagna","R.Varane","L.Koscielny","P.Evra","P.Pogba","B.Matuidi","A.Griezmann","D.Payet","A.Martial","O.Giroud","K.Coman","N.Kanté","A.Gignac"]},{"name":"Germany","cn":"德国","code":"GER","rating":90,"squad":["M.Neuer","P.Lahm","J.Boateng","M.Hummels","J.Hector","T.Kroos","S.Khedira","T.Müller","M.Özil","J.Draxler","M.Gómez","M.Götze","A.Schürrle","E.Can"]},{"name":"Italy","cn":"意大利","code":"ITA","rating":86,"squad":["G.Buffon","A.Barzagli","L.Bonucci","G.Chiellini","A.Florenzi","D.De Rossi","M.Verratti","E.Giaccherini","A.Candreva","Éder","G.Pellè","L.Insigne","C.Immobile","M.Parolo"]},{"name":"Korea Republic","cn":"韩国","code":"KOR","rating":76,"squad":["Kim Seung-gyu","Lee Yong","Kim Young-gwon","Hong Jeong-ho","Kim Jin-su","Ki Sung-yueng","Jung Woo-young","Lee Chung-yong","Koo Ja-cheol","Son Heung-min","Suk Hyun-jun","Ji Dong-won","Nam Tae-hee","Han Kook-young"]},{"name":"New Zealand","cn":"新西兰","code":"NZL","rating":70,"squad":["M.Marinovic","T.Smith","M.Boxall","W.Reid","D.Wynne","M.McGlinchey","A.Thomas","M.Rojas","K.Barbarouses","R.Kosta","C.Wood","S.Smeltz","S.Fallon","J.Brockie"]},{"name":"South Africa","cn":"南非","code":"RSA","rating":72,"squad":["I.Khune","S.Gaxa","M.Mathoho","T.Gould","T.Matlaba","D.Furman","A.Jali","T.Modise","O.Manyisa","K.Zwane","B.Parker","T.Ndulula","L.Mashaba","T.Kekana"]},{"name":"Spain","cn":"西班牙","code":"ESP","rating":89,"squad":["D.De Gea","Juanfran","G.Piqué","S.Ramos","J.Alba","S.Busquets","C.Fàbregas","D.Silva","A.Iniesta","Nolito","Á.Morata","Koke","Pedro","A.Aduriz"]},{"name":"United States","cn":"美国","code":"USA","rating":78,"squad":["B.Guzan","D.Yedlin","J.Brooks","M.Besler","F.Johnson","M.Bradley","J.Jones","G.Zardes","C.Dempsey","A.Bedoya","J.Altdore","B.Wood","D.Nagbe","C.Pulisic"]}]};
+var LEAGUES=[{"id":"ENG","en":"BARCLAYS PL","cn":"英格兰超级联赛","short":"英超"},{"id":"ESP","en":"Liga BBVA","cn":"西班牙甲级联赛","short":"西甲"},{"id":"ITA","en":"SERIE A TIM","cn":"意大利甲级联赛","short":"意甲"},{"id":"FRA","en":"LIGUE 1","cn":"法国甲级联赛","short":"法甲"},{"id":"TUR","en":"SÜPER LIG","cn":"土耳其超级联赛","short":"土超"},{"id":"MEX","en":"LIGA BANCOMER MX","cn":"墨西哥甲级联赛","short":"墨甲"},{"id":"ARG","en":"PRIMERA DIVISIÓN","cn":"阿根廷甲级联赛","short":"阿甲"},{"id":"INT","en":"INTERNATIONAL","cn":"国际队","short":"国家队"}];
+
+'use strict';
+// ---------- 工具 ----------
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function dist(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return Math.sqrt(dx*dx+dy*dy); }
+function mulberry(seed){ var t=seed>>>0; return function(){ t+=0x6D2B79F5; var r=Math.imul(t^t>>>15,1|t); r^=r+Math.imul(r^r>>>7,61|r); return ((r^r>>>14)>>>0)/4294967296; }; }
+function pick(rng,arr){ return arr[Math.floor(rng()*arr.length)]; }
+function el(id){ try{ return document.getElementById(id); }catch(e){ return null; } }
+function show(id,on){ var n=el(id); if(n) n.classList.toggle('on',!!on); }
+function showOnly(id){ var ids=['ovlTitle','ovlMenu','ovlTeams','ovlSetup','ovlPause','ovlResult','ovlSeason','ovlCup','ovlPro','ovlTrain','ovlShoot','ovlFK','ovlLineup','ovlHelp','ovlAbout','ovlAch','ovlDrill']; ids.forEach(function(x){ show(x, x===id); }); }
+var toastT=null;
+function toast(msg){ var n=el('toast'); if(!n) return; n.textContent=msg; n.style.display='block'; if(toastT) clearTimeout(toastT); toastT=setTimeout(function(){ n.style.display='none'; },2200); }
+function flash(){ var n=el('flash'); if(!n) return; n.style.opacity='0.85'; setTimeout(function(){ n.style.opacity='0'; },120); }
+
+// ---------- 常量（原版照录） ----------
+var FORMATIONS={
+ '4-4-2':[[.5,.05],[.15,.25],[.38,.22],[.62,.22],[.85,.25],[.15,.5],[.38,.47],[.62,.47],[.85,.5],[.35,.78],[.65,.78]],
+ '4-2-2-2':[[.5,.05],[.15,.25],[.38,.22],[.62,.22],[.85,.25],[.35,.4],[.65,.4],[.2,.6],[.8,.6],[.35,.8],[.65,.8]],
+ '4-1-3-2':[[.5,.05],[.15,.25],[.38,.22],[.62,.22],[.85,.25],[.5,.36],[.2,.58],[.5,.6],[.8,.58],[.35,.8],[.65,.8]],
+ '4-4-2 (D)':[[.5,.05],[.15,.25],[.38,.22],[.62,.22],[.85,.25],[.5,.36],[.2,.52],[.8,.52],[.5,.62],[.35,.8],[.65,.8]],
+ '4-5-1':[[.5,.05],[.15,.25],[.38,.22],[.62,.22],[.85,.25],[.12,.5],[.32,.45],[.5,.42],[.68,.45],[.88,.5],[.5,.8]],
+ '4-2-3-1':[[.5,.05],[.15,.25],[.38,.22],[.62,.22],[.85,.25],[.35,.38],[.65,.38],[.2,.6],[.5,.62],[.8,.6],[.5,.8]],
+ '4-3-2-1':[[.5,.05],[.15,.25],[.38,.22],[.62,.22],[.85,.25],[.25,.45],[.5,.42],[.75,.45],[.35,.62],[.65,.62],[.5,.8]],
+ '4-4-1-1':[[.5,.05],[.15,.25],[.38,.22],[.62,.22],[.85,.25],[.15,.5],[.38,.47],[.62,.47],[.85,.5],[.5,.66],[.5,.82]],
+ '4-3-3':[[.5,.05],[.15,.25],[.38,.22],[.62,.22],[.85,.25],[.25,.45],[.5,.42],[.75,.45],[.2,.8],[.5,.82],[.8,.8]],
+ '5-4-1':[[.5,.05],[.1,.22],[.3,.2],[.5,.18],[.7,.2],[.9,.22],[.15,.5],[.38,.47],[.62,.47],[.85,.5],[.5,.8]],
+ '5-3-2':[[.5,.05],[.1,.22],[.3,.2],[.5,.18],[.7,.2],[.9,.22],[.25,.45],[.5,.42],[.75,.45],[.35,.8],[.65,.8]],
+ '3-5-2':[[.5,.05],[.25,.22],[.5,.2],[.75,.22],[.12,.5],[.32,.45],[.5,.42],[.68,.45],[.88,.5],[.35,.8],[.65,.8]],
+ '3-4-3':[[.5,.05],[.25,.22],[.5,.2],[.75,.22],[.15,.5],[.38,.47],[.62,.47],[.85,.5],[.2,.8],[.5,.82],[.8,.8]]
+};
+var DIFFS={ easy:{ai:0.82,gk:0.78,aiShoot:0.42,aiPass:0.82,label:'简单 EASY'}, normal:{ai:1.0,gk:1.0,aiShoot:0.55,aiPass:0.9,label:'普通 NORMAL'}, hard:{ai:1.16,gk:1.22,aiShoot:0.68,aiPass:0.96,label:'困难 HARD'} };
+var WEATHERS=['SUNNY','RAINING','NIGHT','RAINY NIGHT'];
+var ACHIEVEMENTS=[
+ {id:'first_win',name:'首胜',desc:'赢下任意一场比赛'},
+ {id:'hattrick',name:'帽子戏法 Hat trick',desc:'一名球员单场进 3 球'},
+ {id:'thunderbolt',name:'雷霆远射 Thunderbolt',desc:'35 码外远射破门'},
+ {id:'cleansheet3',name:'铜墙铁壁 Solid Defence',desc:'连续 3 场零封对手'},
+ {id:'league',name:'联赛冠军 Won The League',desc:'赢得一个赛季冠军'},
+ {id:'cup',name:'杯赛冠军 Won The Cup',desc:'赢得一项杯赛冠军'},
+ {id:'promotion',name:'升级 Won Promotion',desc:'赛季结束升入更高级别'},
+ {id:'perfect10',name:'完美 10 分 Perfect 10',desc:'单场评分 10 分（进 5 球且零封）'},
+ {id:'goals40',name:'40 球先生 40 Goals',desc:'生涯累计进 40 球'},
+ {id:'volley',name:'凌空抽射 Volleyed strike',desc:'凌空 / 吊射破门'},
+ {id:'globe',name:'环球旅行家 Globe trotter',desc:'用 5 支不同联赛球队赢球'},
+ {id:'superstar',name:'超级巨星 Super Star',desc:'虚拟职业球员达到 Super Star 段位'}
+];
+var SAVE_KEY='fifa2016_save_v1';
+function defaultSave(){ return {ach:{},hs:{fk:0,shoot:0},goals:0,wins:0,leaguesWon:{},seasons:{},pro:null,cups:{},train:{},cleanStreak:0,winLeagues:{}}; }
+function loadSave(){ try{ var s=JSON.parse(localStorage.getItem(SAVE_KEY)); return s||defaultSave(); }catch(e){ return defaultSave(); } }
+function storeSave(s){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(s)); }catch(e){} }
+var SAVE=loadSave();
+function unlockAch(id){ if(!SAVE.ach[id]){ SAVE.ach[id]=1; storeSave(SAVE); toast('🏆 成就解锁：'+ACHIEVEMENTS.find(function(a){return a.id===id;}).name); refreshStatus(); } }
+function refreshStatus(){ var a=el('achCount'); if(a) a.textContent=Object.keys(SAVE.ach).length; var s=el('saveStatus'); if(s) s.textContent='存档：已保存 · 胜 '+SAVE.wins+' 场 · 进球 '+SAVE.goals+' 个'; }
+
+// ---------- 球场 ----------
+var PITCH={x0:24,y0:70,x1:456,y1:590,cx:240,cy:330,gw:120};
+function teamByIdx(lg,idx){ return TEAMS[lg][idx]; }
+function allTeamsFlat(){ var out=[]; LEAGUES.forEach(function(l){ TEAMS[l.id].forEach(function(t,i){ out.push({lg:l.id,idx:i,team:t}); }); }); return out; }
+function roleOf(i,form){ if(i===0) return 'GK'; var y=FORMATIONS[form][i][1]; return y<0.32?'DEF':(y<0.68?'MID':'FWD'); }
+function playerSpeed(role,rating){ var b=role==='GK'?92:(role==='FWD'?112:(role==='MID'?106:100)); return b+(rating-78)*0.9; }
+
+// ---------- 比赛引擎 ----------
+function Engine(opts){
+  opts=opts||{};
+  this.rng=mulberry(opts.seed||((Math.random()*1e9)|0));
+  this.home=opts.home; this.away=opts.away; // {lg,idx} 或 {team}
+  this.homeTeam=opts.home.team||TEAMS[opts.home.lg][opts.home.idx];
+  this.awayTeam=opts.away.team||TEAMS[opts.away.lg][opts.away.idx];
+  this.minutes=opts.minutes||2;
+  this.diff=DIFFS[opts.difficulty||'normal'];
+  this.diffId=opts.difficulty||'normal';
+  this.weather=opts.weather||'SUNNY';
+  this.knockout=!!opts.knockout;
+  this.etOption=opts.etOption||'pen'; // 'off' | 'et' | 'pen' | 'etpen'
+  this.mode=opts.mode||'quick';
+  this.formation=opts.formation||'4-4-2';
+  this.formationAway=opts.formationAway||'4-4-2';
+  this.userTeam=opts.userTeam||0; // 0=主队（玩家），1=客队
+  this.proIdx=(opts.proIdx===undefined?-1:opts.proIdx);
+  this.onEvent=opts.onEvent||null;
+  this.periodLen=this.minutes*30; // 每半场秒数（总时长一半）
+  this.etLen=30;
+  this.clock=0; this.period=1; this.state='kickoff'; this.stateT=1.0;
+  this.score=[0,0];
+  this.stats=[{shots:0,onTarget:0,passes:0,tackles:0,fouls:0,poss:0},{shots:0,onTarget:0,passes:0,tackles:0,fouls:0,poss:0}];
+  this.subsUsed=[0,0]; this.squadOff=[[],[]]; // 被换下球员索引
+  this.cards={};
+  this.msg=''; this.msgT=0;
+  this.ball={x:240,y:330,vx:0,vy:0,owner:null,lastTouch:0,loose:0};
+  this.input={mx:0,my:0,pass:false,shoot:false,tackle:false,sprint:false};
+  this.shootCharge=0; this.shootHeld=false; this.lastTapT=-9; this.lobNext=false;
+  this.passHoldT=0; this.passHeld=false;
+  this.kickoffTeam=0;
+  this.pen=null; this.penResult=null;
+  this.events=[];
+  this._aiT=0; this._gkT=0; this._switchT=0;
+  this.makePlayers();
+  this.resetPositions(0);
+}
+Engine.prototype.teamObj=function(t){ return t===0?this.homeTeam:this.awayTeam; };
+Engine.prototype.rating=function(t){ return this.teamObj(t).rating; };
+Engine.prototype.makePlayers=function(){
+  this.players=[[],[]];
+  for(var t=0;t<2;t++){
+    var team=this.teamObj(t);
+    for(var i=0;i<11;i++){
+      var role=roleOf(i, t===0?this.formation:this.formationAway);
+      this.players[t].push({team:t,idx:i,name:team.squad[i]||('球员'+(i+1)),role:role,x:240,y:330,hx:0,hy:0,vx:0,vy:0,speed:playerSpeed(role,team.rating),stam:100,controlled:false,stumble:0,card:0,sentOff:false,goals:0,assists:0,shots:0,passes:0,tackles:0,dive:0,diveT:0,aiT:this.rng()*0.3,hasBall:false});
+    }
+  }
+};
+Engine.prototype.attackDir=function(t){ // +1 攻向下（底线），-1 攻向上
+  var homeDown = this.period===1 || this.period===3;
+  if(t===0) return homeDown?1:-1;
+  return homeDown?-1:1;
+};
+Engine.prototype.goalY=function(t){ // t 队要攻破的球门 y
+  return this.attackDir(t)===1?PITCH.y1:PITCH.y0;
+};
+Engine.prototype.ownGoalY=function(t){
+  return this.attackDir(t)===1?PITCH.y0:PITCH.y1;
+};
+Engine.prototype.resetPositions=function(kickoffTeam){
+  this.kickoffTeam=kickoffTeam;
+  for(var t=0;t<2;t++){
+    var form=t===0?this.formation:this.formationAway;
+    for(var i=0;i<11;i++){
+      var p=this.players[t][i];
+      if(p.sentOff){ p.x=-100; p.y=-100; continue; }
+      var f=FORMATIONS[form][i];
+      var fy=f[1];
+      // 位置按进攻方向换算：fy=0 为本方球门，1 为对方球门
+      var sy;
+      if(this.attackDir(t)===1) sy=PITCH.y0+fy*(PITCH.y1-PITCH.y0);
+      else sy=PITCH.y1-fy*(PITCH.y1-PITCH.y0);
+      p.x=PITCH.x0+f[0]*(PITCH.x1-PITCH.x0);
+      p.y=sy; p.hx=p.x; p.hy=p.y; p.vx=0; p.vy=0; p.stumble=0; p.dive=0;
+    }
+  }
+  this.ball.x=240; this.ball.y=330; this.ball.vx=0; this.ball.vy=0; this.ball.loose=0;
+  var kp=this.players[kickoffTeam][9];
+  this.ball.owner=kp; kp.hasBall=true;
+  if(this.proIdx>=0) this.setControlled(this.players[this.userTeam][this.proIdx]);
+  else this.setControlled(this.nearestToBall(this.userTeam));
+  this.state='kickoff'; this.stateT=1.2;
+  this.shootCharge=0; this.shootHeld=false;
+};
+Engine.prototype.setControlled=function(p){
+  for(var t=0;t<2;t++) this.players[t].forEach(function(q){ q.controlled=false; });
+  if(p) p.controlled=true;
+  this.controlled=p||null;
+};
+Engine.prototype.nearestToBall=function(t){
+  var best=null,bd=1e9;
+  this.players[t].forEach(function(p){ if(p.sentOff) return; var d=dist(p.x,p.y,this.ball.x,this.ball.y); if(d<bd){bd=d;best=p;} },this);
+  return best;
+};
+Engine.prototype.carrier=function(){ return this.ball.owner; };
+Engine.prototype.event=function(type,data){ this.events.push({type:type,data:data,t:this.clock}); if(this.onEvent) this.onEvent(type,data); };
+Engine.prototype.setMsg=function(m,t){ this.msg=m; this.msgT=t||2.2; };
+Engine.prototype.step=function(dt){
+  dt=Math.min(dt,0.05);
+  if(this.msgT>0) this.msgT-=dt;
+  if(this.state==='over') return;
+  if(this.state==='kickoff'||this.state==='restart'||this.state==='half'||this.state==='goal'){
+    this.stateT-=dt;
+    if(this.stateT<=0){
+      if(this.state==='half'){ this.period=2; this.resetPositions(1-this.kickoffTeam); this.setMsg('下半场开始'); }
+      else if(this.state==='goal'){ this.resetPositions(1-this.lastScorer); }
+      else this.state='play';
+    }
+    if(this.state==='kickoff'||this.state==='restart') this.updateBall(dt);
+    return;
+  }
+  if(this.state==='pen'){ return; }
+  // 时钟
+  this.clock+=dt;
+  var limit=(this.period<=2)?this.periodLen:this.etLen;
+  if(this.clock>=limit){
+    this.clock=0;
+    if(this.period===1){ this.state='half'; this.stateT=2.5; this.setMsg('中场休息 HALF-TIME'); this.event('half',{}); return; }
+    if(this.period===2){
+      if(this.knockout && this.score[0]===this.score[1] && (this.etOption==='et'||this.etOption==='etpen')){ this.period=3; this.resetPositions(1-this.kickoffTeam); this.setMsg('加时赛 EXTRA TIME'); this.event('et',{}); return; }
+      if(this.knockout && this.score[0]===this.score[1]){ this.startPenalties(); return; }
+      this.finish(); return;
+    }
+    if(this.period===3){ // 加时结束
+      if(this.score[0]===this.score[1]){ this.startPenalties(); return; }
+      this.finish(); return;
+    }
+  }
+  this._aiT-=dt;
+  // 持球方控球时间
+  var c=this.carrier();
+  if(c) this.stats[c.team].poss+=dt;
+  this.updateControlled(dt);
+  this.updateAI(dt);
+  this.updateBall(dt);
+  this.checkSteals(dt);
+  this.updateGK(dt);
+  // 换人切换
+  this._switchT-=dt;
+};
+Engine.prototype.finish=function(){
+  this.state='over';
+  this.event('full',{score:this.score.slice()});
+  this.setMsg(this.score[0]===this.score[1]?'平局 FULL TIME':(this.score[this.userTeam]>this.score[1-this.userTeam]?'胜利 MATCH WON!':'失利 MATCH LOST'));
+};
+Engine.prototype.startPenalties=function(){
+  this.state='pen';
+  this.pen=new Shootout({home:this.home,away:this.away,userTeam:this.userTeam,diff:this.diffId,seed:(this.rng()*1e9)|0});
+  this.event('pen',{});
+  this.setMsg('点球决胜 PENALTIES');
+};
+Engine.prototype.updateControlled=function(dt){
+  var p=this.controlled;
+  if(!p||p.sentOff) return;
+  if(p.tackleCd>0) p.tackleCd-=dt;
+  if(p.stumble>0){ p.stumble-=dt; return; }
+  var mx=this.input.mx,my=this.input.my;
+  var len=Math.sqrt(mx*mx+my*my);
+  if(len>1){ mx/=len; my/=len; }
+  var sp=p.speed*(this.input.sprint&&p.stam>5?1.32:1)*(this.ball.owner===p?0.92:1);
+  if(this.input.sprint&&len>0.1) p.stam=Math.max(0,p.stam-dt*9);
+  else p.stam=Math.min(100,p.stam+dt*4);
+  p.vx=mx*sp; p.vy=my*sp;
+  p.x=clamp(p.x+p.vx*dt,PITCH.x0-14,PITCH.x1+14);
+  p.y=clamp(p.y+p.vy*dt,PITCH.y0-14,PITCH.y1+14);
+  p.faceX=mx||p.faceX||0; p.faceY=my||p.faceY||0;
+  // 射门蓄力
+  if(this.shootHeld && this.ball.owner===p){
+    this.shootCharge=clamp(this.shootCharge+dt/0.9,0,1);
+  }
+};
+Engine.prototype.aiMove=function(p,tx,ty,dt,speedMul){
+  var dx=tx-p.x, dy=ty-p.y, d=Math.sqrt(dx*dx+dy*dy);
+  if(d<4) return;
+  var sp=p.speed*(speedMul||0.92);
+  p.x+=dx/d*sp*dt; p.y+=dy/d*sp*dt;
+  p.x=clamp(p.x,PITCH.x0-14,PITCH.x1+14); p.y=clamp(p.y,PITCH.y0-14,PITCH.y1+14);
+};
+Engine.prototype.updateAI=function(dt){
+  var self=this;
+  var carrier=this.carrier();
+  for(var t=0;t<2;t++){
+    var isUser=(t===this.userTeam);
+    this.players[t].forEach(function(p){
+      if(p.sentOff||p.controlled) return;
+      if(p.stumble>0){ p.stumble-=dt; return; }
+      if(p.tackleCd>0) p.tackleCd-=dt;
+      p.aiT-=dt;
+      var role=p.role;
+      var gy=self.ownGoalY(t);
+      // 回位目标
+      var tx=p.hx, ty=p.hy;
+      // 阵型整体随球移动
+      var bx=self.ball.x, by=self.ball.y;
+      var shiftX=(bx-240)*0.35, shiftY=0;
+      if(self.attackDir(t)===1) shiftY=(by-330)*0.3; else shiftY=(330-by)*0.3;
+      if(role!=='GK'){ tx=clamp(p.hx+shiftX,PITCH.x0,PITCH.x1); ty=clamp(p.hy+shiftY,PITCH.y0,PITCH.y1); }
+      if(carrier && carrier.team===t){
+        // 本队持球：无球队员前插拉开
+        if(p!==carrier){
+          var dir=self.attackDir(t);
+          if(role==='FWD'||role==='MID'){ ty=clamp(ty+dir*46,PITCH.y0,PITCH.y1); }
+          if(p.aiT<=0){ p.aiT=0.3; }
+        } else {
+          // AI 持球推进
+          if(!isUser){
+            self.aiWithBall(p,dt);
+            return;
+          }
+        }
+      } else if(carrier && carrier.team!==t){
+        // 防守：最近两人逼抢，其余回位
+        var d=dist(p.x,p.y,carrier.x,carrier.y);
+        var mates=self.players[t].filter(function(q){return !q.sentOff&&q.role!=='GK';}).sort(function(a,b){return dist(a.x,a.y,carrier.x,carrier.y)-dist(b.x,b.y,carrier.x,carrier.y);});
+        if(mates[0]===p||mates[1]===p){
+          var spMul=isUser?1.12:(1.12*self.diff.ai);
+          self.aiMove(p,carrier.x,carrier.y,dt,spMul);
+          // AI 防守队员贴身时尝试铲断
+          if(!isUser && d<24 && p.aiT<=0){
+            p.aiT=0.8;
+            if(self.rng()<clamp(0.4+(self.rating(t)-self.rating(1-t))*0.01,0.25,0.6)){
+              self.stats[t].tackles++; p.tackles++;
+              self.ball.owner=null; carrier.hasBall=false;
+              self.ball.x=carrier.x; self.ball.y=carrier.y;
+              self.ball.vx=(p.x-carrier.x)*4; self.ball.vy=(p.y-carrier.y)*4;
+              self.ball.lastTouch=t; self.ball.loose=0.001;
+              carrier.stumble=0.5;
+              self.event('tackle',{by:p.name,ok:true,ai:true});
+            } else if(self.rng()<0.12){
+              self.giveFoul(p,carrier);
+            }
+          }
+          return;
+        }
+        // 堵传球路线：站到球与本方球门之间
+        tx=clamp((p.hx+carrier.x)/2,PITCH.x0,PITCH.x1);
+        ty=clamp((p.hy+gy)/2,PITCH.y0,PITCH.y1);
+      } else {
+        // 球自由：传球目标主动迎球，其余最近队员追球
+        if(self.ball.target===p){
+          var px2=bx+(self.ball.vx||0)*0.18, py2=by+(self.ball.vy||0)*0.18;
+          self.aiMove(p,px2,py2,dt,1.08);
+          return;
+        }
+        var dd=dist(p.x,p.y,bx,by);
+        var all=self.players[t].filter(function(q){return !q.sentOff&&q.role!=='GK';});
+        var near=all.sort(function(a,b){return dist(a.x,a.y,bx,by)-dist(b.x,b.y,bx,by);})[0];
+        if(near===p){ self.aiMove(p,bx,by,dt,1.05); return; }
+      }
+      if(role==='GK'){
+        var gkY=self.ownGoalY(t);
+        var gx=clamp(bx,190,290);
+        var gyy=gkY+(self.attackDir(t)===1?-16:16);
+        self.aiMove(p,gx,gyy,dt,0.8);
+        return;
+      }
+      self.aiMove(p,tx,ty,dt,0.9);
+    });
+  }
+  // 无人控球时自动切换到最近队员（职业模式锁定球员时不切换）
+  if(!carrier && this._switchT<=0 && this.proIdx<0){
+    this._switchT=0.5;
+    var np=this.nearestToBall(this.userTeam);
+    if(np && np!==this.controlled) this.setControlled(np);
+  }
+};
+Engine.prototype.aiWithBall=function(p,dt){
+  var dir=this.attackDir(p.team);
+  var gy=this.goalY(p.team);
+  var dGoal=dist(p.x,p.y,240,gy);
+  if(p.role==='GK'){ this.aiPass(p); return; }
+  var diffMul=this.diff.ai;
+  // 附近有防守队员 → 传球或射门
+  var opp=this.players[1-p.team];
+  var nearestOpp=null,nd=1e9;
+  opp.forEach(function(q){ if(q.sentOff) return; var d=dist(q.x,q.y,p.x,p.y); if(d<nd){nd=d;nearestOpp=q;} });
+  if(p.aiT<=0){
+    p.aiT=0.22+this.rng()*0.15;
+    if(dGoal<180 && this.rng()<0.45){
+      this.aiShoot(p,0.55+this.rng()*0.35);
+      return;
+    }
+    if(nd<38 && this.rng()<0.9){
+      this.aiPass(p);
+      return;
+    }
+    if(dGoal<150 && this.rng()<0.35){ this.aiShoot(p,0.5+this.rng()*0.4); return; }
+  }
+  // 带球推进
+  var tx=p.x+(this.rng()-0.5)*30;
+  var ty=p.y+dir*70;
+  // 绕开最近防守人
+  if(nearestOpp && nd<40){
+    tx=p.x+(p.x<nearestOpp.x?-40:40);
+  }
+  this.aiMove(p,clamp(tx,PITCH.x0,PITCH.x1),clamp(ty,PITCH.y0,PITCH.y1),dt,0.95*diffMul);
+};
+Engine.prototype.aiPass=function(p){
+  var self=this;
+  var mates=this.players[p.team].filter(function(q){ return q!==p&&!q.sentOff; });
+  if(!mates.length) return;
+  var dir=this.attackDir(p.team);
+  var scored=mates.map(function(q){
+    var adv=(q.y-p.y)*dir; // 向进攻方向为正
+    var d=dist(q.x,q.y,p.x,p.y);
+    return {q:q,s:adv*1.2-d*0.3+self.rng()*30};
+  }).sort(function(a,b){return b.s-a.s;});
+  var tgt=scored[0].q;
+  this.doPass(p,tgt, this.rng()<0.8?340:300, true);
+};
+Engine.prototype.doPass=function(from,to,speed,isAI){
+  if(!from||!to) return;
+  var d=dist(from.x,from.y,to.x,to.y);
+  if(d<1) return;
+  var lead=0.12;
+  var tx=to.x+ (to.vx||0)*lead, ty=to.y+(to.vy||0)*lead;
+  var dx=tx-from.x, dy=ty-from.y, dd=Math.sqrt(dx*dx+dy*dy);
+  this.ball.owner=null; from.hasBall=false;
+  this.ball.x=from.x; this.ball.y=from.y;
+  this.ball.vx=dx/dd*speed; this.ball.vy=dy/dd*speed;
+  this.ball.lastTouch=from.team; this.ball.loose=0.001;
+  this.ball.target=to;
+  this.stats[from.team].passes++;
+  from.passes++;
+  this._lastPasser=from;
+  if(from.team===this.userTeam){
+    // 传球后自动切换到接应队员
+    this.setControlled(to);
+  }
+  this.event('pass',{from:from.name,to:to.name});
+};
+Engine.prototype.pressPass=function(hold){
+  var p=this.controlled;
+  if(!p||this.state!=='play') return;
+  var carrier=this.carrier();
+  if(carrier&&carrier.team===this.userTeam){
+    if(carrier!==p) return;
+    // 选传球目标：按移动方向
+    var mates=this.players[this.userTeam].filter(function(q){ return q!==carrier&&!q.sentOff; });
+    var mx=this.input.mx,my=this.input.my;
+    if(Math.abs(mx)<0.2&&Math.abs(my)<0.2){ my=this.attackDir(this.userTeam); mx=0; }
+    var best=null,bs=-1e9;
+    mates.forEach(function(q){
+      var dx=q.x-carrier.x, dy=q.y-carrier.y, d=Math.sqrt(dx*dx+dy*dy)||1;
+      var align=(dx*mx+dy*my)/d;
+      var s=align*2-d*0.004;
+      if(s>bs){bs=s;best=q;}
+    });
+    if(best) this.doPass(carrier,best,hold?300:350,false);
+  } else {
+    // 防守时按传球键 = 切换球员
+    var np=this.nearestToBall(this.userTeam);
+    if(np) this.setControlled(np);
+  }
+};
+Engine.prototype.pressShootStart=function(){
+  if(this.state!=='play') return;
+  var p=this.controlled;
+  if(!p) return;
+  var c=this.carrier();
+  if(c&&c.team===this.userTeam&&c===p){
+    this.shootHeld=true; this.shootCharge=0;
+  }
+};
+Engine.prototype.releaseShoot=function(){
+  var p=this.controlled;
+  if(!this.shootHeld) return;
+  this.shootHeld=false;
+  var c=this.carrier();
+  if(!p||!c||c!==p||this.state!=='play'){ this.shootCharge=0; return; }
+  var now=this.clock;
+  var dbl=(now-this.lastTapT)<0.35;
+  this.lastTapT=now;
+  var power=this.shootCharge;
+  if(power<0.12){ // 轻点 = 快速射门
+    power=0.35;
+  }
+  if(dbl) this.shoot(p,power,true);
+  else this.shoot(p,power,false);
+  this.shootCharge=0;
+};
+Engine.prototype.shoot=function(p,power,lob){
+  var gy=this.goalY(p.team);
+  var dir=this.attackDir(p.team);
+  var aimX=240+ (this.input.mx||0)*30;
+  var dGoal=dist(p.x,p.y,240,gy);
+  var err=(this.rng()-0.5)*(70+(1-power)*90+dGoal*0.25);
+  var tx=clamp(aimX+err,150,330);
+  var onTarget=Math.abs(tx-240)<56;
+  var speed=360+300*power;
+  if(lob) speed*=0.82;
+  var dx=tx-p.x, dy=gy-p.y, dd=Math.sqrt(dx*dx+dy*dy)||1;
+  this.ball.owner=null; p.hasBall=false;
+  this.ball.x=p.x; this.ball.y=p.y;
+  this.ball.vx=dx/dd*speed; this.ball.vy=dy/dd*speed;
+  this.ball.lastTouch=p.team; this.ball.loose=0.001;
+  this.ball.shot={shooter:p,power:power,onTarget:onTarget,lob:lob,dist:dGoal};
+  this.stats[p.team].shots++; p.shots++;
+  if(onTarget) this.stats[p.team].onTarget++;
+  this.event('shot',{by:p.name,power:power,onTarget:onTarget,lob:lob});
+};
+Engine.prototype.aiShoot=function(p,power){
+  var gy=this.goalY(p.team);
+  var tx=240+(this.rng()-0.5)*90;
+  var onTarget=Math.abs(tx-240)<56 && this.rng()<this.diff.aiShoot+0.12;
+  if(!onTarget) tx=240+(this.rng()<0.5?-1:1)*(70+this.rng()*40);
+  var dx=tx-p.x, dy=gy-p.y, dd=Math.sqrt(dx*dx+dy*dy)||1;
+  var speed=360+300*power;
+  this.ball.owner=null; p.hasBall=false;
+  this.ball.x=p.x; this.ball.y=p.y;
+  this.ball.vx=dx/dd*speed; this.ball.vy=dy/dd*speed;
+  this.ball.lastTouch=p.team; this.ball.loose=0.001;
+  this.ball.shot={shooter:p,power:power,onTarget:onTarget,lob:false,dist:dist(p.x,p.y,240,gy)};
+  this.stats[p.team].shots++; p.shots++;
+  if(onTarget) this.stats[p.team].onTarget++;
+  this.event('shot',{by:p.name,power:power,onTarget:onTarget,ai:true});
+};
+Engine.prototype.pressTackle=function(){
+  var p=this.controlled;
+  if(!p||this.state!=='play') return;
+  if(p.tackleCd>0) return;
+  p.tackleCd=0.9;
+  var c=this.carrier();
+  if(c&&c.team!==this.userTeam&&c.team!==undefined){
+    var d=dist(p.x,p.y,c.x,c.y);
+    if(d<30){
+      this.stats[this.userTeam].tackles++; p.tackles++;
+      var myDef=this.rating(this.userTeam), oppAtt=this.rating(1-this.userTeam);
+      var ok=this.rng()<clamp(0.45+(myDef-oppAtt)*0.012,0.25,0.7);
+      if(ok){
+        this.ball.owner=null; c.hasBall=false;
+        this.ball.x=c.x; this.ball.y=c.y; this.ball.vx=(p.x-c.x)*4; this.ball.vy=(p.y-c.y)*4;
+        this.ball.lastTouch=this.userTeam; this.ball.loose=0.001;
+        c.stumble=0.5;
+        this.setControlled(p);
+        this.event('tackle',{by:p.name,ok:true});
+      } else {
+        p.stumble=0.7;
+        if(this.rng()<0.16){ this.giveFoul(p,c); }
+        this.event('tackle',{by:p.name,ok:false});
+      }
+    }
+  }
+};
+Engine.prototype.giveFoul=function(tackler,carrier){
+  var foulTeam=tackler.team, oppTeam=1-foulTeam;
+  this.stats[foulTeam].fouls++;
+  var yellow=this.rng()<0.45;
+  if(yellow){
+    tackler.card++;
+    if(tackler.card>=2){
+      tackler.sentOff=true; tackler.x=-100; tackler.y=-100;
+      this.setMsg('红牌！'+tackler.name+' 被罚下 RED CARD');
+      this.event('red',{player:tackler.name});
+    } else {
+      this.setMsg('黄牌 '+tackler.name+' YELLOW CARD');
+      this.event('yellow',{player:tackler.name});
+    }
+  } else {
+    this.setMsg('犯规 FOUL');
+    this.event('foul',{by:tackler.name});
+  }
+  // 任意球：球放犯规点，对方最近球员拿球
+  this.ball.owner=null;
+  this.ball.x=carrier.x; this.ball.y=carrier.y;
+  this.ball.vx=0; this.ball.vy=0; this.ball.loose=0;
+  var taker=this.nearestToBall(oppTeam);
+  if(taker){ this.ball.owner=taker; taker.hasBall=true; this.ball.x=taker.x; this.ball.y=taker.y; }
+  this.state='restart'; this.stateT=1.0;
+};
+Engine.prototype.checkSteals=function(dt){
+  var c=this.carrier();
+  if(!c) return;
+  // 对方贴身逼抢有概率断球
+  var opp=this.players[1-c.team];
+  for(var i=0;i<opp.length;i++){
+    var q=opp[i];
+    if(q.sentOff||q.stumble>0) continue;
+    var d=dist(q.x,q.y,c.x,c.y);
+    if(d<15){
+      var p=0.7*dt*(this.rating(1-c.team)/Math.max(60,this.rating(c.team)));
+      if(this.rng()<p){
+        this.ball.owner=null; c.hasBall=false;
+        this.ball.x=c.x; this.ball.y=c.y; this.ball.vx=(q.x-c.x)*3; this.ball.vy=(q.y-c.y)*3;
+        this.ball.lastTouch=q.team; this.ball.loose=0.001;
+        this.setControlled(q.team===this.userTeam?q:this.controlled);
+        this.event('steal',{by:q.name});
+        break;
+      }
+    }
+  }
+};
+Engine.prototype.updateGK=function(dt){
+  for(var t=0;t<2;t++){
+    var gk=this.players[t][0];
+    if(!gk||gk.sentOff) continue;
+    if(gk.diveT>0){ gk.diveT-=dt; continue; }
+    var s=this.ball.shot;
+    if(s && s.shooter.team!==t && this.ball.loose>0 && s.onTarget){
+      // 扑救判定：球接近球门时
+      var gy=this.ownGoalY(t);
+      var dBall=dist(this.ball.x,this.ball.y,240,gy);
+      if(dBall<150){
+        var saveP=clamp(0.5+(this.rating(t)-78)*0.015,0.32,0.78)*this.diff.gk - s.power*0.10 + (s.dist>220?0.08:0) + (s.dist<140?0.15:0);
+        if(this.rng()<saveP){
+          gk.dive=1; gk.diveT=0.8;
+          var dir=this.ball.x>=240?1:-1;
+          this.ball.vx=dir*(180+this.rng()*120); this.ball.vy=(this.attackDir(1-t)===1?-1:1)*(120+this.rng()*80);
+          this.ball.shot=null; this.ball.lastTouch=t;
+          this.setMsg('扑救！SAVE!');
+          this.event('save',{by:gk.name});
+          continue;
+        }
+      }
+    }
+  }
+};
+Engine.prototype.updateBall=function(dt){
+  var b=this.ball;
+  if(b.owner){
+    var o=b.owner;
+    var dir=this.attackDir(o.team);
+    b.x=o.x; b.y=o.y+dir*11;
+    b.vx=0; b.vy=0;
+    return;
+  }
+  b.loose+=dt;
+  b.x+=b.vx*dt; b.y+=b.vy*dt;
+  var fr=Math.pow(0.28,dt); // 摩擦
+  b.vx*=fr; b.vy*=fr;
+  if(Math.abs(b.vx)<8) b.vx=0;
+  if(Math.abs(b.vy)<8) b.vy=0;
+  // 接球
+  if(b.loose>0.05){
+    var best=null,bd=1e9;
+    for(var t=0;t<2;t++){
+      for(var i=0;i<11;i++){
+        var p=this.players[t][i];
+        if(p.sentOff||p.stumble>0) continue;
+        var d=dist(p.x,p.y,b.x,b.y);
+        var reach=(p.role==='GK')?26:18;
+        if(d<reach&&d<bd){ bd=d; best=p; }
+      }
+    }
+    if(best){
+      // 射门目标判定：门将已扑救失败则不拦截
+      if(b.shot && b.shot.shooter.team!==best.team && best.role==='GK'){
+        // 门将没扑到 → 进球由出界判定处理
+      } else {
+        b.owner=best; best.hasBall=true; b.vx=0; b.vy=0; b.shot=null;
+        if(b.target&&b.target!==best){ /* 拦截 */ }
+        b.target=null;
+        if(best.team===this.userTeam) this.setControlled(best);
+        this.event('receive',{by:best.name});
+        return;
+      }
+    }
+  }
+  // 进球判定
+  if(b.y<=PITCH.y0-4 || b.y>=PITCH.y1+4){
+    var inMouth=Math.abs(b.x-240)<58;
+    if(inMouth){
+      var scorerTeam=b.y<=PITCH.y0-4?1:0; // 球进上方球门 → 攻向上的队得分
+      // 攻向上的队 = attackDir===-1 的队
+      scorerTeam=(this.attackDir(0)===-1)?0:1;
+      if(b.y>=PITCH.y1+4) scorerTeam=(this.attackDir(0)===1)?0:1;
+      this.doGoal(scorerTeam,b);
+      return;
+    }
+  }
+  // 出界
+  if(b.x<PITCH.x0-4||b.x>PITCH.x1+4||b.y<PITCH.y0-4||b.y>PITCH.y1+4){
+    this.handleOutOfBounds();
+    return;
+  }
+  // 球停住且无人持球 → 最近球员去拿（由 AI 处理）
+};
+Engine.prototype.doGoal=function(team,b){
+  var s=b.shot;
+  this.score[team]++;
+  this.lastScorer=team;
+  if(s&&s.shooter){
+    s.shooter.goals++;
+    // 助攻：上一个传球者
+    var prev=this._lastPasser;
+    if(prev&&prev.team===team&&prev!==s.shooter) prev.assists++;
+    if(s.dist>=190){ this.event('thunderbolt',{by:s.shooter.name}); }
+    if(s.lob){ this.event('lobgoal',{by:s.shooter.name}); }
+    if(s.shooter.team===this.userTeam){
+      SAVE.goals++; storeSave(SAVE);
+      if(s.shooter.goals>=3) unlockAch('hattrick');
+    }
+  }
+  this.setMsg('GOAL! '+this.teamObj(team).name+' ⚽ '+this.score[0]+' - '+this.score[1],3);
+  flash();
+  this.event('goal',{team:team,score:this.score.slice(),by:s?s.shooter.name:null});
+  this.ball.owner=null; this.ball.shot=null;
+  this.state='goal'; this.stateT=2.6;
+};
+Engine.prototype.handleOutOfBounds=function(){
+  var b=this.ball;
+  var last=b.lastTouch;
+  var outTop=b.y<PITCH.y0, outBottom=b.y>PITCH.y1;
+  var possTeam, spotX, spotY, kind;
+  if(b.x<PITCH.x0||b.x>PITCH.x1){
+    // 边线球
+    possTeam=1-last;
+    spotX=clamp(b.x,PITCH.x0+10,PITCH.x1-10);
+    spotY=clamp(b.y,PITCH.y0+20,PITCH.y1-20);
+    kind='throw';
+  } else if(outTop||outBottom){
+    var attDir=1;
+    // 球出底线：最后触球是进攻方 → 球门球；否则角球
+    var endTeam = outTop? ((this.attackDir(0)===1)?1:0) : ((this.attackDir(0)===1)?0:1); // 哪个队在攻这端
+    // 简化：最后触球方是攻方 → 球门球给守方，否则角球给攻方
+    var attTeam = outTop ? (this.attackDir(0)===-1?0:1) : (this.attackDir(0)===1?0:1);
+    if(last===attTeam){ possTeam=1-attTeam; kind='goalkick'; }
+    else { possTeam=attTeam; kind='corner'; }
+    spotX=clamp(b.x,PITCH.x0+20,PITCH.x1-20);
+    spotY=outTop?PITCH.y0+16:PITCH.y1-16;
+    if(kind==='corner'){ spotX=(b.x<240)?PITCH.x0+8:PITCH.x1-8; spotY=outTop?PITCH.y0+10:PITCH.y1-10; }
+  } else { return; }
+  b.vx=0; b.vy=0; b.shot=null; b.loose=0;
+  b.x=spotX; b.y=spotY;
+  var taker=this.nearestToBall(possTeam);
+  if(taker){
+    // 把拿球队员拉到发球点
+    taker.x=spotX; taker.y=spotY;
+    b.owner=taker; taker.hasBall=true;
+    if(possTeam===this.userTeam) this.setControlled(taker);
+  }
+  this.state='restart'; this.stateT=kind==='corner'?1.4:0.9;
+  this.setMsg(kind==='corner'?'角球 CORNER':(kind==='throw'?'界外球 THROW IN':'球门球 GOAL KICK'),1.2);
+  this.event('restart',{kind:kind,team:possTeam});
+};
+Engine.prototype.substitute=function(outIdx,inSquadIdx){
+  // inSquadIdx: 11..13（替补席）；outIdx: 场上 0..10（不含门将）
+  if(this.subsUsed[this.userTeam]>=3) return false;
+  if(outIdx===0) return false;
+  var team=this.teamObj(this.userTeam);
+  var squad=team.squad;
+  var ni=squad[inSquadIdx];
+  if(!ni) return false;
+  var p=this.players[this.userTeam][outIdx];
+  if(!p||p.sentOff) return false;
+  var role=p.role;
+  p.name=ni;
+  p.goals=0; p.assists=0; p.card=0;
+  this.subsUsed[this.userTeam]++;
+  this.event('sub',{out:outIdx,in:ni});
+  this.setMsg('换人：'+ni+' 上场 SUBSTITUTION');
+  return true;
+};
+Engine.prototype.motm=function(){
+  var best=null,bs=-1;
+  for(var t=0;t<2;t++) this.players[t].forEach(function(p){
+    var s=p.goals*3+p.assists*2+p.shots*0.2+p.tackles*0.1;
+    if(s>bs){bs=s;best=p;}
+  });
+  return best;
+};
+Engine.prototype.summary=function(){
+  return {score:this.score.slice(),stats:this.stats,motm:this.motm()?this.motm().name:null,
+    scorers:[this.players[0].filter(function(p){return p.goals>0;}).map(function(p){return p.name+' '+p.goals;}), this.players[1].filter(function(p){return p.goals>0;}).map(function(p){return p.name+' '+p.goals;})]};
+};
+
+// ---------- 点球大战 ----------
+function Shootout(opts){
+  opts=opts||{};
+  this.rng=mulberry(opts.seed||((Math.random()*1e9)|0));
+  this.home=opts.home; this.away=opts.away;
+  this.homeTeam=opts.home.team||TEAMS[opts.home.lg][opts.home.idx];
+  this.awayTeam=opts.away.team||TEAMS[opts.away.lg][opts.away.idx];
+  this.userTeam=opts.userTeam||0;
+  this.diff=DIFFS[opts.diff||'normal'];
+  this.round=1; this.kicks=[0,0]; this.goals=[0,0];
+  this.turn=0; // 0 主队踢，1 客队踢
+  this.phase='aim'; // aim → result
+  this.log=[];
+  this.done=false; this.winner=-1;
+  this.last=null;
+}
+Shootout.prototype.zones=['左上','左下','中路','右下','右上'];
+Shootout.prototype.userKick=function(zone){
+  // 玩家射门：选区；门将扑救概率与难度有关
+  var gkGuess=Math.floor(this.rng()*5);
+  var saveP=clamp(0.22+ (this.diff.gk-1)*0.12, 0.1, 0.45);
+  var saved=(gkGuess===zone && this.rng()<saveP+0.35);
+  var miss=this.rng()<0.06;
+  var scored=!saved&&!miss;
+  this.recordKick(this.userTeam,zone,scored,saved,miss);
+  return {scored:scored,saved:saved,miss:miss,gkZone:gkGuess};
+};
+Shootout.prototype.userSave=function(zone){
+  // 玩家守门：选区扑 AI 的射门
+  var aiZone=Math.floor(this.rng()*5);
+  var scored=true, saved=false;
+  if(aiZone===zone && this.rng()<0.62){ saved=true; scored=false; }
+  else if(this.rng()<0.06){ scored=false; } // AI 打偏
+  this.recordKick(1-this.userTeam,aiZone,scored,saved,false);
+  return {scored:scored,saved:saved,aiZone:aiZone};
+};
+Shootout.prototype.aiKick=function(){
+  var zone=Math.floor(this.rng()*5);
+  var gkGuess=Math.floor(this.rng()*5);
+  var scored=!(gkGuess===zone&&this.rng()<0.5) && this.rng()>0.08;
+  this.recordKick(this.turn,zone,scored,false,false);
+  return {scored:scored,zone:zone};
+};
+Shootout.prototype.aiSave=function(){
+  // AI 守门员扑玩家的点球（当玩家踢点球但由 AI 决定扑救时不走这条；保留给自动测试）
+  return this.userKick(Math.floor(this.rng()*5));
+};
+Shootout.prototype.recordKick=function(team,zone,scored,saved,miss){
+  this.kicks[team]++;
+  if(scored) this.goals[team]++;
+  this.log.push({round:this.round,team:team,zone:zone,scored:scored,saved:!!saved,miss:!!miss});
+  this.last={team:team,zone:zone,scored:scored};
+  // 轮次推进
+  if(this.turn===1){
+    this.round++;
+    this.turn=0;
+  } else this.turn=1;
+  this.checkDone();
+};
+Shootout.prototype.checkDone=function(){
+  var r=this.round;
+  var kh=this.kicks[0], ka=this.kicks[1];
+  if(r>5){
+    if(this.goals[0]!==this.goals[1]){ this.done=true; this.winner=this.goals[0]>this.goals[1]?0:1; }
+    return;
+  }
+  // 提前锁定胜负
+  var remH=5-kh, remA=5-ka;
+  if(this.goals[0]>this.goals[1]+remA){ this.done=true; this.winner=0; }
+  if(this.goals[1]>this.goals[0]+remH){ this.done=true; this.winner=1; }
+};
+Shootout.prototype.autoStep=function(){
+  // 自动进行一轮：按当前 turn 决定由谁踢
+  if(this.done) return;
+  if(this.turn===this.userTeam) return this.userKick(Math.floor(this.rng()*5));
+  return this.userSave(Math.floor(this.rng()*5));
+};
+
+// ---------- 任意球挑战 ----------
+function FreeKick(opts){
+  opts=opts||{};
+  this.rng=mulberry(opts.seed||((Math.random()*1e9)|0));
+  this.time=60; this.score=0; this.round=0; this.goals=0;
+  this.over=false; this.redCard=false;
+  this.newRound();
+}
+FreeKick.prototype.newRound=function(){
+  this.round++;
+  this.dist=18+Math.floor(this.rng()*18); // 18-35 米
+  this.angle=Math.floor(this.rng()*61)-30; // -30..30 度
+  this.wall=2+Math.floor(this.rng()*4); // 2-5 人墙
+  this.aim=0; this.power=0;
+};
+FreeKick.prototype.kick=function(aim,power){
+  // aim -1..1（瞄准偏移），power 0..1
+  var diff=Math.abs(aim)*1.4+(1-power)*0.9+this.wall*0.12+Math.abs(this.angle)/45;
+  var scored=this.rng()>clamp(0.25+diff*0.45,0.1,0.9);
+  if(scored){
+    var pts=Math.round(50+this.dist*4+Math.abs(this.angle)*1.5+this.wall*15);
+    this.score+=pts; this.goals++;
+    this.time=Math.min(90,this.time+4);
+  }
+  this.time-=3;
+  if(this.time<=0){ this.time=0; this.over=true; this.redCard=true; return {scored:scored,pts:scored?50:0,over:true}; }
+  this.newRound();
+  return {scored:scored,pts:scored?50:0,over:false};
+};
+FreeKick.prototype.tick=function(dt){ if(!this.over){ this.time-=dt; if(this.time<=0){ this.time=0; this.over=true; this.redCard=true; } } };
+
+// ---------- 模拟比赛（赛季/杯赛用） ----------
+function simScore(rng,rh,ra){
+  var dh=(rh-ra)/6;
+  var eh=Math.max(0.2,1.35+dh), ea=Math.max(0.2,1.15-dh);
+  function pois(l){ var L=Math.exp(-l),k=0,p=1; do{ k++; p*=rng(); }while(p>L); return k-1; }
+  return [pois(eh),pois(ea)];
+}
+
+// ---------- 训练小游戏 ----------
+function Drill(kind,opts){
+  opts=opts||{};
+  this.kind=kind;
+  this.rng=mulberry(opts.seed||((Math.random()*1e9)|0));
+  this.team=opts.team||TEAMS.ENG[0];
+  this.t=0; this.over=false; this.score=0; this.msg='';
+  this.px=240; this.py=500; this.vx=0; this.vy=0;
+  this.ball={x:240,y:520};
+  this.cones=[]; this.targets=[]; this.dribblers=[]; this.shotsLeft=5; this.shotN=0;
+  if(kind==='movement'){ for(var i=0;i<6;i++) this.cones.push({x:120+((i%2)?180:0)+this.rng()*40,y:480-i*62,hit:false}); }
+  if(kind==='passing'){ for(var j=0;j<8;j++) this.targets.push({x:70+this.rng()*340,y:120+this.rng()*320,hit:false}); }
+  if(kind==='tackling'){ for(var k=0;k<5;k++) this.dribblers.push({x:80+this.rng()*320,y:100,vy:46+this.rng()*22,tackled:false,done:false}); }
+  if(kind==='shooting'){ this.spots=[[240,470],[150,440],[330,440],[200,400],[280,400]]; }
+  if(kind==='advanced'){ for(var m=0;m<5;m++) this.targets.push({x:70+this.rng()*340,y:120+this.rng()*320,hit:false}); this.shotsLeft=8; }
+}
+Drill.prototype.step=function(dt,input){
+  if(this.over) return;
+  this.t+=dt;
+  var sp=170;
+  this.px=clamp(this.px+(input.mx||0)*sp*dt,30,450);
+  this.py=clamp(this.py+(input.my||0)*sp*dt,90,600);
+  this.ball.x=this.px; this.ball.y=this.py+14;
+  var self=this;
+  if(this.kind==='movement'){
+    this.cones.forEach(function(c){ if(!c.hit&&dist(self.px,self.py,c.x,c.y)<26){ c.hit=true; self.score+=100; } });
+    if(this.py<120||this.cones.every(function(c){return c.hit;})){ this.over=true; this.msg='带球绕桩完成！用时 '+this.t.toFixed(1)+' 秒，得分 '+this.score; }
+    if(this.t>60){ this.over=true; this.msg='时间到，得分 '+this.score; }
+  }
+  if(this.kind==='passing'||this.kind==='advanced'){
+    if(input.pass){
+      input.pass=false;
+      var hit=null;
+      this.targets.forEach(function(tg){ if(!tg.hit&&dist(self.ball.x,self.ball.y,tg.x,tg.y)<90) hit=tg; });
+      // 传球命中最近目标
+      var best=null,bd=1e9;
+      this.targets.forEach(function(tg){ if(tg.hit) return; var d=dist(self.ball.x,self.ball.y,tg.x,tg.y); if(d<bd){bd=d;best=tg;} });
+      if(best&&bd<200){ best.hit=true; this.score+=100; this.msg='传球命中！'; }
+      else this.score=Math.max(0,this.score-10);
+      if(this.targets.every(function(tg){return tg.hit;})){ this.over=true; this.msg='全部命中！得分 '+this.score; }
+    }
+    if(this.t>75){ this.over=true; this.msg='时间到，得分 '+this.score; }
+  }
+  if(this.kind==='tackling'){
+    this.dribblers.forEach(function(d){
+      if(d.done||d.tackled) return;
+      d.y+=d.vy*dt;
+      if(dist(self.px,self.py,d.x,d.y)<30){ d.tackled=true; self.score+=100; }
+      if(d.y>600){ d.done=true; }
+    });
+    if(this.dribblers.every(function(d){return d.tackled||d.done;})){ this.over=true; this.msg='铲断训练结束，得分 '+this.score+' / 500'; }
+  }
+  if(this.kind==='shooting'){
+    if(input.shoot){
+      input.shoot=false;
+      if(this.shotsLeft>0){
+        this.shotsLeft--; this.shotN++;
+        var gx=240+(this.rng()-0.5)*90;
+        var scored=Math.abs(gx-240)<56&&this.rng()>0.35;
+        if(scored){ this.score+=100; this.msg='进球！第 '+this.shotN+' 脚命中'; }
+        else this.msg='第 '+this.shotN+' 脚偏出';
+        if(this.shotsLeft===0){ this.over=true; this.msg+=' 射门训练结束，得分 '+this.score+' / 500'; }
+      }
+    }
+  }
+};
+
+// ---------- 自动玩家（测试用） ----------
+function aiDecide(e){
+  if(!e||e.state!=='play') return;
+  var c=e.carrier();
+  var inp=e.input;
+  inp.mx=0; inp.my=0; inp.sprint=false;
+  var me=e.controlled;
+  if(!me) return;
+  if(c&&c.team===e.userTeam){
+    if(c===me){
+      // 带球：朝对方球门推进，近了就射门，逼抢就传球
+      var gy=e.goalY(e.userTeam);
+      var dGoal=dist(me.x,me.y,240,gy);
+      var opp=e.players[1-e.userTeam];
+      var nd=1e9; opp.forEach(function(q){ if(!q.sentOff){ var d=dist(q.x,q.y,me.x,me.y); if(d<nd) nd=d; } });
+      if(dGoal<150){
+        if(!e.shootHeld){ e.pressShootStart(); }
+        else if(e.shootCharge>0.6+ e.rng()*0.2){ e.input.mx=(240-me.x)>0?0.5:-0.5; e.releaseShoot(); }
+        inp.my=e.attackDir(e.userTeam)*0.4;
+        return;
+      }
+      if(nd<30){ e.pressPass(false); return; }
+      inp.my=e.attackDir(e.userTeam);
+      inp.mx=(240-me.x)>40?0.6:((240-me.x)<-40?-0.6:0);
+      inp.sprint=true;
+    } else {
+      // 无球跑位：向球靠近
+      var dx=c.x-me.x, dy=c.y-me.y, d=Math.sqrt(dx*dx+dy*dy)||1;
+      inp.mx=dx/d; inp.my=dy/d;
+    }
+  } else if(c){
+    // 防守：追球
+    var dx2=c.x-me.x, dy2=c.y-me.y, d2=Math.sqrt(dx2*dx2+dy2*dy2)||1;
+    inp.mx=dx2/d2; inp.my=dy2/d2; inp.sprint=true;
+    if(d2<26) e.pressTackle();
+  } else {
+    var dx3=e.ball.x-me.x, dy3=e.ball.y-me.y, d3=Math.sqrt(dx3*dx3+dy3*dy3)||1;
+    inp.mx=dx3/d3; inp.my=dy3/d3;
+  }
+}
+function autoPlay(e,opts){
+  opts=opts||{};
+  var maxTicks=opts.maxTicks||20000;
+  var dt=1/30, ticks=0;
+  while(e.state!=='over'&&ticks<maxTicks){
+    if(e.state==='pen'){
+      var s=e.pen;
+      while(!s.done){ s.autoStep(); }
+      e.state='over';
+      e.penResult={home:s.goals[0],away:s.goals[1],winner:s.winner};
+      break;
+    }
+    if(e.state==='play'||e.state==='kickoff'||e.state==='restart'||e.state==='half'||e.state==='goal'){
+      aiDecide(e);
+      e.step(dt);
+    } else {
+      e.step(dt);
+    }
+    ticks++;
+  }
+  return {result:e.state,score:e.score.slice(),ticks:ticks,seconds:+(ticks/30).toFixed(1),pen:e.penResult||null,summary:e.summary()};
+}
+
+// ---------- 画布绘制 ----------
+var canvas=null, ctx=null;
+try{ canvas=el('stage'); ctx=canvas?canvas.getContext('2d'):null; }catch(e){ ctx=null; }
+function drawPitch(c){
+  c.fillStyle='#0d7a2e'; c.fillRect(0,0,480,640);
+  c.fillStyle='#0b6b28';
+  for(var i=0;i<8;i++){ if(i%2===0) c.fillRect(24,70+i*65,432,65); }
+  c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=2;
+  c.strokeRect(24,70,432,520);
+  c.beginPath(); c.moveTo(24,330); c.lineTo(456,330); c.stroke();
+  c.beginPath(); c.arc(240,330,62,0,Math.PI*2); c.stroke();
+  // 禁区
+  c.strokeRect(150,70,180,110); c.strokeRect(150,480,180,110);
+  c.strokeRect(195,70,90,44); c.strokeRect(195,552,90,44);
+  // 球门
+  c.fillStyle='#fff'; c.fillRect(180,56,120,14); c.fillRect(180,590,120,14);
+  c.strokeStyle='#fff'; c.strokeRect(180,56,120,14); c.strokeRect(180,590,120,14);
+  // 角旗
+  c.fillStyle='#ffd76a';
+  [[24,70],[456,70],[24,590],[456,590]].forEach(function(p){ c.beginPath(); c.arc(p[0],p[1],4,0,Math.PI*2); c.fill(); });
+}
+function drawEngine(c,e){
+  drawPitch(c);
+  // 天气
+  if(e.weather==='NIGHT'||e.weather==='RAINY NIGHT'){ c.fillStyle='rgba(4,8,40,.28)'; c.fillRect(0,0,480,640); }
+  if(e.weather==='RAINING'||e.weather==='RAINY NIGHT'){
+    c.strokeStyle='rgba(180,200,255,.35)'; c.lineWidth=1;
+    for(var r=0;r<24;r++){ var x=(r*67+e.clock*90)%480, y=(r*53+e.clock*160)%640; c.beginPath(); c.moveTo(x,y); c.lineTo(x-4,y+10); c.stroke(); }
+  }
+  var colors=['#ffd21f','#ff3b30'];
+  var cols2=['#1f6dff','#ff3b30'];
+  for(var t=0;t<2;t++){
+    e.players[t].forEach(function(p){
+      if(p.sentOff) return;
+      var col=t===0?'#ffd21f':'#ff3b30';
+      var dark=t===0?'#8a6d00':'#7a0d08';
+      c.fillStyle=p.controlled?'#ffffff':col;
+      c.beginPath(); c.arc(p.x,p.y,10,0,Math.PI*2); c.fill();
+      c.fillStyle=dark;
+      c.beginPath(); c.arc(p.x,p.y,7.5,0,Math.PI*2); c.fill();
+      c.fillStyle='#fff'; c.font='bold 9px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+      c.fillText(p.role==='GK'?'GK':String(p.idx+1),p.x,p.y);
+      if(p.diveT>0){ c.strokeStyle='#fff'; c.lineWidth=2; c.beginPath(); c.arc(p.x,p.y,15,0,Math.PI*2); c.stroke(); }
+      if(p.card>0){ c.fillStyle=p.card>=2?'#f00':'#ff0'; c.fillRect(p.x+8,p.y-12,5,8); }
+    });
+  }
+  // 球
+  c.fillStyle='#fff'; c.beginPath(); c.arc(e.ball.x,e.ball.y,5.5,0,Math.PI*2); c.fill();
+  c.fillStyle='#111'; c.beginPath(); c.arc(e.ball.x,e.ball.y,2,0,Math.PI*2); c.fill();
+  // HUD
+  c.fillStyle='rgba(0,0,0,.72)'; c.fillRect(0,0,480,52);
+  c.fillStyle='#fff'; c.font='bold 17px sans-serif'; c.textAlign='center';
+  var hn=e.homeTeam.name, an=e.awayTeam.name;
+  var clk=fmtClock(e);
+  c.fillText(hn.slice(0,12)+'  '+e.score[0]+' - '+e.score[1]+'  '+an.slice(0,12),240,20);
+  c.font='13px sans-serif'; c.fillStyle='#b8f5c8';
+  c.fillText(clk+'  ·  '+(e.period===1?'上半场':(e.period===2?'下半场':'加时'))+'  ·  '+e.weather+'  ·  '+e.diff.label,240,42);
+  // 射门蓄力条
+  if(e.shootHeld){
+    c.fillStyle='rgba(0,0,0,.7)'; c.fillRect(140,560,200,16);
+    c.fillStyle=e.shootCharge>0.75?'#ff3b30':(e.shootCharge>0.45?'#ffd21f':'#7dff9e');
+    c.fillRect(142,562,196*e.shootCharge,12);
+    c.fillStyle='#fff'; c.font='bold 11px sans-serif'; c.fillText('射门力量 SHOT POWER',240,552);
+  }
+  // 提示
+  if(e.msg&&e.msgT>0){
+    c.fillStyle='rgba(0,0,0,.75)';
+    var w=c.measureText(e.msg).width+24;
+    c.fillRect(240-w/2,64,w,26);
+    c.fillStyle='#ffd76a'; c.font='bold 14px sans-serif';
+    c.fillText(e.msg,240,82);
+  }
+  // 持球者名字
+  var car=e.carrier();
+  if(car){
+    c.fillStyle='rgba(0,0,0,.6)'; c.fillRect(150,606,180,22);
+    c.fillStyle='#fff'; c.font='12px sans-serif';
+    c.fillText('⚽ '+car.name+'  ('+car.role+')',240,621);
+  }
+}
+function fmtClock(e){
+  var total=e.clock;
+  var m=Math.floor(total/60), s=Math.floor(total%60);
+  return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+}
+function drawDrill(c,d){
+  drawPitch(c);
+  c.fillStyle='#fff'; c.font='bold 16px sans-serif'; c.textAlign='center';
+  var titles={movement:'带球绕桩 MOVEMENT',tackling:'铲断训练 TACKLING',passing:'传球训练 PASSING',shooting:'射门训练 SHOOTING',advanced:'高级训练 ADVANCED'};
+  c.fillStyle='rgba(0,0,0,.7)'; c.fillRect(0,0,480,52);
+  c.fillStyle='#fff'; c.fillText(titles[d.kind]+'   得分 '+d.score+'   时间 '+d.t.toFixed(1)+'s',240,30);
+  if(d.kind==='movement'){ d.cones.forEach(function(cn){ c.fillStyle=cn.hit?'#7dff9e':'#ff9f1c'; c.beginPath(); c.arc(cn.x,cn.y,9,0,Math.PI*2); c.fill(); }); }
+  if(d.kind==='passing'||d.kind==='advanced'){ d.targets.forEach(function(tg){ c.fillStyle=tg.hit?'#7dff9e':'#ffd21f'; c.beginPath(); c.arc(tg.x,tg.y,13,0,Math.PI*2); c.fill(); c.fillStyle='#111'; c.font='bold 11px sans-serif'; c.fillText('传',tg.x,tg.y); }); }
+  if(d.kind==='tackling'){ d.dribblers.forEach(function(dr){ if(dr.tackled||dr.done) return; c.fillStyle='#ff3b30'; c.beginPath(); c.arc(dr.x,dr.y,10,0,Math.PI*2); c.fill(); }); }
+  if(d.kind==='shooting'){ c.fillStyle='#fff'; c.font='13px sans-serif'; c.fillText('剩余射门 '+d.shotsLeft+' 次 · 站位射门，按射门键起脚',240,70); }
+  c.fillStyle='#ffd21f'; c.beginPath(); c.arc(d.px,d.py,10,0,Math.PI*2); c.fill();
+  c.fillStyle='#fff'; c.beginPath(); c.arc(d.ball.x,d.ball.y,5.5,0,Math.PI*2); c.fill();
+  if(d.msg){ c.fillStyle='rgba(0,0,0,.75)'; c.fillRect(60,300,360,30); c.fillStyle='#ffd76a'; c.font='bold 14px sans-serif'; c.fillText(d.msg,240,320); }
+}
+
+// ---------- UI ----------
+var UI={engine:null,drill:null,shoot:null,fk:null,mode:null,pick:null,setup:{},seasonLg:null,cup:null,pro:null,pauseFrom:null};
+function setHTML(id,html){ var n=el(id); if(n) n.innerHTML=html; }
+function on(id,ev,fn){ var n=el(id); if(n) n.addEventListener(ev,fn); }
+function menuBtns(listId,items){
+  // items: [{label, sub?, fn, dis?}]
+  var html='';
+  items.forEach(function(it,i){
+    html+='<div class="mbtn'+(it.dis?' dis':'')+'" data-i="'+i+'">'+it.label+(it.sub?'<span class="r">'+it.sub+'</span>':'')+'</div>';
+  });
+  setHTML(listId,html);
+  var n=el(listId);
+  if(n){ Array.prototype.forEach.call(n.querySelectorAll('.mbtn'),function(b){
+    b.addEventListener('click',function(){ var it=items[+b.getAttribute('data-i')]; if(it&&it.fn) it.fn(); });
+  }); }
+}
+function leagueName(lg){ var l=LEAGUES.find(function(x){return x.id===lg;}); return l?l.cn+'（'+l.en+'）':lg; }
+
+// ----- 选队 -----
+function pickTeam(title,sub,cb,preselect){
+  UI.pick={cb:cb,league:(preselect&&preselect.lg)||'ENG',team:(preselect&&preselect.idx)||0};
+  setHTML('teamsTitle',title);
+  setHTML('teamsSub',sub||'');
+  renderTeamPicker();
+  showOnly('ovlTeams');
+}
+function renderTeamPicker(){
+  var tabs='';
+  LEAGUES.forEach(function(l){
+    tabs+='<div class="mbtn'+(UI.pick.league===l.id?' sel':'')+'" data-lg="'+l.id+'">'+l.short+'</div>';
+  });
+  setHTML('leagueTabs',tabs);
+  var tn=el('leagueTabs');
+  if(tn) Array.prototype.forEach.call(tn.querySelectorAll('.mbtn'),function(b){
+    b.addEventListener('click',function(){ UI.pick.league=b.getAttribute('data-lg'); UI.pick.team=0; renderTeamPicker(); });
+  });
+  var grid='';
+  TEAMS[UI.pick.league].forEach(function(t,i){
+    grid+='<div class="teamcell'+(UI.pick.team===i?' sel':'')+'" data-i="'+i+'"><b>'+t.name+'</b><span>'+t.code+' · 评分 '+t.rating+'</span></div>';
+  });
+  setHTML('teamGrid',grid);
+  var g=el('teamGrid');
+  if(g) Array.prototype.forEach.call(g.querySelectorAll('.teamcell'),function(c){
+    c.addEventListener('click',function(){ UI.pick.team=+c.getAttribute('data-i'); renderTeamPicker(); });
+  });
+}
+on('btnTeamsBack','click',function(){ showOnly('ovlMenu'); });
+on('btnTeamsOk','click',function(){
+  if(UI.pick&&UI.pick.cb) UI.pick.cb({lg:UI.pick.league,idx:UI.pick.team,team:TEAMS[UI.pick.league][UI.pick.team]});
+});
+
+// ----- 比赛设置 -----
+function setupMatch(cfg){
+  UI.setup={minutes:2,difficulty:'normal',weather:'SUNNY',formation:'4-4-2',etOption:'pen'};
+  Object.keys(cfg||{}).forEach(function(k){ UI.setup[k]=cfg[k]; });
+  setHTML('setupTitle','比赛设置');
+  setHTML('setupSub',(cfg&&cfg.home?cfg.home.team.name:'')+' vs '+(cfg&&cfg.away?cfg.away.team.name:''));
+  renderSetup(cfg);
+  showOnly('ovlSetup');
+}
+function renderSetup(cfg){
+  var s=UI.setup;
+  var items=[
+    {label:'比赛时长：'+s.minutes+' 分钟',sub:'2/3/5',fn:function(){ s.minutes=s.minutes===2?3:(s.minutes===3?5:2); renderSetup(cfg); }},
+    {label:'难度：'+DIFFS[s.difficulty].label,sub:'切换',fn:function(){ s.difficulty=s.difficulty==='easy'?'normal':(s.difficulty==='normal'?'hard':'easy'); renderSetup(cfg); }},
+    {label:'天气：'+s.weather,sub:'切换',fn:function(){ var i=WEATHERS.indexOf(s.weather); s.weather=WEATHERS[(i+1)%WEATHERS.length]; renderSetup(cfg); }},
+    {label:'阵型：'+s.formation,sub:'切换',fn:function(){ var keys=Object.keys(FORMATIONS); var i=keys.indexOf(s.formation); s.formation=keys[(i+1)%keys.length]; renderSetup(cfg); }},
+  ];
+  if(cfg&&cfg.knockout){
+    items.push({label:'平局：'+({off:'直接判平',et:'加时',pen:'点球',etpen:'加时+点球'})[s.etOption],sub:'切换',fn:function(){ var o=['off','et','pen','etpen']; s.etOption=o[(o.indexOf(s.etOption)+1)%4]; renderSetup(cfg); }});
+  }
+  items.push({label:'查看阵容 TEAM LINE UP',fn:function(){ showLineup(cfg.home); }});
+  menuBtns('setupList',items);
+}
+on('btnSetupBack','click',function(){ showOnly('ovlMenu'); });
+on('btnSetupGo','click',function(){
+  var s=UI.setup, cfg=UI._setupCfg;
+  if(!cfg) return;
+  startMatch({home:cfg.home,away:cfg.away,minutes:s.minutes,difficulty:s.difficulty,weather:s.weather,formation:s.formation,etOption:s.etOption,knockout:!!cfg.knockout,mode:cfg.mode||'quick',userTeam:cfg.userTeam||0,proIdx:(cfg.proIdx===undefined?-1:cfg.proIdx),onDone:cfg.onDone});
+});
+
+// ----- 阵容 -----
+function showLineup(teamRef){
+  var team=teamRef.team||TEAMS[teamRef.lg][teamRef.idx];
+  setHTML('lineupSub',team.name+' · 评分 '+team.rating+' · 2015-16 真实阵容（取自 jar）');
+  var html='';
+  team.squad.forEach(function(n,i){
+    var role=i===0?'GK':(i<5?'DEF':(i<9?'MID':(i<11?'FWD':'SUB')));
+    html+='<div class="row'+(i>=11?'':'')+'"><span>'+(i+1)+'. '+n+'</span><span>'+role+'</span></div>';
+  });
+  setHTML('lineupList',html);
+  var ft='';
+  Object.keys(FORMATIONS).forEach(function(f){
+    ft+='<div class="mbtn" data-f="'+f+'">'+f+'</div>';
+  });
+  setHTML('formationTabs',ft);
+  var n=el('formationTabs');
+  if(n) Array.prototype.forEach.call(n.querySelectorAll('.mbtn'),function(b){
+    b.addEventListener('click',function(){ UI.setup.formation=b.getAttribute('data-f'); toast('阵型已设为 '+UI.setup.formation); });
+  });
+  showOnly('ovlLineup');
+}
+on('btnLineupBack','click',function(){ showOnly('ovlSetup'); });
+
+// ----- 开始比赛 -----
+function startMatch(cfg){
+  UI._setupCfg=cfg;
+  UI._penShown=false; UI._resultShown=false;
+  var eng=new Engine({
+    home:cfg.home,away:cfg.away,minutes:cfg.minutes,difficulty:cfg.difficulty,
+    weather:cfg.weather,formation:cfg.formation,etOption:cfg.etOption,
+    knockout:cfg.knockout,mode:cfg.mode,userTeam:cfg.userTeam||0,proIdx:cfg.proIdx||-1,
+    seed:cfg.seed, onEvent:function(type,data){ onMatchEvent(eng,type,data,cfg); }
+  });
+  UI.engine=eng; UI.mode='match';
+  showOnly(null);
+  toast(eng.homeTeam.name+' vs '+eng.awayTeam.name+' · 开球！');
+}
+function onMatchEvent(eng,type,data,cfg){
+  if(type==='goal'){
+    if(data.team===eng.userTeam){ checkGoalAch(eng,data); }
+  }
+  if(type==='full'){
+    var won=eng.score[eng.userTeam]>eng.score[1-eng.userTeam];
+    var draw=eng.score[0]===eng.score[1];
+    if(won){ SAVE.wins++; unlockAch('first_win'); }
+    if(eng.score[1-eng.userTeam]===0&&eng.score[eng.userTeam]>0){
+      SAVE.cleanStreak++;
+      if(SAVE.cleanStreak>=3) unlockAch('cleansheet3');
+    } else SAVE.cleanStreak=0;
+    var wl=leagueName(eng.homeTeam? 'ENG':'ENG');
+    var lgId=(cfg&&cfg.home&&cfg.home.lg)||'ENG';
+    if(won){ SAVE.winLeagues[lgId]=1; }
+    storeSave(SAVE); refreshStatus();
+    setTimeout(function(){ showResult(eng,cfg); },600);
+  }
+}
+function checkGoalAch(eng,data){
+  var sc=eng.players[eng.userTeam].find(function(p){return p.name===data.by;});
+  if(sc&&sc.goals>=3) unlockAch('hattrick');
+  if(eng.score[eng.userTeam]>=5&&eng.score[1-eng.userTeam]===0) unlockAch('perfect10');
+}
+function showResult(eng,cfg){
+  var won=eng.score[eng.userTeam]>eng.score[1-eng.userTeam];
+  var draw=eng.score[0]===eng.score[1];
+  var penTxt='';
+  if(eng.penResult) penTxt='<br>点球 '+eng.penResult.home+' - '+eng.penResult.away+'（'+(eng.penResult.winner===eng.userTeam?'获胜':'落败')+'）';
+  setHTML('resultTitle',draw?'平局 FULL TIME':(won?'胜利 MATCH WON!':'失利 MATCH LOST'));
+  setHTML('resultScore',eng.homeTeam.name+' <small>'+eng.score[0]+' - '+eng.score[1]+'</small> '+eng.awayTeam.name);
+  var sm=eng.summary();
+  setHTML('resultSub','最佳球员 MOTM：'+(sm.motm||'—')+penTxt);
+  var st=eng.stats;
+  var rows=[
+    ['射门 Shots',st[0].shots,st[1].shots],['射正 On Target',st[0].onTarget,st[1].onTarget],
+    ['传球 Passes',st[0].passes,st[1].passes],['铲断 Tackles',st[0].tackles,st[1].tackles],
+    ['犯规 Fouls',st[0].fouls,st[1].fouls],
+    ['控球 Possession',Math.round(100*st[0].poss/Math.max(1,st[0].poss+st[1].poss))+'%',Math.round(100*st[1].poss/Math.max(1,st[0].poss+st[1].poss))+'%'],
+    ['进球球员',sm.scorers[0].join(', ')||'—',sm.scorers[1].join(', ')||'—']
+  ];
+  var html='';
+  rows.forEach(function(r){ html+='<div class="row"><span>'+r[0]+'</span><span>'+r[1]+' — '+r[2]+'</span></div>'; });
+  setHTML('resultStats',html);
+  showOnly('ovlResult');
+  UI._lastCfg=cfg; UI._lastEngine=eng;
+  if(cfg&&cfg.onDone) cfg.onDone(eng);
+}
+on('btnResultMenu','click',function(){ UI.engine=null; showMainMenu(); });
+on('btnResultAgain','click',function(){
+  var cfg=UI._lastCfg; if(!cfg) return;
+  startMatch({home:cfg.home,away:cfg.away,minutes:UI.setup.minutes||2,difficulty:UI.setup.difficulty||'normal',weather:UI.setup.weather||'SUNNY',formation:UI.setup.formation||'4-4-2',etOption:UI.setup.etOption||'pen',knockout:!!cfg.knockout,mode:cfg.mode||'quick',userTeam:cfg.userTeam||0,proIdx:cfg.proIdx||-1,onDone:cfg.onDone});
+});
+
+// ----- 主菜单 -----
+function showMainMenu(){
+  var items=[
+    {label:'⚽ 快速比赛 QUICK MATCH',fn:function(){ startQuick(); }},
+    {label:'🏆 赛季 SEASON',fn:function(){ startSeasonPick(); }},
+    {label:'🌟 虚拟职业球员 VIRTUAL PRO',fn:function(){ showPro(); }},
+    {label:'🏅 自创杯赛 MY CUP',fn:function(){ startCupPick(8); }},
+    {label:'🎯 点球大战 PENALTY SHOOTOUT',fn:function(){ startShootPick(); }},
+    {label:'🥅 任意球挑战 FREE KICK CHALLENGE',fn:function(){ startFKPick(); }},
+    {label:'🏃 训练场 TRAINING GROUND',fn:function(){ showOnly('ovlTrain'); renderTrainList(); }},
+    {label:'🇪🇺 ECC 欧洲俱乐部杯',fn:function(){ startECCPick(); }},
+    {label:'🏆 成就 · 最高分',fn:function(){ showAch(); }},
+    {label:'❓ 玩法说明 HELP',fn:function(){ showOnly('ovlHelp'); }},
+    {label:'📖 关于 · 考古来源 ABOUT',fn:function(){ showOnly('ovlAbout'); }}
+  ];
+  menuBtns('menuList',items);
+  showOnly('ovlMenu');
+}
+function startQuick(){
+  pickTeam('选择你的球队','先选主队（你控制的球队），再选对手。',function(home){
+    pickTeam('选择对手球队','对手由 AI 控制。',function(away){
+      if(away.lg===home.lg&&away.idx===home.idx){ toast('不能和自己踢，换个对手'); startQuick(); return; }
+      UI._setupCfg={home:home,away:away,knockout:false,mode:'quick',userTeam:0};
+      setupMatch(UI._setupCfg);
+    },{lg:home.lg,idx:(home.idx+1)%TEAMS[home.lg].length});
+  });
+}
+on('btnMenuBack','click',function(){ showOnly('ovlTitle'); });
+on('btnTitleStart','click',function(){ showMainMenu(); });
+on('btnTitleHelp','click',function(){ showOnly('ovlHelp'); });
+on('btnTitleAbout','click',function(){ showOnly('ovlAbout'); });
+on('btnTitleContinue','click',function(){
+  if(SAVE.pro) showPro();
+  else if(Object.keys(SAVE.seasons).length) startSeasonPick();
+  else showMainMenu();
+});
+on('btnHelpBack','click',function(){ showMainMenu(); });
+on('btnAboutBack','click',function(){ showMainMenu(); });
+on('btnAchBack','click',function(){ showMainMenu(); });
+on('btnTrainBack','click',function(){ showMainMenu(); });
+on('btnSeasonBack','click',function(){ showMainMenu(); });
+on('btnCupBack','click',function(){ showMainMenu(); });
+on('btnProBack','click',function(){ showMainMenu(); });
+on('btnShootBack','click',function(){ showMainMenu(); });
+on('btnFKBack','click',function(){ showMainMenu(); });
+on('btnDrillBack','click',function(){ showOnly('ovlTrain'); renderTrainList(); });
+
+// ----- 赛季 -----
+function startSeasonPick(){
+  pickTeam('赛季 · 选择联赛与球队','选一支球队打单循环赛季：赢球 3 分、平局 1 分，赛季末冠军 / 前三升级、后三降级。',function(team){
+    newSeason(team.lg,team.idx);
+  });
+}
+function buildFixtures(n,rng){
+  // 单循环：每两队交手一次，分轮
+  var pairs=[];
+  for(var i=0;i<n;i++) for(var j=i+1;j<n;j++) pairs.push([i,j]);
+  for(var k=pairs.length-1;k>0;k--){ var r=Math.floor(rng()*(k+1)); var tmp=pairs[k]; pairs[k]=pairs[r]; pairs[r]=tmp; }
+  var per=Math.floor(n/2), rounds=[];
+  for(var s=0;s<pairs.length;s+=per) rounds.push(pairs.slice(s,s+per).map(function(p){ return {a:p[0],b:p[1],played:false,score:null}; }));
+  return rounds;
+}
+function newSeason(lg,teamIdx){
+  var n=TEAMS[lg].length;
+  var rng=mulberry((Math.random()*1e9)|0);
+  var table={};
+  for(var i=0;i<n;i++) table[i]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};
+  SAVE.seasons[lg]={lg:lg,team:teamIdx,round:0,table:table,rounds:buildFixtures(n,rng),done:false,champion:-1};
+  storeSave(SAVE);
+  showSeason(lg);
+}
+function showSeason(lg){
+  var S=SAVE.seasons[lg];
+  if(!S){ startSeasonPick(); return; }
+  UI.seasonLg=lg;
+  setHTML('seasonTitle','赛季 · '+leagueName(lg));
+  var me=TEAMS[lg][S.team].name;
+  setHTML('seasonSub','你的球队：'+me+' · 第 '+(S.round+1)+' / '+S.rounds.length+' 轮'+(S.done?' · 赛季结束':''));
+  var rows=Object.keys(S.table).map(function(i){ return {i:+i,t:S.table[i]}; })
+    .sort(function(a,b){ return (b.t.pts-a.t.pts)||((b.t.gf-b.t.ga)-(a.t.gf-a.t.ga))||(b.t.gf-a.t.gf); });
+  var html='<div class="row"><span># 球队</span><span>赛 胜 平 负 进球 积分</span></div>';
+  rows.forEach(function(r,idx){
+    var cls=(+r.i===S.team)?'row me':'row';
+    html+='<div class="'+cls+'"><span>'+(idx+1)+'. '+TEAMS[lg][r.i].name+'</span><span>'+r.t.p+' '+r.t.w+' '+r.t.d+' '+r.t.l+' '+r.t.gf+':'+r.t.ga+' '+r.t.pts+'</span></div>';
+  });
+  setHTML('seasonTable',html);
+  var items=[];
+  if(!S.done){
+    var myMatch=S.rounds[S.round].find(function(m){ return m.a===S.team||m.b===S.team; });
+    if(myMatch){
+      var oppIdx=myMatch.a===S.team?myMatch.b:myMatch.a;
+      items.push({label:'▶ 踢本轮比赛 vs '+TEAMS[lg][oppIdx].name,fn:function(){ playSeasonMatch(lg,myMatch); }});
+      items.push({label:'⏩ 模拟本轮（不踢）',fn:function(){ simSeasonRound(lg,true); }});
+    } else {
+      items.push({label:'⏩ 模拟本轮',fn:function(){ simSeasonRound(lg,false); }});
+    }
+  } else {
+    items.push({label:'🏆 赛季总结',fn:function(){ seasonSummary(lg); }});
+    items.push({label:'↻ 开启新赛季',fn:function(){ newSeason(lg,S.team); }});
+  }
+  menuBtns('seasonList',items);
+  showOnly('ovlSeason');
+}
+function applyResult(S,lg,m,score){
+  function upd(i,gf,ga){
+    var t=S.table[i]; t.p++; t.gf+=gf; t.ga+=ga;
+    if(gf>ga){ t.w++; t.pts+=3; } else if(gf===ga){ t.d++; t.pts+=1; } else t.l++;
+  }
+  upd(m.a,score[0],score[1]); upd(m.b,score[1],score[0]);
+  m.played=true; m.score=score;
+}
+function playSeasonMatch(lg,m){
+  var S=SAVE.seasons[lg];
+  var home={lg:lg,idx:m.a,team:TEAMS[lg][m.a]}, away={lg:lg,idx:m.b,team:TEAMS[lg][m.b]};
+  var userIsHome=m.a===S.team;
+  startMatch({home:home,away:away,minutes:2,difficulty:'normal',weather:'SUNNY',formation:'4-4-2',etOption:'off',knockout:false,mode:'season',userTeam:userIsHome?0:1,onDone:function(eng){
+    applyResult(S,lg,m,eng.score);
+    storeSave(SAVE);
+    simSeasonRoundRest(lg);
+  }});
+}
+function simSeasonRound(lg,includeMine){
+  var S=SAVE.seasons[lg];
+  var rng=mulberry((Math.random()*1e9)|0);
+  S.rounds[S.round].forEach(function(m){
+    if(m.played) return;
+    if(!includeMine&&(m.a===S.team||m.b===S.team)) return;
+    var rh=TEAMS[lg][m.a].rating, ra=TEAMS[lg][m.b].rating;
+    applyResult(S,lg,m,simScore(rng,rh,ra));
+  });
+  S.round++;
+  if(S.round>=S.rounds.length){ finishSeason(lg); }
+  storeSave(SAVE);
+  showSeason(lg);
+}
+function simSeasonRoundRest(lg){
+  var S=SAVE.seasons[lg];
+  var rng=mulberry((Math.random()*1e9)|0);
+  S.rounds[S.round].forEach(function(m){
+    if(m.played) return;
+    applyResult(S,lg,m,simScore(rng,TEAMS[lg][m.a].rating,TEAMS[lg][m.b].rating));
+  });
+  S.round++;
+  if(S.round>=S.rounds.length){ finishSeason(lg); }
+  storeSave(SAVE);
+}
+function finishSeason(lg){
+  var S=SAVE.seasons[lg];
+  S.done=true;
+  var rows=Object.keys(S.table).map(function(i){ return {i:+i,t:S.table[i]}; })
+    .sort(function(a,b){ return (b.t.pts-a.t.pts)||((b.t.gf-b.t.ga)-(a.t.gf-a.t.ga)); });
+  S.champion=rows[0].i;
+  var myPos=rows.findIndex(function(r){ return r.i===S.team; })+1;
+  S.myPos=myPos;
+  if(S.champion===S.team){ unlockAch('league'); SAVE.leaguesWon[lg]=1; }
+  if(myPos<=3) unlockAch('promotion');
+  storeSave(SAVE);
+}
+function seasonSummary(lg){
+  var S=SAVE.seasons[lg];
+  var champ=TEAMS[lg][S.champion].name;
+  toast('赛季结束：冠军 '+champ+'，你的排名第 '+S.myPos+' 名');
+  showSeason(lg);
+}
+
+// ----- 杯赛 -----
+function startCupPick(size){
+  pickTeam('自创杯赛 · 选择你的球队','选一支球队参加 '+size+' 队淘汰赛。',function(team){
+    var name='我的杯赛 MY CUP';
+    createCup(name,size,team);
+  });
+}
+function createCup(name,size,userTeam){
+  var pool=allTeamsFlat().filter(function(t){ return t.lg!=='INT'; });
+  var rng=mulberry((Math.random()*1e9)|0);
+  var teams=[userTeam];
+  while(teams.length<size){
+    var c=pool[Math.floor(rng()*pool.length)];
+    if(!teams.some(function(t){ return t.lg===c.lg&&t.idx===c.idx; })) teams.push(c);
+  }
+  var rounds=[];
+  var cur=teams.slice();
+  while(cur.length>1){
+    var ms=[];
+    for(var i=0;i<cur.length;i+=2) ms.push({a:cur[i],b:cur[i+1],played:false,score:null});
+    rounds.push(ms);
+    cur=ms.map(function(){ return null; });
+  }
+  UI.cup={name:name,size:size,teams:teams,rounds:rounds,round:0,user:userTeam,done:false,winner:null};
+  showCup();
+}
+function showCup(){
+  var C=UI.cup; if(!C) return;
+  setHTML('cupTitle',C.name+' · '+C.size+' 队淘汰赛');
+  setHTML('cupSub','你的球队：'+C.user.team.name+' · 第 '+(C.round+1)+' 轮'+(C.done?' · 冠军：'+C.winner.team.name:''));
+  var html='';
+  C.rounds.forEach(function(ms,ri){
+    html+='<div class="row"><span>'+(ri===C.rounds.length-1?'决赛':(ri===C.rounds.length-2?'半决赛':'第 '+(ri+1)+' 轮'))+'</span><span></span></div>';
+    ms.forEach(function(m){
+      var a=m.a?m.a.team.name:'?', b=m.b?m.b.team.name:'?';
+      var sc=m.played?(' '+m.score[0]+' - '+m.score[1]):'';
+      var me=(m.a&&m.a.lg===C.user.lg&&m.a.idx===C.user.idx)||(m.b&&m.b.lg===C.user.lg&&m.b.idx===C.user.idx);
+      html+='<div class="row'+(me?' me':'')+'"><span>'+a+' vs '+b+'</span><span>'+sc+'</span></div>';
+    });
+  });
+  setHTML('cupBracket',html);
+  var items=[];
+  if(!C.done){
+    var myMatch=C.rounds[C.round].find(function(m){
+      return (m.a&&m.a.lg===C.user.lg&&m.a.idx===C.user.idx)||(m.b&&m.b.lg===C.user.lg&&m.b.idx===C.user.idx);
+    });
+    if(myMatch){
+      var opp=(myMatch.a.lg===C.user.lg&&myMatch.a.idx===C.user.idx)?myMatch.b:myMatch.a;
+      items.push({label:'▶ 踢本轮 vs '+opp.team.name,fn:function(){ playCupMatch(myMatch); }});
+    } else {
+      items.push({label:'⏩ 模拟本轮',fn:function(){ simCupRound(); }});
+    }
+  } else {
+    items.push({label:'↻ 再办一届',fn:function(){ startCupPick(C.size); }});
+  }
+  menuBtns('cupList',items);
+  showOnly('ovlCup');
+}
+function playCupMatch(m){
+  var C=UI.cup;
+  var userIsA=(m.a.lg===C.user.lg&&m.a.idx===C.user.idx);
+  var home=userIsA?m.a:m.b, away=userIsA?m.b:m.a;
+  startMatch({home:home,away:away,minutes:2,difficulty:'normal',weather:'SUNNY',formation:'4-4-2',etOption:'etpen',knockout:true,mode:'cup',userTeam:userIsA?0:1,onDone:function(eng){
+    var score=eng.score.slice();
+    if(score[0]===score[1]&&eng.penResult){ score=[eng.penResult.home,eng.penResult.away]; }
+    m.played=true; m.score=score;
+    var winner=score[0]>score[1]?m.a:m.b;
+    m.winner=winner;
+    simCupRoundRest();
+    if(C.round>=C.rounds.length){ C.done=true; C.winner=C.rounds[C.rounds.length-1][0].winner; if(C.winner.lg===C.user.lg&&C.winner.idx===C.user.idx) unlockAch('cup'); }
+    showCup();
+  }});
+}
+function simCupRound(){
+  var C=UI.cup;
+  var rng=mulberry((Math.random()*1e9)|0);
+  C.rounds[C.round].forEach(function(m){
+    if(m.played) return;
+    var s=simScore(rng,m.a.team.rating,m.b.team.rating);
+    if(s[0]===s[1]) s[0]++;
+    m.played=true; m.score=s; m.winner=s[0]>s[1]?m.a:m.b;
+  });
+  advanceCup();
+  showCup();
+}
+function simCupRoundRest(){
+  var C=UI.cup;
+  var rng=mulberry((Math.random()*1e9)|0);
+  C.rounds[C.round].forEach(function(m){
+    if(m.played) return;
+    var s=simScore(rng,m.a.team.rating,m.b.team.rating);
+    if(s[0]===s[1]) s[0]++;
+    m.played=true; m.score=s; m.winner=s[0]>s[1]?m.a:m.b;
+  });
+  advanceCup();
+}
+function advanceCup(){
+  var C=UI.cup;
+  var winners=C.rounds[C.round].map(function(m){ return m.winner; });
+  C.round++;
+  if(C.round<C.rounds.length){
+    var next=C.rounds[C.round];
+    for(var i=0;i<next.length;i++){ next[i].a=winners[i*2]; next[i].b=winners[i*2+1]; }
+  } else {
+    C.done=true; C.winner=winners[0];
+    if(C.winner&&C.winner.lg===C.user.lg&&C.winner.idx===C.user.idx) unlockAch('cup');
+  }
+}
+function startECCPick(){
+  pickTeam('ECC 欧洲俱乐部杯 · 选择你的球队','16 支欧洲顶级俱乐部淘汰赛。',function(team){
+    var top=allTeamsFlat().filter(function(t){ return ['ENG','ESP','ITA','FRA'].indexOf(t.lg)>=0; })
+      .sort(function(a,b){ return b.team.rating-a.team.rating; }).slice(0,15);
+    var teams=[team];
+    top.forEach(function(t){ if(!(t.lg===team.lg&&t.idx===team.idx)) teams.push(t); });
+    teams=teams.slice(0,16);
+    var rounds=[]; var cur=teams.slice();
+    while(cur.length>1){
+      var ms=[];
+      for(var i=0;i<cur.length;i+=2) ms.push({a:cur[i],b:cur[i+1],played:false,score:null});
+      rounds.push(ms); cur=ms.map(function(){ return null; });
+    }
+    UI.cup={name:'ECC COMPETITION 欧洲俱乐部杯',size:16,teams:teams,rounds:rounds,round:0,user:team,done:false,winner:null};
+    showCup();
+  });
+}
+
+// ----- 虚拟职业球员 -----
+var PRO_POS=[{id:'GK',cn:'门将',idx:0},{id:'DEF',cn:'后卫',idx:2},{id:'MID',cn:'中场',idx:6},{id:'FWD',cn:'前锋',idx:9}];
+function showPro(){
+  var P=SAVE.pro;
+  if(!P){
+    setHTML('proTitle','虚拟职业球员 VIRTUAL PRO');
+    setHTML('proSub','创建你的球员：从低级别联赛球队起步，4 个赛季，凭表现挣属性点、赢转会、争国家队征召。');
+    setHTML('proDesc','位置：前锋 / 中场 / 后卫 / 门将\n国家队：10 支国家队可选（第 4 赛季末征召）\n段位：Regional → National → International → Super Star');
+    menuBtns('proList',[
+      {label:'🌟 创建职业球员',fn:function(){ createProPick(); }},
+      {label:'← 返回主菜单',fn:function(){ showMainMenu(); }}
+    ]);
+    showOnly('ovlPro');
+    return;
+  }
+  setHTML('proTitle','虚拟职业球员 · '+P.name);
+  setHTML('proSub','第 '+P.season+' / 4 赛季 · '+P.club.team.name+' · 位置 '+P.posCn+' · 段位 '+P.rep);
+  setHTML('proDesc','属性 ATT '+P.att+' / DEF '+P.def+' / TEC '+P.tec+' / SPD '+P.spd+' / STA '+P.sta+' / PAS '+P.pas+'\n生涯：进球 '+P.goals+' · 助攻 '+P.assists+' · 属性点 '+P.points+'\n国家队：'+P.countryCn);
+  var items=[];
+  if(P.season<=4&&!P.done){
+    items.push({label:'▶ 踢下一场（第 '+(P.played+1)+' / 6 场）',fn:function(){ playProMatch(); }});
+    items.push({label:'📋 查看阵容',fn:function(){ showLineup(P.club); }});
+  }
+  if(P.done){
+    items.push({label:'🏁 生涯总结',fn:function(){ toast('生涯结束：'+P.goals+' 球 '+P.assists+' 助攻，段位 '+P.rep); }});
+    items.push({label:'↻ 开启新职业生涯',fn:function(){ SAVE.pro=null; storeSave(SAVE); showPro(); }});
+  }
+  items.push({label:'← 返回主菜单',fn:function(){ showMainMenu(); }});
+  menuBtns('proList',items);
+  showOnly('ovlPro');
+}
+function createProPick(){
+  pickTeam('选择国家队','第 4 赛季末有机会获国家队征召。',function(country){
+    var pos=PRO_POS[3];
+    // 选联赛低级别球队：取评分最低的 3 支
+    var lg='ENG';
+    var cands=TEAMS[lg].map(function(t,i){ return {lg:lg,idx:i,team:t}; }).sort(function(a,b){ return a.team.rating-b.team.rating; }).slice(0,3);
+    var club=cands[0];
+    SAVE.pro={name:'MY PRO',pos:'FWD',posCn:'前锋',posIdx:9,country:{lg:'INT',idx:country.idx,team:country.team},countryCn:country.team.cn||country.team.name,club:club,season:1,played:0,goals:0,assists:0,points:0,att:60,def:55,tec:62,spd:68,sta:65,pas:60,rep:'Regional',done:false,offers:[]};
+    storeSave(SAVE);
+    toast('职业球员已创建：'+club.team.name+' 前锋 MY PRO');
+    showPro();
+  },{lg:'INT',idx:0});
+}
+function playProMatch(){
+  var P=SAVE.pro;
+  var lg=P.club.lg;
+  var oppIdx=Math.floor(Math.random()*TEAMS[lg].length);
+  if(oppIdx===P.club.idx) oppIdx=(oppIdx+1)%TEAMS[lg].length;
+  var home=P.club, away={lg:lg,idx:oppIdx,team:TEAMS[lg][oppIdx]};
+  startMatch({home:home,away:away,minutes:2,difficulty:'normal',weather:'SUNNY',formation:'4-4-2',etOption:'off',knockout:false,mode:'pro',userTeam:0,proIdx:P.posIdx,onDone:function(eng){
+    var me=eng.players[0][P.posIdx];
+    var pts=me.goals*3+me.assists*2+Math.floor(me.shots*0.5)+Math.floor(me.tackles*0.5)+Math.floor(me.passes*0.2);
+    P.goals+=me.goals; P.assists+=me.assists; P.points+=pts; P.played++;
+    P.att=Math.min(99,P.att+Math.floor(me.goals*1.2+pts*0.08));
+    P.tec=Math.min(99,P.tec+Math.floor(me.passes*0.1+pts*0.05));
+    P.spd=Math.min(99,P.spd+Math.floor(pts*0.03));
+    if(P.points>=120) P.rep='National';
+    if(P.points>=260) P.rep='International';
+    if(P.points>=420) P.rep='Super Star';
+    if(P.goals>=40) unlockAch('goals40');
+    if(P.rep==='Super Star') unlockAch('superstar');
+    storeSave(SAVE);
+    if(P.played>=6){ endProSeason(); }
+    else showPro();
+  }});
+}
+function endProSeason(){
+  var P=SAVE.pro;
+  if(P.season>=4){
+    // 国家队征召
+    if(P.rep==='International'||P.rep==='Super Star'){
+      toast('🎉 你入选了 '+P.countryCn+' 国家队！打一场国际杯！');
+      startMatch({home:P.country,away:{lg:'INT',idx:(P.country.idx+3)%10,team:TEAMS.INT[(P.country.idx+3)%10]},minutes:2,difficulty:'normal',weather:'SUNNY',formation:'4-4-2',etOption:'pen',knockout:true,mode:'pro',userTeam:0,proIdx:P.posIdx,onDone:function(){
+        P.done=true; storeSave(SAVE); showPro();
+      }});
+      return;
+    }
+    P.done=true; storeSave(SAVE); showPro(); return;
+  }
+  // 转会窗：两家更高评分球队报价
+  var lg=P.club.lg;
+  var offers=TEAMS[lg].map(function(t,i){ return {lg:lg,idx:i,team:t}; })
+    .filter(function(t){ return t.team.rating>P.club.team.rating; })
+    .sort(function(a,b){ return b.team.rating-a.team.rating; }).slice(0,2);
+  P.season++; P.played=0; P.offers=offers;
+  storeSave(SAVE);
+  var items=offers.map(function(o){ return {label:'接受报价：转会 '+o.team.name+'（评分 '+o.team.rating+'）',fn:function(){ P.club=o; storeSave(SAVE); showPro(); }}; });
+  items.push({label:'拒绝报价，留在 '+P.club.team.name,fn:function(){ showPro(); }});
+  setHTML('proTitle','转会窗 TRANSFER WINDOW');
+  setHTML('proSub','第 '+P.season+' 赛季开始前，有球队向你报价。');
+  setHTML('proDesc','上赛季：进球 '+P.goals+' · 助攻 '+P.assists+' · 属性点 '+P.points+'\n段位：'+P.rep);
+  menuBtns('proList',items);
+  showOnly('ovlPro');
+}
+
+// ----- 点球大战 UI -----
+function startShootPick(){
+  pickTeam('点球大战 · 选择你的球队','先选你的球队，再选对手，5 轮点球定胜负。',function(home){
+    pickTeam('选择对手球队','',function(away){
+      startShootout(home,away);
+    },{lg:home.lg,idx:(home.idx+1)%TEAMS[home.lg].length});
+  });
+}
+function startShootout(home,away){
+  UI.shoot=new Shootout({home:home,away:away,userTeam:0,diff:'normal'});
+  renderShoot();
+  showOnly('ovlShoot');
+}
+function renderShoot(){
+  var s=UI.shoot; if(!s) return;
+  var isUserTurn=s.turn===s.userTeam;
+  setHTML('shootSub','第 '+Math.min(s.round,5)+' / 5 轮 · 比分 '+s.homeTeam.name+' '+s.goals[0]+' - '+s.goals[1]+' '+s.awayTeam.name+(s.done?' · '+(s.winner===s.userTeam?'你赢了！':'你输了'):'')); 
+  var log=s.log.slice(-6).map(function(l){
+    var tn=l.team===0?s.homeTeam.name:s.awayTeam.name;
+    return '第'+l.round+'轮 '+tn+'：'+s.zones[l.zone]+' → '+(l.scored?'⚽ 进球':'❌ '+(l.saved?'被扑出':'打偏'));
+  }).join('\n');
+  setHTML('shootDesc',(isUserTurn&&!s.done?'轮到你主罚：选一个区域射门。':(!s.done?'对方主罚：选一个区域扑救。':'点球大战结束。'))+'\n'+log);
+  var items=[];
+  if(!s.done){
+    s.zones.forEach(function(z,i){
+      items.push({label:(isUserTurn?'射门：':'扑救：')+z,fn:function(){
+        if(isUserTurn) s.userKick(i); else s.userSave(i);
+        if(s.done){ renderShoot(); if(s.winner===s.userTeam) unlockAch('cup'); return; }
+        // AI 回合自动进行
+        if(s.turn!==s.userTeam&&!s.done){ s.aiKick(); }
+        renderShoot();
+      }});
+    });
+  } else {
+    if(UI.engine&&UI.engine.state==='pen'){
+      var eng=UI.engine;
+      eng.penResult={home:s.goals[0],away:s.goals[1],winner:s.winner};
+      eng.state='over';
+      onMatchEvent(eng,'full',{score:eng.score.slice()});
+    }
+    items.push({label:'再踢一次',fn:function(){ UI.engine=null; startShootout({lg:'ENG',idx:0},{lg:'ENG',idx:1}); }});
+    items.push({label:'返回主菜单',fn:function(){ UI.engine=null; showMainMenu(); }});
+  }
+  menuBtns('shootList',items);
+}
+
+// ----- 任意球挑战 UI -----
+function startFKPick(){
+  UI.fk=new FreeKick({seed:(Math.random()*1e9)|0});
+  UI.fkAim=0;
+  renderFK();
+  showOnly('ovlFK');
+}
+function renderFK(){
+  var f=UI.fk; if(!f) return;
+  setHTML('fkSub','时间 '+Math.ceil(f.time)+'s · 得分 '+f.score+' · 进球 '+f.goals+' 个'+(f.over?' · 结束（红牌）':''));
+  setHTML('fkDesc','第 '+f.round+' 轮：距离 '+f.dist+' 米 · 角度 '+(f.angle>=0?'+':'')+f.angle+'° · 人墙 '+f.wall+' 人\n瞄准：'+(UI.fkAim>0?'右 '+Math.round(UI.fkAim*100)+'%':(UI.fkAim<0?'左 '+Math.round(-UI.fkAim*100)+'%':'中路'))+'\n进球加分并 +5 秒；时间归零得红牌，挑战结束。');
+  var items=[];
+  if(!f.over){
+    items.push({label:'← 向左瞄准',fn:function(){ UI.fkAim=clamp(UI.fkAim-0.2,-1,1); renderFK(); }});
+    items.push({label:'向右瞄准 →',fn:function(){ UI.fkAim=clamp(UI.fkAim+0.2,-1,1); renderFK(); }});
+    items.push({label:'轻射（力量 40%）',fn:function(){ fkKick(0.4); }});
+    items.push({label:'中力量射门（70%）',fn:function(){ fkKick(0.7); }});
+    items.push({label:'大力射门（100%）',fn:function(){ fkKick(1.0); }});
+  } else {
+    if(f.score>(SAVE.hs.fk||0)){ SAVE.hs.fk=f.score; storeSave(SAVE); }
+    items.push({label:'再来一次',fn:function(){ startFKPick(); }});
+    items.push({label:'返回主菜单',fn:function(){ showMainMenu(); }});
+  }
+  menuBtns('fkList',items);
+}
+function fkKick(power){
+  var f=UI.fk; if(!f||f.over) return;
+  var r=f.kick(UI.fkAim,power);
+  toast(r.scored?'⚽ 进球！+'+Math.round(50+f.dist*4+Math.abs(f.angle)*1.5+f.wall*15)+' 分':'❌ 没进');
+  renderFK();
+}
+
+// ----- 训练场 -----
+function renderTrainList(){
+  var items=[
+    {label:'🏃 带球 MOVEMENT',sub:'绕桩',fn:function(){ startDrill('movement'); }},
+    {label:'🦶 铲断 TACKLING',sub:'拦截',fn:function(){ startDrill('tackling'); }},
+    {label:'🎯 传球 PASSING',sub:'打靶',fn:function(){ startDrill('passing'); }},
+    {label:'🥅 射门 SHOOTING',sub:'5 脚',fn:function(){ startDrill('shooting'); }},
+    {label:'⭐ 高级训练 ADVANCED',sub:'综合',fn:function(){ startDrill('advanced'); }}
+  ];
+  menuBtns('trainList',items);
+}
+function startDrill(kind){
+  UI.drill=new Drill(kind,{seed:(Math.random()*1e9)|0});
+  UI.mode='drill';
+  showOnly(null);
+  toast('训练开始：按方向键移动，传球键互动');
+}
+function showDrillResult(d){
+  var best=SAVE.train[d.kind]||0;
+  if(d.score>best){ SAVE.train[d.kind]=d.score; storeSave(SAVE); }
+  setHTML('drillTitle','训练完成');
+  setHTML('drillSub','得分 '+d.score+' · 历史最佳 '+(SAVE.train[d.kind]||0));
+  setHTML('drillDesc',d.msg||'');
+  menuBtns('drillList',[{label:'再练一次',fn:function(){ startDrill(d.kind); }},{label:'返回训练场',fn:function(){ showOnly('ovlTrain'); renderTrainList(); }}]);
+  showOnly('ovlDrill');
+}
+
+// ----- 成就 -----
+function showAch(){
+  setHTML('achSub','成就 '+Object.keys(SAVE.ach).length+' / '+ACHIEVEMENTS.length+' · 任意球最高分 '+(SAVE.hs.fk||0)+' · 点球最高分 '+(SAVE.hs.shoot||0));
+  var html='';
+  ACHIEVEMENTS.forEach(function(a){
+    html+='<div class="row'+(SAVE.ach[a.id]?' me':'')+'"><span>'+(SAVE.ach[a.id]?'🏆 ':'🔒 ')+a.name+'</span><span>'+a.desc+'</span></div>';
+  });
+  setHTML('achList',html);
+  showOnly('ovlAch');
+}
+
+// ----- 暂停 -----
+function pauseGame(){
+  var e=UI.engine; if(!e||UI.mode!=='match') return;
+  e._paused=true;
+  setHTML('pauseSub',e.homeTeam.name+' '+e.score[0]+' - '+e.score[1]+' '+e.awayTeam.name+' · '+fmtClock(e));
+  var items=[
+    {label:'▶ 继续比赛',fn:function(){ e._paused=false; showOnly(null); }},
+    {label:'🔄 换人（已用 '+e.subsUsed[e.userTeam]+' / 3）',fn:function(){ pauseSubMenu(); }},
+    {label:'📋 查看阵容',fn:function(){ showLineup({lg:'ENG',idx:0,team:e.homeTeam}); }},
+    {label:'🏳 退出本场比赛',fn:function(){ e._paused=false; UI.engine=null; e.state='over'; showMainMenu(); }}
+  ];
+  menuBtns('pauseList',items);
+  showOnly('ovlPause');
+}
+function pauseSubMenu(){
+  var e=UI.engine;
+  var team=e.homeTeam;
+  var items=[];
+  team.squad.slice(11,14).forEach(function(name,si){
+    items.push({label:'换上 '+name+'（替补 '+(si+1)+'）',fn:function(){
+      // 选被换下者：默认换表现最差的外场球员
+      var out=10;
+      e.substitute(out,11+si);
+      pauseGame();
+    }});
+  });
+  items.push({label:'← 返回暂停菜单',fn:function(){ pauseGame(); }});
+  menuBtns('pauseList',items);
+}
+
+// ----- 输入 -----
+var keys={};
+function applyKeysToEngine(e){
+  var mx=0,my=0;
+  if(keys['arrowleft']||keys['a']||keys['4']) mx-=1;
+  if(keys['arrowright']||keys['d']||keys['6']) mx+=1;
+  if(keys['arrowup']||keys['w']||keys['8']) my-=1;
+  if(keys['arrowdown']||keys['s']||keys['2']) my+=1;
+  if(keys['7']){ mx-=0.7; my-=0.7; }
+  if(keys['9']){ mx+=0.7; my-=0.7; }
+  if(keys['1']){ mx-=0.7; my+=0.7; }
+  if(keys['3']){ mx+=0.7; my+=0.7; }
+  e.input.mx+=mx; e.input.my+=my;
+  e.input.sprint=!!(keys['shift']||touch.sprint);
+  if(touch.mx||touch.my){ e.input.mx+=touch.mx; e.input.my+=touch.my; }
+  var l=Math.hypot(e.input.mx,e.input.my);
+  if(l>1){ e.input.mx/=l; e.input.my/=l; }
+}
+var touch={mx:0,my:0,sprint:false,joyId:null,joyOX:0,joyOY:0};
+function bindInput(){
+  try{
+    document.addEventListener('keydown',function(ev){
+      var k=(ev.key||'').toLowerCase();
+      keys[k]=true;
+      var e=UI.engine;
+      if(k==='p'&&UI.mode==='match'){ if(e&&!e._paused) pauseGame(); }
+      if(k==='enter'&&el('ovlTitle')&&el('ovlTitle').classList.contains('on')){ showMainMenu(); }
+      if(k==='tab'&&e&&UI.mode==='match'){ ev.preventDefault(); var np=e.nearestToBall(e.userTeam); if(np) e.setControlled(np); }
+      if((k==='5'||k==='j')&&e&&UI.mode==='match'&&!e._paused){ e.pressPass(false); }
+      if((k==='x')&&e&&UI.mode==='match'&&!e._paused){ e.pressTackle(); }
+      if((k==='0'||k==='k')&&e&&UI.mode==='match'&&!e._paused){ e.pressShootStart(); }
+      if(k==='escape'&&e&&UI.mode==='match'&&!e._paused){ pauseGame(); }
+    });
+    document.addEventListener('keyup',function(ev){
+      var k=(ev.key||'').toLowerCase();
+      keys[k]=false;
+      var e=UI.engine;
+      if((k==='0'||k==='k')&&e&&UI.mode==='match'){ e.releaseShoot(); }
+    });
+    if(canvas){
+      canvas.addEventListener('pointerdown',function(ev){
+        var r=canvas.getBoundingClientRect();
+        var x=(ev.clientX-r.left)/r.width*480, y=(ev.clientY-r.top)/r.height*640;
+        if(UI.mode==='match'){
+          if(x<240){ touch.joyId=ev.pointerId; touch.joyOX=x; touch.joyOY=y; }
+        }
+      });
+      canvas.addEventListener('pointermove',function(ev){
+        if(touch.joyId===ev.pointerId){
+          var r=canvas.getBoundingClientRect();
+          var x=(ev.clientX-r.left)/r.width*480, y=(ev.clientY-r.top)/r.height*640;
+          touch.mx=clamp((x-touch.joyOX)/60,-1,1);
+          touch.my=clamp((y-touch.joyOY)/60,-1,1);
+        }
+      });
+      var endTouch=function(ev){ if(touch.joyId===ev.pointerId){ touch.joyId=null; touch.mx=0; touch.my=0; } };
+      canvas.addEventListener('pointerup',endTouch);
+      canvas.addEventListener('pointercancel',endTouch);
+    }
+    // 软键
+    function bindBtn(id,down,up){
+      var n=el(id); if(!n) return;
+      n.addEventListener('pointerdown',function(ev){ ev.preventDefault(); n.classList.add('on'); if(down) down(); });
+      n.addEventListener('pointerup',function(){ n.classList.remove('on'); if(up) up(); });
+      n.addEventListener('pointerleave',function(){ n.classList.remove('on'); if(up) up(); });
+    }
+    bindBtn('sbPass',function(){ var e=UI.engine; if(e&&UI.mode==='match'&&!e._paused){ e.pressPass(false); } },null);
+    bindBtn('sbShoot',function(){ var e=UI.engine; if(e&&UI.mode==='match'&&!e._paused){ e.pressShootStart(); } },function(){ var e=UI.engine; if(e&&UI.mode==='match'){ e.releaseShoot(); } });
+    bindBtn('sbTackle',function(){ var e=UI.engine; if(e&&UI.mode==='match'&&!e._paused){ e.pressTackle(); } },null);
+    bindBtn('sbSprint',function(){ touch.sprint=true; },function(){ touch.sprint=false; });
+    bindBtn('sbSwitch',function(){ var e=UI.engine; if(e&&UI.mode==='match'){ var np=e.nearestToBall(e.userTeam); if(np) e.setControlled(np); } },null);
+    bindBtn('sbPause',function(){ if(UI.mode==='match') pauseGame(); },null);
+  }catch(err){}
+}
+
+// ----- 主循环 -----
+var lastT=0;
+function loop(ts){
+  try{
+    var dt=lastT?Math.min(0.05,(ts-lastT)/1000):0.016;
+    lastT=ts;
+    if(UI.mode==='match'&&UI.engine){
+      var e=UI.engine;
+      if(!e._paused){
+        e.input.mx=0; e.input.my=0;
+        applyKeysToEngine(e);
+        if(e.state==='pen'&&e.pen){
+          // 点球由 UI 驱动，这里只画
+        } else {
+          e.step(dt);
+          if(e.state==='pen'&&e.pen&&!UI._penShown){
+            UI._penShown=true;
+            UI.shoot=e.pen;
+            renderShoot(); showOnly('ovlShoot');
+          }
+          if(e.state==='over'&&!UI._resultShown){
+            UI._resultShown=true;
+          }
+        }
+      }
+      if(ctx) drawEngine(ctx,e);
+    } else if(UI.mode==='drill'&&UI.drill){
+      var d=UI.drill;
+      var inp={mx:0,my:0,pass:false,shoot:false};
+      if(keys['arrowleft']||keys['a']) inp.mx-=1;
+      if(keys['arrowright']||keys['d']) inp.mx+=1;
+      if(keys['arrowup']||keys['w']) inp.my-=1;
+      if(keys['arrowdown']||keys['s']) inp.my+=1;
+      inp.mx+=touch.mx; inp.my+=touch.my;
+      d.step(dt,inp);
+      if(ctx) drawDrill(ctx,d);
+      if(d.over){ UI.mode=null; UI.drill=null; showDrillResult(d); }
+    } else if(UI.fk&&!UI.fk.over){
+      UI.fk.tick(dt);
+      if(UI.fk.over) renderFK();
+    }
+  }catch(err){}
+  try{ requestAnimationFrame(loop); }catch(err){}
+}
+
+// ----- 启动 -----
+bindInput();
+refreshStatus();
+showOnly('ovlTitle');
+try{ requestAnimationFrame(loop); }catch(err){}
+
+// ----- 测试导出 -----
+if(typeof window!=='undefined'){
+  window.__FIFA16__={Engine:Engine,Shootout:Shootout,FreeKick:FreeKick,Drill:Drill,TEAMS:TEAMS,LEAGUES:LEAGUES,FORMATIONS:FORMATIONS,DIFFS:DIFFS,ACHIEVEMENTS:ACHIEVEMENTS,aiDecide:aiDecide,autoPlay:autoPlay,defaultSave:defaultSave,loadSave:loadSave,simScore:simScore,buildFixtures:buildFixtures,newSeason:newSeason,simSeasonRound:simSeasonRound,showSeason:showSeason,createCup:createCup,simCupRound:simCupRound,showCup:showCup,SAVE:SAVE};
+}
+if(typeof module!=='undefined'&&module.exports){
+  module.exports={Engine:Engine,Shootout:Shootout,FreeKick:FreeKick,Drill:Drill,TEAMS:TEAMS,LEAGUES:LEAGUES,FORMATIONS:FORMATIONS,DIFFS:DIFFS,ACHIEVEMENTS:ACHIEVEMENTS,aiDecide:aiDecide,autoPlay:autoPlay,defaultSave:defaultSave,loadSave:loadSave,simScore:simScore,buildFixtures:buildFixtures,newSeason:newSeason,simSeasonRound:simSeasonRound,showSeason:showSeason,createCup:createCup,simCupRound:simCupRound,showCup:showCup,SAVE:SAVE};
+}
+</script>
+</body>
+</html>
