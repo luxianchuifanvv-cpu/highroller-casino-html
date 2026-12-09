@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>恐龙快打 · 街机横版过关（J2ME 复刻）</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body { background:#04060f; color:#dfe9ff; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+body { min-height:100vh; padding:10px 6px 0;}
+.station-head { max-width:560px; margin:0 auto 10px; padding:0 4px;}
+.station-head.t { font-size:19px; font-weight:700; letter-spacing:1px; color:#ffb14d;}
+.station-head.s { font-size:12px; color:#7d8db0; margin-top:2px;}
+.station-status { max-width:560px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#93a5c9; display:flex; justify-content:space-between;}
+.phone { max-width:560px; margin:0 auto; background:linear-gradient(180deg,#1a1206,#04060f); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07);}
+.screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:480/320;}
+canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#050914; touch-action:none;}
+.ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; padding:12px; z-index:5; overflow:auto;}
+.ovl.on { display:flex;}
+#ovlTitle { background:radial-gradient(ellipse at 50% 28%, #4a2a08 0%, #1a1206 58%, #03040a 100%); justify-content:center;}
+#ovlTitle .logo { font-size:34px; font-weight:900; color:#ffe9c4; letter-spacing:3px; text-shadow:0 0 18px #ff8c1a, 0 3px 0 #331a00; line-height:1.15;}
+#ovlTitle .logo.g { color:#ffb14d;}
+#ovlTitle .sub { margin-top:6px; color:#ffd98a; font-size:13px; letter-spacing:3px;}
+#ovlTitle .eng { margin-top:2px; color:#7d8db0; font-size:10.5px; letter-spacing:2px;}
+.menulist { margin-top:12px; display:flex; flex-direction:column; gap:6px; width:86%;}
+.mbtn { position:relative; background:rgba(74,42,8,.92); border:1px solid #ff8c1a; color:#ffe9c4; border-radius:8px; padding:8px 12px; font-size:15px; cursor:pointer; text-align:center;}
+.mbtn:active { background:#7a4a12;}
+.mbtn.dis { opacity:.38; pointer-events:none;}
+.mbtn.sel { outline:2px solid #ffd98a; background:rgba(122,74,18,.95);}
+.mbtn.r { float:right; color:#ffd98a; font-size:12.5px;}
+.mbtn.kb { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#ff8c1a; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px;}
+#ovlMenu,#ovlPause,#ovlOver,#ovlEnd,#ovlHelp,#ovlAbout,#ovlClear,#ovlHero,#ovlStage,#ovlRank { background:rgba(4,7,18,.96); justify-content:flex-start; padding-top:10px;}
+#ovlDialog { justify-content:flex-end; background:transparent; pointer-events:none;}
+.dlg { pointer-events:auto; width:96%; background:rgba(20,12,4,.95); border:1px solid #ff8c1a; border-radius:10px; padding:10px 12px; text-align:left; margin-bottom:8px;}
+.dlg .who { color:#ffd98a; font-weight:700; font-size:13px;}
+.dlg .txt { color:#ffe9c4; font-size:14px; line-height:1.6; margin-top:4px; white-space:pre-wrap;}
+.dlg .next { margin-top:8px; text-align:right; color:#7d8db0; font-size:12px;}
+.mtitle { color:#ffb14d; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start;}
+.msub { align-self:flex-start; color:#93a5c9; font-size:12px; margin-top:3px; line-height:1.5; text-align:left;}
+.mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.65; color:#ffe9c4; background:rgba(74,42,8,.9); border:1px solid #ff8c1a; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap;}
+.cardbox { background:linear-gradient(180deg,#1a1206,#04060f); border:2px solid #ff8c1a; border-radius:12px; padding:13px; width:94%; max-height:94%; overflow:auto; text-align:left;}
+.cardbox h3 { color:#ffb14d; font-size:16px; margin-bottom:8px; letter-spacing:1px;}
+.cardbox p,.cardbox li { font-size:13px; line-height:1.7; color:#ffe9c4;}
+.cardbox ul { padding-left:18px;}
+.rowbtns { display:flex; gap:8px; margin-top:12px;}
+.rowbtns .mbtn { flex:1; text-align:center;}
+.tabs { display:flex; gap:6px; margin-top:8px; width:100%; flex-wrap:wrap;}
+.tabs .mbtn { flex:1; padding:6px 4px; font-size:12.5px; min-width:60px;}
+.herolist,.stagelist { width:100%; margin-top:8px; display:flex; flex-direction:column; gap:5px; text-align:left;}
+.herocell { background:rgba(74,42,8,.9); border:1px solid #a86a1e; border-radius:8px; padding:7px 9px; font-size:13px; color:#ffe9c4; cursor:pointer; line-height:1.45;}
+.herocell b { color:#ffd98a;}
+.herocell span { color:#93a5c9; font-size:11.5px; display:block;}
+.herocell.sel { outline:2px solid #ffd98a;}
+.herocell.dis { opacity:.38; pointer-events:none;}
+.toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(4,7,18,.94); border:1px solid #ff8c1a; color:#ffe9c4; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis;}
+.flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4;}
+.pad { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
+.dpad { display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:4px;}
+.dbtn { background:#1a1206; color:#ffe9c4; border:1px solid #ff8c1a; border-radius:9px; padding:10px 2px; font-size:15px; text-align:center; cursor:pointer; user-select:none;}
+.dbtn:active { background:#7a4a12;}
+.abtns { display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+.abtn { background:#1a1206; color:#ffe9c4; border:1px solid #ff8c1a; border-radius:9px; padding:9px 2px; font-size:13.5px; text-align:center; cursor:pointer; user-select:none;}
+.abtn:active { background:#7a4a12;}
+.abtn.hot { border-color:#ffd98a; color:#ffd98a;}
+.abtn small { display:block; font-size:10px; color:#7d8db0;}
+.kbd-hint { max-width:560px; margin:8px auto 0; padding:0 6px 12px; font-size:11.5px; line-height:1.7; color:#7d8db0;}
+.kbd-hint b { color:#ffd98a;}
+.bigscore { font-size:30px; font-weight:900; color:#fff; margin:8px 0 2px;}
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">🦖 恐龙快打</div><div class="s">Cadillacs &amp; Dinosaurs · 黄帽移植 J2ME 中文版 HTML 复刻 · 第 13 款</div></div>
+<div class="station-status"><span id="saveStatus">存档：读取中…</span><span id="playStatus"></span></div>
+<div class="phone">
+<div class="screen">
+<canvas id="stage" width="480" height="320"></canvas>
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast"></div>
+<div class="ovl on" id="ovlTitle">
+<div class="logo">恐龙快打<br><span class="g">CADILLACS &amp; DINOSAURS</span></div>
+<div class="sub">横版动作闯关 · 街机移植</div>
+<div class="eng">J2ME · 240x320 · 2011 · 黄帽</div>
+<div class="menulist">
+<div class="mbtn" id="btnTitleStart">▶ 新游戏</div>
+<div class="mbtn" id="btnTitleContinue">继续游戏</div>
+<div class="mbtn" id="btnTitleStrong">💪 最强模式</div>
+<div class="mbtn" id="btnTitleHero">🦖 选择主角</div>
+<div class="mbtn" id="btnTitleRank">🏆 排行榜</div>
+<div class="mbtn" id="btnTitleHelp">玩法说明</div>
+<div class="mbtn" id="btnTitleAbout">关于 · 考古来源</div>
+</div>
+<div class="msub" id="titleDiff" style="margin-top:10px;text-align:center;align-self:center">难度：容易（点按切换）</div>
+<div class="msub" id="titleHero" style="text-align:center;align-self:center">主角：穆斯塔法</div>
+</div>
+<div class="ovl" id="ovlHero">
+<div class="mtitle">选择主角</div>
+<div class="msub">4 名主角按街机原版补齐；jar 剧情实名穆斯塔法（默认）。切换免费。</div>
+<div class="herolist" id="heroList"></div>
+<div class="rowbtns"><div class="mbtn" id="btnHeroBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlStage">
+<div class="mtitle">关卡选择</div>
+<div class="msub">8 关，按街机原版做全；已解锁的关卡可重打刷分。</div>
+<div class="stagelist" id="stageList"></div>
+<div class="rowbtns"><div class="mbtn" id="btnStageBack">← 返回标题</div></div>
+</div>
+<div class="ovl" id="ovlRank">
+<div class="mtitle">排行榜</div>
+<div class="msub">本地最高分（前 5 名），存在本机浏览器里。</div>
+<div class="mdesc" id="rankText">暂无记录，快去打一把留下记录！</div>
+<div class="rowbtns"><div class="mbtn" id="btnRankBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlDialog"><div class="dlg" id="dlgBox"><div class="who" id="dlgWho"></div><div class="txt" id="dlgTxt"></div><div class="next">点按 / 5 键继续 ▸</div></div></div>
+<div class="ovl" id="ovlPause">
+<div class="mtitle">已暂停</div>
+<div class="msub" id="pauseSub"></div>
+<div class="menulist">
+<div class="mbtn" id="btnPauseResume">▶ 继续游戏</div>
+<div class="mbtn" id="btnPauseRestart">↻ 重打本关</div>
+<div class="mbtn" id="btnPauseAbout">关于 · 考古来源</div>
+<div class="mbtn" id="btnPauseQuit">✕ 退出到标题</div>
+</div>
+</div>
+<div class="ovl" id="ovlClear">
+<div class="mtitle" id="clearTitle">关卡完成！</div>
+<div class="msub" id="clearSub"></div>
+<div class="bigscore" id="clearScore"></div>
+<div class="menulist">
+<div class="mbtn" id="btnClearNext">下一关 ▸</div>
+<div class="mbtn" id="btnClearReplay">↻ 重打本关刷分</div>
+<div class="mbtn" id="btnClearTitle">返回标题</div>
+</div>
+</div>
+<div class="ovl" id="ovlOver">
+<div class="mtitle">游戏结束！</div>
+<div class="msub" id="overSub"></div>
+<div class="bigscore" id="overScore"></div>
+<div class="menulist">
+<div class="mbtn" id="btnOverRetry">↻ 重新开始本关</div>
+<div class="mbtn" id="btnOverTitle">返回标题</div>
+</div>
+</div>
+<div class="ovl" id="ovlEnd">
+<div class="mtitle">🏆 通关！恐龙的世界恢复了和平</div>
+<div class="msub" id="endSub"></div>
+<div class="bigscore" id="endScore"></div>
+<div class="menulist">
+<div class="mbtn" id="btnEndStrong">💪 再战最强模式</div>
+<div class="mbtn" id="btnEndTitle">返回标题</div>
+</div>
+</div>
+<div class="ovl" id="ovlHelp">
+<div class="cardbox"><h3>玩法说明（原版操作，q.class 原文）</h3>
+<p>方向键或（1,3,7,9,2,4,6,8键）—控制主角移动；连续按 2 下方向键—跑动；中间键或（5键）—攻击；*键—跳跃；0键或（下键+上键+攻击键）—勾腿技能；#键或（*键+攻击键）—大招旋；抓住敌人时按左右键—摔敌人；攻击时按上下—摔敌人；跳跃时按左右—空中滑腿。</p>
+<p style="margin-top:8px">手机操作：左侧方向盘移动（双击同一方向跑动），右侧按钮：<b>拳</b>攻击、<b>跳</b>跳跃、<b>旋</b>大招（耗 20 MP）、<b>扫</b>勾腿。靠近敌人自动抓住，按左右+拳摔出。</p>
+<p style="margin-top:8px">电脑键盘：方向键/WASD 移动，J 或 5 攻击，K 或空格跳，L 或 0 勾腿，U 或 # 大招旋，P 暂停。</p>
+<p style="margin-top:8px">得分：击倒敌人得分，连击有奖励分；拾金钱加分；每 50000 分奖励 1 条命；拾食物回血，拾武器（木棍/匕首/手枪）限时强化攻击；MP 会随时间缓慢恢复，大招旋消耗 20 MP。</p>
+</div>
+<div class="rowbtns"><div class="mbtn" id="btnHelpBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlAbout">
+<div class="cardbox"><h3>关于 · 考古来源</h3><p id="aboutText" style="white-space:pre-wrap"></p></div>
+<div class="rowbtns"><div class="mbtn" id="btnAboutBack">← 返回</div></div>
+</div>
+</div>
+<div class="pad">
+<div class="dpad">
+<div></div><div class="dbtn" data-k="up">▲</div><div></div>
+<div class="dbtn" data-k="left">◀</div><div class="dbtn" data-k="down">▼</div><div class="dbtn" data-k="right">▶</div>
+<div></div><div class="dbtn" data-k="run">跑</div><div></div>
+</div>
+<div class="abtns">
+<div class="abtn hot" data-k="atk">拳<small>攻击 · 5键/J</small></div>
+<div class="abtn" data-k="jump">跳<small>跳跃 · *键/K</small></div>
+<div class="abtn" data-k="special">旋<small>大招 · #键/U</small></div>
+<div class="abtn" data-k="sweep">扫<small>勾腿 · 0键/L</small></div>
+</div>
+</div>
+<div style="margin-top:8px"><div class="abtn" id="btnPadPause" style="text-align:center">⏸ 暂停 · P键</div></div>
+</div>
+<div class="kbd-hint">键盘：<b>方向键/WASD</b> 移动（双击跑动） · <b>J/5</b> 攻击 · <b>K/空格</b> 跳 · <b>L/0</b> 勾腿 · <b>U/#</b> 大招旋 · <b>P</b> 暂停 · 对话时按 <b>5/空格/点按</b> 继续。进度自动存档（解锁关卡、最高分、设置）。</div>
+<script>
+'use strict';
+
+// ================= 数据（jar 实证 + 街机原版通行口径补齐，见 ARCHAEOLOGY.md） =================
+var W = 480, H = 320, FLOOR_TOP = 196, FLOOR_BOT = 300;
+var SAVE_KEY = 'dino-fighter-save-v1';
+
+var ABOUT_TEXT = '原版信息：恐龙快打（Cadillacs & Dinosaurs），黄帽移植 J2ME 中文版，2011 年，240x320，MIDlet 1.0.0，主类 CMIDlet。jar 实证见 ARCHAEOLOGY.md：操作说明（q.class）、开场故事与系统提示（n.class）、11 段剧情对话（script.bin，穆斯塔法 / 威斯塔 / 屠夫 / 森斯实名）。\n\n复刻说明：单文件 HTML，零外部引用，全部自绘；8 关横版动作闯关按街机原版做全，跑动、连击、跳跃、勾腿、大招旋、抓摔、空中滑腿均按原版操作说明实现；新游戏 / 继续游戏 / 最强模式 / 设置 / 排行榜 / 关于 / 帮助按原版菜单做全。\n\n如实标注（补齐数值与推断，未冒充原版）：\n· 敌人血量 / 攻击伤害 / 移动速度 / 每关敌人数：jar 内无此数值，按横版动作闯关通行口径补（主角生命 100–130、拳伤 9–14、小混混 20 血、持枪手 30 血、迅猛龙 40 血、胖子打手 60 血、Boss 600–1300 血）。\n· 关卡数：jar 内地图为私有二进制未逐字节解码，按街机原版 8 关补齐；关卡名（城市废墟 / 北部树林 / 沼泽 / 沙漠遗迹 / 火山 / 矿山 / 实验室 / 最终决战）为复刻命名。\n· 可选主角 4 人：jar 剧情只实名穆斯塔法，杰克 / 汉娜 / 梅斯按街机原版补齐。\n· Boss 名：威斯塔、屠夫、森斯为 jar 实名；霍格、摩根、费森登博士按街机原版补齐；第 6 关铁腕布鲁诺、第 7 关改造暴龙为复刻命名。\n· 武器（木棍 / 匕首 / 手枪）、食物（烤肉 / 汉堡）、金钱、MP 与熟练度系统：jar 仅有“得到道具 / 金钱 / 消耗MP / 熟练度”字样，具体道具按街机原版通行口径补齐。\n· j.class 三名“初入江湖 / 再征沙场 / 卸甲归田”未能确定所指，未采用。\n· 原版激活付费制（“激活正版游戏，仅需4元！”，乐堂 LTSMS 支付 SDK）：复刻为完整免费版，无任何付费内容；BT 作弊版（不耗血、敌人一下死）未采用。\n· string.bin（德语细胞分裂文本）为 jar 内他款残留，与本游戏无关，未复刻。\n· 原版 7 段 WAV 不用，改用 WebAudio 简单音效；原图不嵌入，全部自绘。';
+
+var HEROES = {
+  mustafa: { name: '穆斯塔法', en: 'Mustapha', desc: '力量型 · 拳伤 12 · 生命 120 · 速度中等。jar 剧情实名主角。', hp: 120, dmg: 12, spd: 1.55, jump: 8.2, color: '#e8b34b', skin: '#c98a4b' },
+  jack: { name: '杰克', en: 'Jack', desc: '速度型 · 拳伤 9 · 生命 100 · 速度最快。街机原版补齐。', hp: 100, dmg: 9, spd: 1.95, jump: 8.6, color: '#4b9fe8', skin: '#d8a878' },
+  hannah: { name: '汉娜', en: 'Hannah', desc: '均衡型 · 拳伤 9 · 生命 100 · 跳跃最高。街机原版补齐。', hp: 100, dmg: 9, spd: 1.75, jump: 9.4, color: '#e84b8a', skin: '#e8c39a' },
+  mess: { name: '梅斯', en: 'Mess', desc: '力量型 · 拳伤 14 · 生命 130 · 速度最慢。街机原版补齐。', hp: 130, dmg: 14, spd: 1.35, jump: 7.8, color: '#7ac74b', skin: '#b98a5b' }
+};
+var HERO_ORDER = ['mustafa', 'jack', 'hannah', 'mess'];
+
+var ENEMIES = {
+  thug:    { name: '小混混',   hp: 20, dmg: 6,  spd: 1.10, score: 100, color: '#8a6a4b', w: 22, h: 40 },
+  gunner:  { name: '持枪手',   hp: 30, dmg: 5,  spd: 0.90, score: 150, color: '#5b6a8a', w: 22, h: 40 },
+  bruiser: { name: '胖子打手', hp: 60, dmg: 10, spd: 0.70, score: 200, color: '#9a4b4b', w: 30, h: 44 },
+  raptor:  { name: '迅猛龙',   hp: 40, dmg: 8,  spd: 1.80, score: 200, color: '#4b8a3a', w: 34, h: 26 },
+  ptero:   { name: '翼龙',     hp: 25, dmg: 7,  spd: 2.20, score: 150, color: '#7a5ba8', w: 30, h: 22 },
+  mutant:  { name: '改造战士', hp: 50, dmg: 9,  spd: 1.30, score: 250, color: '#3a8a7a', w: 24, h: 42 }
+};
+
+var DIFFS = {
+  easy:   { name: '容易', hpMul: 0.7, dmgMul: 0.7, lives: 5, scoreMul: 1,   waveMul: 1 },
+  hard:   { name: '困难', hpMul: 1.3, dmgMul: 1.3, lives: 3, scoreMul: 1.5, waveMul: 1.25 },
+  strong: { name: '最强模式', hpMul: 1.5, dmgMul: 1.5, lives: 3, scoreMul: 2, waveMul: 1.5 }
+};
+var DIFF_ORDER = ['easy', 'hard'];
+
+// 8 关：关卡名与 Boss 除 jar 实名外按街机原版 / 复刻命名补齐（见 ARCHAEOLOGY.md）
+var STAGES = [
+  { name: '城市废墟', boss: '威斯塔', bossHp: 600, bossDmg: 14, theme: 'city',
+    intro: '大约400年前…… 科学已发展到能创造新生命的境界。 也许他们随着发展变化走得太快了。 因此大洪水发生了！',
+    dlg: [ ['穆斯塔法', '你们这些家伙给我让开！'], ['威斯塔', '我们讨厌你妨碍我们的事，我的部下将给你上一课！'], ['穆斯塔法', '哼！那就让我把你们这群败类踢出去！'] ],
+    waves: [ ['thug','thug','thug'], ['thug','thug','gunner'], ['thug','thug','raptor'] ] },
+  { name: '北部树林', boss: '屠夫', bossHp: 750, bossDmg: 16, theme: 'forest',
+    intro: '屠夫正在北部的树林里狩猎。那家伙才是真正难对付的人！',
+    dlg: [ ['穆斯塔法', '屠夫正在北部的树林里狩猎。那家伙才是真正难对付的人！'], ['屠夫', '吼！吼！我要杀了你！'], ['穆斯塔法', '这些死尸！我简直不能相信！你这个人渣！'] ],
+    waves: [ ['thug','thug','raptor'], ['gunner','thug','raptor'], ['bruiser','thug','thug'] ] },
+  { name: '沼泽湿地', boss: '霍格', bossHp: 850, bossDmg: 17, theme: 'swamp',
+    intro: '过去和未来碰撞在一个即将疯狂的世界里…… 这就是所谓恐龙的世界！',
+    dlg: [ ['穆斯塔法', '我们必须不惜一切代价阻止他们！ 他们正是在破坏生态平衡。'], ['霍格', '沼泽是我的地盘，小子，留下你的命！'] ],
+    waves: [ ['raptor','raptor','thug'], ['gunner','raptor','thug'], ['bruiser','raptor','gunner'] ] },
+  { name: '沙漠遗迹', boss: '森斯', bossHp: 900, bossDmg: 18, theme: 'desert',
+    intro: '看来你们不太欢迎我！',
+    dlg: [ ['森斯', '你已经走到头了，我的朋友！'], ['穆斯塔法', '这回我要击毁他们！！'] ],
+    waves: [ ['gunner','gunner','thug'], ['raptor','bruiser','thug'], ['mutant','gunner','raptor'] ] },
+  { name: '火山洞窟', boss: '摩根', bossHp: 1000, bossDmg: 19, theme: 'volcano',
+    intro: '岩浆在脚下翻滚，摩根的笑声从洞窟深处传来。',
+    dlg: [ ['摩根', '火山会把你们都烧成灰！'], ['穆斯塔法', '少废话，接招！'] ],
+    waves: [ ['mutant','raptor','thug'], ['bruiser','gunner','raptor'], ['mutant','mutant','gunner'] ] },
+  { name: '废弃矿山', boss: '铁腕布鲁诺', bossHp: 1050, bossDmg: 20, theme: 'mine',
+    intro: '矿道里回荡着铁镐声，布鲁诺的铁腕在黑暗中闪着寒光。',
+    dlg: [ ['铁腕布鲁诺', '敢闯我的矿山？先问过我的拳头！'], ['穆斯塔法', '你的拳头，可没我的硬！'] ],
+    waves: [ ['bruiser','bruiser','gunner'], ['mutant','raptor','bruiser'], ['ptero','mutant','gunner'] ] },
+  { name: '基因实验室', boss: '改造暴龙', bossHp: 1150, bossDmg: 21, theme: 'lab',
+    intro: '培养舱里的绿光照亮了走廊，改造暴龙挣脱了锁链。',
+    dlg: [ ['穆斯塔法', '这就是他们破坏生态平衡的证据……'], ['改造暴龙', '吼——！！'] ],
+    waves: [ ['mutant','mutant','ptero'], ['raptor','raptor','mutant'], ['bruiser','ptero','mutant'] ] },
+  { name: '最终决战', boss: '费森登博士', bossHp: 1300, bossDmg: 22, theme: 'final',
+    intro: '费森登博士的疯狂计划到了最后一步。阻止他，恐龙的世界才能恢复和平！',
+    dlg: [ ['费森登博士', '过去和未来都属于我！你们阻止不了科学！'], ['穆斯塔法', '科学不是用来破坏生态的！受死吧！'], ['威斯塔', '嘿嘿！既然你想送死，那我就成全你！'] ],
+    waves: [ ['mutant','bruiser','gunner'], ['ptero','raptor','mutant'], ['bruiser','bruiser','mutant'] ] }
+];
+
+// ================= 存档 =================
+function defaultMeta(){ return { unlocked: 1, best: 0, hero: 'mustafa', diff: 'easy', sound: true, ranks: [], strong: false }; }
+function loadMeta(){
+  try { var s = localStorage.getItem(SAVE_KEY); if (s) { var m = JSON.parse(s); var d = defaultMeta(); for (var k in d) if (m[k] === undefined) m[k] = d[k]; return m; } } catch (e) {}
+  return defaultMeta();
+}
+function saveMeta(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(META)); } catch (e) {} }
+var META = loadMeta();
+var SAVE = { unlocked: META.unlocked, best: META.best, hero: META.hero, diff: META.diff, sound: META.sound, ranks: META.ranks, strong: META.strong };
+function saveProgress(){ META.unlocked = SAVE.unlocked; META.best = SAVE.best; META.hero = SAVE.hero; META.diff = SAVE.diff; META.sound = SAVE.sound; META.ranks = SAVE.ranks; META.strong = SAVE.strong; saveMeta(); }
+function addRank(score, hero, stage){
+  SAVE.ranks.push({ s: score, h: hero, st: stage, t: Date.now() });
+  SAVE.ranks.sort(function(a, b){ return b.s - a.s; });
+  SAVE.ranks = SAVE.ranks.slice(0, 5);
+  if (score > SAVE.best) SAVE.best = score;
+  saveProgress();
+}
+
+// ================= 局内状态 =================
+function newGame(opts){
+  opts = opts || {};
+  var diffKey = opts.diff || SAVE.diff;
+  var d = DIFFS[diffKey];
+  var hero = HEROES[opts.hero || SAVE.hero];
+  var g = {
+    mode: 'dialog', diff: diffKey, diffDef: d, strong: !!opts.strong,
+    heroKey: opts.hero || SAVE.hero, hero: hero,
+    stageIdx: opts.stageIdx || 0, stage: STAGES[opts.stageIdx || 0],
+    lives: d.lives, score: 0, money: 0, kills: 0, combo: 0, comboT: 0, maxCombo: 0,
+    nextLifeAt: 50000,
+    player: null, enemies: [], items: [], shots: [], parts: [], floats: [],
+    waveIdx: 0, spawnQueue: [], spawnT: 0, bossSpawned: false, boss: null,
+    dlgIdx: 0, dlg: null, state: 'dialog', time: 0, shake: 0, over: false, win: false,
+    camX: 0, stageLen: 1500
+  };
+  g.player = {
+    x: 70, y: 250, z: 0, vz: 0, face: 1, hp: hero.hp, maxHp: hero.hp, mp: 60, maxMp: 100,
+    state: 'idle', stateT: 0, atkN: 0, atkCd: 0, hurtT: 0, invT: 0, runT: 0, lastTap: 0, lastDir: 0,
+    weapon: null, weaponT: 0, grabbing: null, dead: false, walkT: 0
+  };
+  startDialog(g);
+  return g;
+}
+function startDialog(g){
+  var lines = [];
+  if (g.stage.intro) lines.push(['', g.stage.intro]);
+  for (var i = 0; i < g.stage.dlg.length; i++) lines.push(g.stage.dlg[i]);
+  g.dlg = lines; g.dlgIdx = 0; g.state = 'dialog'; g.mode = 'dialog';
+}
+function advanceDialog(g){
+  if (g.state !== 'dialog') return false;
+  g.dlgIdx++;
+  if (g.dlgIdx >= g.dlg.length) { g.state = 'play'; g.mode = 'play'; g.spawnQueue = g.stage.waves[0].slice(); g.waveIdx = 1; g.spawnT = 0.5; return true; }
+  return true;
+}
+function startNextStage(g){
+  g.stageIdx++;
+  if (g.stageIdx >= STAGES.length) { g.state = 'win'; g.mode = 'win'; g.win = true; return false; }
+  g.stage = STAGES[g.stageIdx];
+  g.enemies = []; g.items = []; g.shots = []; g.spawnQueue = []; g.waveIdx = 0; g.bossSpawned = false; g.boss = null;
+  g.player.x = 70; g.player.y = 250; g.player.z = 0; g.player.vz = 0; g.player.hp = Math.min(g.player.maxHp, g.player.hp + 30); g.player.mp = 60;
+  g.camX = 0;
+  startDialog(g);
+  return true;
+}
+function queueWave(g){
+  if (g.waveIdx < g.stage.waves.length) { g.spawnQueue = g.stage.waves[g.waveIdx].slice(); g.waveIdx++; g.spawnT = 0.4; }
+}
+function spawnEnemy(g, type){
+  var base = ENEMIES[type];
+  var n = Math.round(g.stage.waves.length * 0 + 0);
+  var isBoss = false;
+  var e = {
+    type: type, name: base.name, x: g.camX + W + 20 + Math.random() * 60, y: FLOOR_TOP + 10 + Math.random() * (FLOOR_BOT - FLOOR_TOP - 20),
+    z: 0, vz: 0, face: -1, w: base.w, h: base.h,
+    hp: Math.round(base.hp * g.diffDef.hpMul * (1 + g.stageIdx * 0.12) * (g.strong ? 1.1 : 1)),
+    maxHp: 0, dmg: Math.round(base.dmg * g.diffDef.dmgMul),
+    spd: base.spd * (0.9 + Math.random() * 0.2), score: base.score,
+    state: 'walk', stateT: 0, atkCd: 1 + Math.random(), hurtT: 0, dead: false, color: base.color,
+    shootCd: 2 + Math.random() * 2, pounceCd: 2 + Math.random() * 2, summoned: false, isBoss: false
+  };
+  e.maxHp = e.hp;
+  g.enemies.push(e);
+  return e;
+}
+function spawnBoss(g){
+  var st = g.stage;
+  var b = {
+    type: 'boss', name: st.boss, x: g.camX + W - 60, y: 250, z: 0, vz: 0, face: -1, w: 40, h: 56,
+    hp: Math.round(st.bossHp * g.diffDef.hpMul), maxHp: 0, dmg: Math.round(st.bossDmg * g.diffDef.dmgMul),
+    spd: 1.05, score: 5000, state: 'walk', stateT: 0, atkCd: 1.5, hurtT: 0, dead: false,
+    color: '#c22a2a', shootCd: 3, pounceCd: 3, summoned: false, isBoss: true
+  };
+  b.maxHp = b.hp;
+  g.enemies.push(b); g.boss = b; g.bossSpawned = true;
+  toast(g, '头目出现：' + st.boss + '！');
+}
+function dropItem(g, x, y, kind){
+  var kinds = kind ? [kind] : ['food', 'food', 'money', 'money', 'money', 'weapon', 'meat'];
+  var k = kinds[Math.floor(Math.random() * kinds.length)];
+  g.items.push({ kind: k, x: x, y: y, t: 0 });
+}
+function addFloat(g, x, y, txt, color){ g.floats.push({ x: x, y: y, txt: txt, color: color || '#fff', t: 0 }); }
+function addParts(g, x, y, color, n){ for (var i = 0; i < (n || 8); i++) g.parts.push({ x: x, y: y, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 3 - 1, t: 0, color: color }); }
+function toast(g, txt){ g._toast = txt; g._toastT = 2.2; if (typeof showToast === 'function') showToast(txt); }
+function gainScore(g, pts){
+  g.score += Math.round(pts * g.diffDef.scoreMul);
+  if (g.score >= g.nextLifeAt) { g.lives++; g.nextLifeAt += 50000; addFloat(g, g.player.x, g.player.y - 50, '奖励生命 +1', '#ffd98a'); toast(g, '奖励生命！生命 +' + 1); }
+}
+
+// ================= 步进 =================
+function hurtEnemy(g, e, dmg, dir, opts){
+  if (!e || e.dead) return;
+  opts = opts || {};
+  e.hp -= dmg; e.hurtT = 0.18; e.state = 'hurt'; e.stateT = 0;
+  e.x += dir * (opts.knock || 6);
+  addParts(g, e.x, e.y - e.h / 2, '#ffd24d', 6);
+  if (e.hp <= 0) {
+    e.dead = true; g.kills++;
+    g.combo++; g.comboT = 2; if (g.combo > g.maxCombo) g.maxCombo = g.combo;
+    var bonus = g.combo >= 3 ? (g.combo - 2) * 50 : 0;
+    gainScore(g, e.score + bonus);
+    addFloat(g, e.x, e.y - e.h, '+' + (e.score + bonus), '#ffd98a');
+    if (bonus > 0) addFloat(g, e.x, e.y - e.h - 16, '连击 x' + g.combo + ' 奖励分', '#7fd0ff');
+    addParts(g, e.x, e.y - e.h / 2, e.color, 14);
+    if (Math.random() < 0.45) dropItem(g, e.x, e.y);
+    if (e.isBoss) { gainScore(g, 1000); addFloat(g, e.x, e.y - 60, '头目击破 +5000', '#ffd98a'); }
+    if (typeof sfx === 'function') sfx('ko');
+  } else if (typeof sfx === 'function') sfx('hit');
+}
+function hurtPlayer(g, dmg){
+  var p = g.player;
+  if (p.invT > 0 || p.dead || g.state !== 'play') return;
+  p.hp -= dmg; p.hurtT = 0.3; p.invT = 0.9; p.state = 'hurt'; p.stateT = 0;
+  g.combo = 0; g.comboT = 0;
+  g.shake = 0.25;
+  addParts(g, p.x, p.y - 24, '#ff5b5b', 8);
+  if (typeof sfx === 'function') sfx('hurt');
+  if (p.hp <= 0) {
+    p.hp = 0; p.dead = true; p.state = 'dead'; p.stateT = 0;
+    g.lives--;
+    if (g.lives > 0) {
+      g.state = 'respawn'; g.mode = 'respawn'; g._respawnT = 1.2;
+    } else {
+      g.state = 'over'; g.mode = 'over'; g.over = true;
+      addRank(g.score, g.heroKey, g.stageIdx + 1);
+    }
+  }
+}
+function respawn(g){
+  var p = g.player;
+  p.hp = p.maxHp; p.mp = 60; p.dead = false; p.invT = 2; p.state = 'idle'; p.stateT = 0;
+  p.x = Math.max(40, g.camX + 60); p.y = 250; p.z = 0; p.vz = 0;
+  g.enemies.forEach(function(e){ if (!e.isBoss) { e.x = g.camX + W + 40 + Math.random() * 80; } });
+  g.state = 'play'; g.mode = 'play';
+  toast(g, '再战！剩余生命 ' + g.lives);
+}
+
+function tryGrab(g, p){
+  for (var i = 0; i < g.enemies.length; i++) {
+    var e = g.enemies[i];
+    if (e.dead || e.isBoss) continue;
+    if (Math.abs(e.x - p.x) < 26 && Math.abs(e.y - p.y) < 14 && e.z === 0 && p.z === 0) {
+      p.grabbing = e; e.state = 'grabbed'; e.stateT = 0; e.x = p.x + p.face * 24; e.y = p.y;
+      return true;
+    }
+  }
+  return false;
+}
+function throwGrabbed(g, p, dir){
+  var e = p.grabbing; if (!e) return;
+  p.grabbing = null;
+  hurtEnemy(g, e, 20, dir, { knock: 26 });
+  e.state = 'hurt'; e.stateT = 0;
+  e.x += dir * 30;
+  addFloat(g, e.x, e.y - 50, '摔！', '#fff');
+  if (typeof sfx === 'function') sfx('throw');
+}
+function doAttack(g, p){
+  if (p.atkCd > 0 || p.state === 'hurt' || p.state === 'dead') return;
+  var dmg = g.hero.dmg;
+  if (p.weapon === 'pipe') dmg += 6;
+  if (p.weapon === 'knife') dmg += 10;
+  if (p.weapon === 'gun') dmg += 16;
+  // 抓住敌人时：方向+拳 = 摔
+  if (p.grabbing) { throwGrabbed(g, p, p.face); p.atkCd = 0.35; return; }
+  p.atkN = (p.atkN + 1) % 3;
+  var hitDmg = dmg * (p.atkN === 2 ? 1.5 : 1);
+  p.state = 'attack'; p.stateT = 0; p.atkCd = 0.32;
+  var range = p.z > 0 ? 30 : 34;
+  var hitAny = false;
+  for (var i = 0; i < g.enemies.length; i++) {
+    var e = g.enemies[i];
+    if (e.dead || e.state === 'grabbed') continue;
+    var dx = (e.x - p.x) * p.face;
+    if (dx > -8 && dx < range && Math.abs(e.y - p.y) < 16 && Math.abs((e.z || 0) - p.z) < 26) {
+      hurtEnemy(g, e, Math.round(hitDmg), p.face, { knock: 5 });
+      hitAny = true;
+      // 第三段连击有概率抓住
+      if (p.atkN === 2 && !e.isBoss && Math.random() < 0.35) { p.grabbing = e; e.state = 'grabbed'; e.stateT = 0; }
+    }
+  }
+  if (p.z > 0) { /* 空中攻击不抓 */ }
+  if (!hitAny && Math.random() < 0.5) { /* 挥空 */ }
+  if (typeof sfx === 'function') sfx(hitAny ? 'hit' : 'swing');
+}
+function doSweep(g, p){
+  if (p.atkCd > 0 || p.state === 'hurt' || p.state === 'dead') return;
+  p.state = 'sweep'; p.stateT = 0; p.atkCd = 0.55;
+  for (var i = 0; i < g.enemies.length; i++) {
+    var e = g.enemies[i];
+    if (e.dead || e.state === 'grabbed') continue;
+    if (Math.abs(e.x - p.x) < 40 && Math.abs(e.y - p.y) < 16 && (e.z || 0) < 20) {
+      hurtEnemy(g, e, 8, p.face, { knock: 14 });
+      e.state = 'down'; e.stateT = 0;
+    }
+  }
+  if (typeof sfx === 'function') sfx('swing');
+}
+function doSpecial(g, p){
+  if (p.mp < 20 || p.atkCd > 0 || p.state === 'hurt' || p.state === 'dead') return;
+  p.mp -= 20; p.state = 'spin'; p.stateT = 0; p.atkCd = 0.6; p.invT = Math.max(p.invT, 0.5);
+  for (var i = 0; i < g.enemies.length; i++) {
+    var e = g.enemies[i];
+    if (e.dead || e.state === 'grabbed') continue;
+    if (Math.abs(e.x - p.x) < 58 && Math.abs(e.y - p.y) < 22 && Math.abs((e.z || 0) - p.z) < 30) {
+      hurtEnemy(g, e, 25, e.x > p.x ? 1 : -1, { knock: 16 });
+    }
+  }
+  g.shake = 0.2;
+  if (typeof sfx === 'function') sfx('special');
+}
+function doJump(g, p){
+  if (p.z !== 0 || p.state === 'hurt' || p.state === 'dead') return;
+  p.vz = g.hero.jump; p.state = 'jump'; p.stateT = 0;
+  if (typeof sfx === 'function') sfx('jump');
+}
+
+function step(g, dt, input){
+  input = input || {};
+  g.time += dt;
+  if (g._toastT > 0) g._toastT -= dt;
+  if (g.shake > 0) g.shake -= dt;
+  if (g.comboT > 0) { g.comboT -= dt; if (g.comboT <= 0) g.combo = 0; }
+  // 浮字 / 粒子
+  for (var i = g.floats.length - 1; i >= 0; i--) { g.floats[i].t += dt; g.floats[i].y -= 22 * dt; if (g.floats[i].t > 1) g.floats.splice(i, 1); }
+  for (var j = g.parts.length - 1; j >= 0; j--) { var pt = g.parts[j]; pt.t += dt; pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.25; if (pt.t > 0.6) g.parts.splice(j, 1); }
+  if (g.state === 'dialog' || g.state === 'over' || g.state === 'win' || g.state === 'clear') return;
+  if (g.state === 'respawn') { g._respawnT -= dt; if (g._respawnT <= 0) respawn(g); return; }
+  if (g.state !== 'play') return;
+  var p = g.player;
+  // 计时器
+  if (p.atkCd > 0) p.atkCd -= dt;
+  if (p.hurtT > 0) p.hurtT -= dt;
+  if (p.invT > 0) p.invT -= dt;
+  if (p.stateT !== undefined) p.stateT += dt;
+  if (p.mp < p.maxMp) p.mp = Math.min(p.maxMp, p.mp + 2.2 * dt);
+  if (p.weaponT > 0) { p.weaponT -= dt; if (p.weaponT <= 0) { p.weapon = null; } }
+  // 出生点推进：相机跟随
+  var targetCam = Math.max(0, Math.min(g.stageLen - W, p.x - 140));
+  g.camX += (targetCam - g.camX) * Math.min(1, dt * 6);
+
+  // ---- 玩家移动 ----
+  var mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  var my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+  var moving = mx !== 0 || my !== 0;
+  var run = !!input.run;
+  var atkUsed = false;
+  if (p.grabbing) {
+    // 抓着敌人：左右+拳摔，上下+拳砸
+    var gb = p.grabbing;
+    gb.x = p.x + p.face * 24; gb.y = p.y;
+    if (input.atkEdge) { throwGrabbed(g, p, mx !== 0 ? mx : p.face); atkUsed = true; }
+    else if (input.atkEdgeUp) { p.grabbing = null; hurtEnemy(g, gb, 24, p.face, { knock: 4 }); gb.state = 'down'; gb.stateT = 0; atkUsed = true; }
+    else { gb.stateT += dt; if (gb.stateT > 1.4) { p.grabbing = null; gb.state = 'walk'; } }
+  }
+  if (p.state !== 'hurt' && p.state !== 'dead' && !p.grabbing) {
+    if (moving) {
+      var sp = g.hero.spd * (run ? 1.9 : 1) * 60 * dt;
+      p.x += mx * sp; p.y += my * sp * 0.55;
+      if (mx !== 0) p.face = mx;
+      p.x = Math.max(16, Math.min(g.stageLen - 16, p.x));
+      p.y = Math.max(FLOOR_TOP, Math.min(FLOOR_BOT, p.y));
+      if (p.state !== 'attack' && p.state !== 'spin' && p.state !== 'sweep' && p.z === 0) p.state = run ? 'run' : 'walk';
+      p.walkT += dt;
+    } else if (p.state === 'walk' || p.state === 'run') { p.state = 'idle'; }
+  }
+  // 跳跃物理
+  if (p.z > 0 || p.vz !== 0) {
+    p.vz -= 26 * dt; p.z += p.vz * 60 * dt * 0.28;
+    if (p.z <= 0) { p.z = 0; p.vz = 0; if (p.state === 'jump') p.state = 'idle'; addParts(g, p.x, p.y, '#888', 4); }
+    // 空中滑腿：跳跃中按方向+攻击
+    if (input.atkEdge && p.z > 0 && mx !== 0) {
+      p.state = 'slide'; p.stateT = 0; p.atkCd = 0.4;
+      for (var si = 0; si < g.enemies.length; si++) { var se = g.enemies[si]; if (!se.dead && Math.abs(se.x - p.x) < 44 && Math.abs(se.y - p.y) < 18) hurtEnemy(g, se, 12, mx, { knock: 12 }); }
+    }
+  }
+  // 攻击输入
+  if (input.atkEdge && !atkUsed) {
+    if (p.z > 0 && mx !== 0) { /* 已在上方处理为空中滑腿 */ }
+    else if (p.grabbing) { /* 上方处理 */ }
+    else doAttack(g, p);
+  }
+  if (input.jumpEdge) doJump(g, p);
+  if (input.sweepEdge) doSweep(g, p);
+  if (input.specialEdge) doSpecial(g, p);
+  if (p.state === 'attack' && p.stateT > 0.22) p.state = 'idle';
+  if (p.state === 'sweep' && p.stateT > 0.4) p.state = 'idle';
+  if (p.state === 'spin' && p.stateT > 0.45) p.state = 'idle';
+  if (p.state === 'slide' && p.stateT > 0.3) p.state = 'idle';
+  if (p.state === 'hurt' && p.stateT > 0.3) p.state = 'idle';
+
+  // ---- 生成 ----
+  if (g.spawnQueue.length > 0) {
+    g.spawnT -= dt;
+    if (g.spawnT <= 0) { spawnEnemy(g, g.spawnQueue.shift()); g.spawnT = 0.7; }
+  } else if (!g.bossSpawned && g.waveIdx >= g.stage.waves.length && g.enemies.length === 0) {
+    spawnBoss(g);
+  } else if (!g.bossSpawned && g.waveIdx < g.stage.waves.length && g.enemies.length === 0) {
+    queueWave(g);
+  }
+  // ---- 敌人 ----
+  for (var ei = g.enemies.length - 1; ei >= 0; ei--) {
+    var e = g.enemies[ei];
+    if (e.dead) { g.enemies.splice(ei, 1); continue; }
+    if (e.hurtT > 0) e.hurtT -= dt;
+    e.stateT += dt;
+    if (e.state === 'grabbed') { continue; }
+    if (e.state === 'down') { if (e.stateT > 0.9) e.state = 'walk'; continue; }
+    if (e.state === 'hurt') { if (e.stateT > 0.18) e.state = 'walk'; continue; }
+    var dx = p.x - e.x, dy = p.y - e.y;
+    var adx = Math.abs(dx), ady = Math.abs(dy);
+    e.face = dx > 0 ? 1 : -1;
+    if (e.type === 'gunner') {
+      if (adx > 150) { e.x += e.face * e.spd * 60 * dt; }
+      else if (adx < 90) { e.x -= e.face * e.spd * 40 * dt; }
+      if (ady > 8) e.y += (dy > 0 ? 1 : -1) * e.spd * 30 * dt;
+      e.shootCd -= dt;
+      if (e.shootCd <= 0 && adx < 260 && ady < 20 && p.z === 0) {
+        e.shootCd = 2.2; e.state = 'attack'; e.stateT = 0;
+        g.shots.push({ x: e.x + e.face * 14, y: e.y - 22, vx: e.face * 260, dmg: e.dmg, t: 0 });
+        if (typeof sfx === 'function') sfx('shoot');
+      }
+    } else if (e.type === 'raptor') {
+      e.pounceCd -= dt;
+      if (adx > 46 || ady > 12) {
+        e.x += e.face * e.spd * 60 * dt;
+        if (ady > 6) e.y += (dy > 0 ? 1 : -1) * e.spd * 40 * dt;
+      }
+      if (e.pounceCd <= 0 && adx < 110 && ady < 24) {
+        e.pounceCd = 2.4; e.state = 'attack'; e.stateT = 0;
+        e.vz = 5; e.z = 1;
+      }
+      if (e.z > 0) { e.z += e.vz * dt * 10; e.vz -= 20 * dt; if (e.z <= 0) { e.z = 0; e.vz = 0; } }
+      e.atkCd -= dt;
+      if (e.state === 'attack' && e.stateT > 0.25 && adx < 40 && ady < 16) { hurtPlayer(g, e.dmg); e.state = 'walk'; e.atkCd = 1; }
+      if (e.state === 'attack' && e.stateT > 0.5) e.state = 'walk';
+    } else if (e.type === 'ptero') {
+      if (e.state !== 'attack') {
+        e.x += e.face * e.spd * 60 * dt * 0.8;
+        e.y += Math.sin(g.time * 3 + ei) * 0.4;
+        e.z = 46 + Math.sin(g.time * 2 + ei) * 10;
+      }
+      e.pounceCd -= dt;
+      if (e.pounceCd <= 0 && adx < 90 && e.state !== 'attack') { e.pounceCd = 2.6; e.z = 0; e.state = 'attack'; e.stateT = 0; }
+      if (e.state === 'attack') {
+        e.x += e.face * 3.2;
+        if (adx < 30 && ady < 16 && e.z === 0) { hurtPlayer(g, e.dmg); e.state = 'walk'; e.z = 46; }
+        if (e.stateT > 0.6) { e.state = 'walk'; e.z = 46; }
+      }
+    } else {
+      // thug / bruiser / mutant / boss：靠近后攻击（0.3 秒前摇，可闪避）
+      if (adx > 30 || ady > 12) {
+        e.x += e.face * e.spd * 60 * dt;
+        if (ady > 6) e.y += (dy > 0 ? 1 : -1) * e.spd * 34 * dt;
+        if (e.state !== 'attack') e.state = 'walk';
+      } else {
+        e.atkCd -= dt;
+        if (e.atkCd <= 0 && e.state !== 'attack') { e.state = 'attack'; e.stateT = 0; e.atkDone = false; }
+      }
+      if (e.state === 'attack') {
+        if (!e.atkDone && e.stateT > 0.3) {
+          e.atkDone = true;
+          if (Math.abs(p.x - e.x) < 44 && Math.abs(p.y - e.y) < 18 && p.z === 0) hurtPlayer(g, e.dmg);
+          if (e.isBoss && !e.summoned && e.hp < e.maxHp * 0.5) {
+            e.summoned = true;
+            spawnEnemy(g, 'thug'); spawnEnemy(g, 'thug');
+            toast(g, e.name + '叫来了帮手！');
+          }
+          if (typeof sfx === 'function') sfx('eswing');
+        }
+        if (e.stateT > 0.5) { e.state = 'walk'; e.atkCd = e.isBoss ? 1.1 : 1.4; }
+      }
+    }
+    e.x = Math.max(10, Math.min(g.stageLen - 10, e.x));
+    e.y = Math.max(FLOOR_TOP, Math.min(FLOOR_BOT, e.y));
+  }
+  // 敌人互相推开
+  for (var a = 0; a < g.enemies.length; a++) for (var b = a + 1; b < g.enemies.length; b++) {
+    var ea = g.enemies[a], eb = g.enemies[b];
+    if (ea.dead || eb.dead) continue;
+    var ddx = eb.x - ea.x, ddy = eb.y - ea.y;
+    if (Math.abs(ddx) < 20 && Math.abs(ddy) < 10) { var push = (ddx >= 0 ? 1 : -1) * 0.6; ea.x -= push; eb.x += push; }
+  }
+  // ---- 子弹 ----
+  for (var s = g.shots.length - 1; s >= 0; s--) {
+    var sh = g.shots[s]; sh.t += dt; sh.x += sh.vx * dt;
+    if (sh.t > 2 || sh.x < g.camX - 20 || sh.x > g.camX + W + 20) { g.shots.splice(s, 1); continue; }
+    if (!p.dead && Math.abs(sh.x - p.x) < 16 && Math.abs(sh.y - (p.y - 24 - p.z)) < 22 && p.z === 0) {
+      hurtPlayer(g, sh.dmg); g.shots.splice(s, 1);
+    }
+  }
+  // ---- 拾取 ----
+  for (var it = g.items.length - 1; it >= 0; it--) {
+    var item = g.items[it]; item.t += dt;
+    if (item.t > 12) { g.items.splice(it, 1); continue; }
+    if (!p.dead && Math.abs(item.x - p.x) < 24 && Math.abs(item.y - p.y) < 14 && p.z === 0) {
+      if (item.kind === 'food' || item.kind === 'meat') {
+        var heal = item.kind === 'meat' ? 30 : 15;
+        p.hp = Math.min(p.maxHp, p.hp + heal);
+        addFloat(g, p.x, p.y - 50, '增加血 +' + heal, '#7ac74b');
+        if (typeof sfx === 'function') sfx('eat');
+      } else if (item.kind === 'money') {
+        var m = 50 + Math.floor(Math.random() * 150);
+        g.money += m; gainScore(g, m);
+        addFloat(g, p.x, p.y - 50, '金钱 +' + m, '#ffd98a');
+        if (typeof sfx === 'function') sfx('coin');
+      } else if (item.kind === 'weapon') {
+        var wps = ['pipe', 'knife', 'gun'];
+        p.weapon = wps[Math.floor(Math.random() * wps.length)];
+        p.weaponT = 12;
+        addFloat(g, p.x, p.y - 50, '得到道具：' + (p.weapon === 'pipe' ? '木棍' : p.weapon === 'knife' ? '匕首' : '手枪'), '#7fd0ff');
+        if (typeof sfx === 'function') sfx('item');
+      }
+      g.items.splice(it, 1);
+    }
+  }
+  // ---- 过关判定 ----
+  if (g.bossSpawned && g.boss && g.boss.dead && g.enemies.length === 0 && g.shots.length === 0) {
+    g.state = 'clear'; g.mode = 'clear';
+    var clearBonus = 1000 + g.lives * 500;
+    gainScore(g, clearBonus);
+    SAVE.unlocked = Math.min(STAGES.length, Math.max(SAVE.unlocked, g.stageIdx + 2));
+    addRank(g.score, g.heroKey, g.stageIdx + 1);
+    saveProgress();
+    if (typeof sfx === 'function') sfx('clear');
+  }
+}
+
+// ================= 自动玩家（测试用：真实步进打通关） =================
+function nearestEnemy(g){
+  var p = g.player, best = null, bd = 1e9;
+  for (var i = 0; i < g.enemies.length; i++) {
+    var e = g.enemies[i];
+    if (e.dead) continue;
+    var d = Math.abs(e.x - p.x) + Math.abs(e.y - p.y) * 2;
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+function countNear(g, x, y, r){
+  var n = 0;
+  for (var i = 0; i < g.enemies.length; i++) { var e = g.enemies[i]; if (!e.dead && Math.abs(e.x - x) < r && Math.abs(e.y - y) < 22) n++; }
+  return n;
+}
+function botThink(g){
+  var input = {};
+  var p = g.player;
+  if (g.state !== 'play' || p.dead) return input;
+  // 躲子弹：有子弹飞向玩家时上下闪避
+  for (var s = 0; s < g.shots.length; s++) {
+    var sh = g.shots[s];
+    if (Math.abs(sh.y - (p.y - 24)) < 22 && ((sh.vx > 0 && sh.x < p.x && p.x - sh.x < 130) || (sh.vx < 0 && sh.x > p.x && sh.x - p.x < 130))) {
+      input.up = p.y > 250; input.down = p.y <= 250;
+      return input;
+    }
+  }
+  // 低血找食物
+  var food = null;
+  if (p.hp < p.maxHp * 0.5) {
+    for (var f = 0; f < g.items.length; f++) { if (g.items[f].kind === 'food' || g.items[f].kind === 'meat') { food = g.items[f]; break; } }
+  }
+  var tx, ty;
+  if (food) { tx = food.x; ty = food.y; }
+  else {
+    var e = nearestEnemy(g);
+    if (!e) return input;
+    tx = e.x; ty = e.y;
+    // 重型敌人出招前摇时纵向闪避（只在前摇早期、只针对 Boss/胖子/改造战士；小混混可硬拼）
+    if (e.state === 'attack' && e.stateT < 0.3 && (e.isBoss || e.type === 'bruiser' || e.type === 'mutant') && Math.abs(e.x - p.x) < 48 && Math.abs(e.y - p.y) < 18 && p.z === 0) {
+      input.up = p.y >= e.y; input.down = p.y < e.y;
+      return input;
+    }
+    var adx = Math.abs(e.x - p.x), ady = Math.abs(e.y - p.y);
+    // 被包围：勾腿
+    if (countNear(g, p.x, p.y, 42) >= 3 && p.atkCd <= 0) { input.sweepEdge = true; return input; }
+    // MP 足且聚怪：大招旋
+    if (p.mp >= 40 && countNear(g, p.x, p.y, 55) >= 2) { input.specialEdge = true; return input; }
+    // 翼龙在空中：跳起来打
+    if (e.type === 'ptero' && (e.z || 0) > 30 && adx < 70) {
+      if (p.z === 0) { input.jumpEdge = true; return input; }
+      if (p.z > 10 && adx < 34) { input.atkEdge = true; return input; }
+    }
+    // 抓着敌人：摔
+    if (p.grabbing) { input.atkEdge = true; return input; }
+    // 进入攻击范围就打
+    if (adx < 30 && ady < 14 && p.z === 0) { input.atkEdge = true; return input; }
+  }
+  var dx = tx - p.x, dy = ty - p.y;
+  if (Math.abs(dx) > 12) { input.left = dx < 0; input.right = dx > 0; if (Math.abs(dx) > 110) input.run = true; }
+  if (Math.abs(dy) > 8) { input.up = dy < 0; input.down = dy > 0; }
+  return input;
+}
+function autoPlay(g, opts){
+  opts = opts || {};
+  var maxTicks = opts.maxTicks || 120000;
+  var ticks = 0, stagesCleared = 0;
+  var startStage = g.stageIdx;
+  while (ticks < maxTicks) {
+    if (g.state === 'dialog') { advanceDialog(g); }
+    else if (g.state === 'play' || g.state === 'respawn') { step(g, 1 / 30, botThink(g)); }
+    else if (g.state === 'clear') { stagesCleared++; if (!startNextStage(g)) break; }
+    else break;
+    ticks++;
+    if (opts.stopAfterStage && stagesCleared >= opts.stopAfterStage) break;
+    if (g.state === 'win' || g.state === 'over') break;
+  }
+  return { state: g.state, ticks: ticks, score: g.score, kills: g.kills, lives: g.lives,
+    stagesCleared: stagesCleared, stageIdx: g.stageIdx, hp: g.player.hp, maxCombo: g.maxCombo,
+    startStage: startStage };
+}
+
+// ================= 音效（WebAudio 简音，无原音频） =================
+var AC = null;
+function sfx(kind){
+  if (!META.sound) return;
+  try {
+    if (!AC) { var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return; AC = new Ctx(); }
+    if (AC.state === 'suspended') AC.resume();
+    var o = AC.createOscillator(), gn = AC.createGain();
+    var f = { hit: 180, swing: 320, jump: 520, hurt: 110, ko: 90, coin: 880, eat: 440, item: 660, shoot: 240, eswing: 200, special: 140, clear: 700, throw: 160 }[kind] || 300;
+    o.type = kind === 'coin' || kind === 'clear' ? 'sine' : 'square';
+    o.frequency.value = f;
+    gn.gain.setValueAtTime(0.08, AC.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.12);
+    o.connect(gn); gn.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + 0.13);
+  } catch (e) {}
+}
+
+// ================= 渲染 =================
+function el(id){ try { return document.getElementById(id); } catch (e) { return null; } }
+function on(id, ev, fn){ var n = el(id); if (n) n.addEventListener(ev, fn); }
+var cv = el('stage'), ctx = null;
+try { ctx = cv ? cv.getContext('2d') : null; } catch (e) { ctx = null; }
+var THEMES = {
+  city:    ['#2a2a3a', '#14141e', '#3a2a1a'],
+  forest:  ['#1a3a1a', '#0a1e0a', '#2a4a1a'],
+  swamp:   ['#2a3a22', '#121e0e', '#3a3a1a'],
+  desert:  ['#4a3a1a', '#241a08', '#6a4a22'],
+  volcano: ['#3a1414', '#180808', '#5a1a1a'],
+  mine:    ['#2a2222', '#120e0e', '#3a2a22'],
+  lab:     ['#142a3a', '#081420', '#1a3a2a'],
+  final:   ['#2a142a', '#140a18', '#3a1a3a']
+};
+function drawHero(c, x, y, z, face, color, skin, state, t, weapon){
+  c.save();
+  c.translate(x, y - z);
+  c.scale(face, 1);
+  var bob = (state === 'walk' || state === 'run') ? Math.sin(t * (state === 'run' ? 16 : 10)) * 2 : 0;
+  // 腿
+  c.fillStyle = '#222';
+  c.fillRect(-7, -14 + bob, 6, 14);
+  c.fillRect(1, -14 - bob, 6, 14);
+  // 身
+  c.fillStyle = color;
+  c.fillRect(-10, -34, 20, 22);
+  // 头
+  c.fillStyle = skin;
+  c.fillRect(-7, -46, 14, 12);
+  c.fillStyle = '#1a1a1a';
+  c.fillRect(-7, -46, 14, 4);
+  // 手臂 / 拳
+  c.fillStyle = skin;
+  if (state === 'attack') { c.fillRect(8, -32, 14, 6); }
+  else if (state === 'spin') { c.save(); c.rotate(Math.sin(t * 30) * 0.6); c.fillRect(8, -32, 12, 6); c.fillRect(-20, -32, 12, 6); c.restore(); }
+  else { c.fillRect(8, -30, 6, 12); c.fillRect(-14, -30, 6, 12); }
+  if (state === 'sweep') { c.fillStyle = color; c.fillRect(-16, -12, 34, 6); }
+  if (weapon === 'pipe') { c.fillStyle = '#c8a848'; c.fillRect(10, -40, 4, 26); }
+  if (weapon === 'knife') { c.fillStyle = '#d8d8d8'; c.fillRect(10, -38, 3, 16); }
+  if (weapon === 'gun') { c.fillStyle = '#333'; c.fillRect(10, -32, 14, 5); }
+  c.restore();
+}
+function drawEnemy(c, e, t){
+  c.save();
+  c.translate(e.x, e.y - (e.z || 0));
+  c.scale(e.face, 1);
+  var col = e.color;
+  if (e.type === 'raptor') {
+    c.fillStyle = col;
+    c.fillRect(-18, -22, 34, 14);
+    c.fillRect(12, -30, 14, 8);
+    c.fillStyle = '#fff'; c.fillRect(20, -29, 3, 3);
+    c.fillStyle = col; c.fillRect(-20, -12, 6, 12); c.fillRect(8, -12, 6, 12);
+    c.fillStyle = '#2a4a1a'; c.fillRect(-20, -26, 10, 6);
+  } else if (e.type === 'ptero') {
+    c.fillStyle = col;
+    c.fillRect(-12, -12, 24, 10);
+    c.fillRect(8, -18, 10, 6);
+    var flap = Math.sin(t * 14) * 8;
+    c.fillRect(-16, -20 - flap, 16, 5);
+    c.fillRect(-4, -20 + flap, 16, 5);
+  } else {
+    var bob = e.state === 'walk' ? Math.sin(t * 9 + e.x) * 1.5 : 0;
+    c.fillStyle = '#1a1a1a';
+    c.fillRect(-8, -14 + bob, 6, 14); c.fillRect(2, -14 - bob, 6, 14);
+    c.fillStyle = col;
+    c.fillRect(-11, -36, 22, 24);
+    c.fillStyle = e.isBoss ? '#e8c39a' : '#d8a878';
+    c.fillRect(-7, -48, 14, 12);
+    if (e.isBoss) { c.fillStyle = '#ffd24d'; c.fillRect(-7, -48, 14, 4); }
+    else { c.fillStyle = '#222'; c.fillRect(-7, -48, 14, 4); }
+    c.fillStyle = '#d8a878';
+    if (e.state === 'attack') c.fillRect(9, -34, 14, 6);
+    else c.fillRect(9, -32, 6, 12);
+    if (e.type === 'gunner') { c.fillStyle = '#222'; c.fillRect(10, -34, 16, 4); }
+    if (e.type === 'bruiser') { c.fillStyle = col; c.fillRect(-13, -36, 26, 24); }
+  }
+  if (e.state === 'down') { c.rotate(0.5); }
+  c.restore();
+  // 血条
+  if (!e.isBoss && e.hp < e.maxHp) {
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(e.x - 14, e.y - e.h - 12 - (e.z || 0), 28, 4);
+    c.fillStyle = '#ff5b5b'; c.fillRect(e.x - 14, e.y - e.h - 12 - (e.z || 0), 28 * Math.max(0, e.hp / e.maxHp), 4);
+  }
+}
+function render(g){
+  if (!ctx) return;
+  var c = ctx;
+  var th = THEMES[g.stage.theme] || THEMES.city;
+  var grad = c.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, th[0]); grad.addColorStop(0.62, th[1]); grad.addColorStop(0.62, th[2]); grad.addColorStop(1, '#0a0806');
+  c.fillStyle = grad; c.fillRect(0, 0, W, H);
+  // 远景剪影
+  c.fillStyle = 'rgba(0,0,0,.35)';
+  var off = -(g.camX * 0.3 % 90);
+  for (var i = 0; i < 7; i++) {
+    var bx = off + i * 90;
+    c.fillRect(bx, 120, 54, 76);
+    c.fillRect(bx + 12, 96, 30, 24);
+  }
+  // 地面
+  c.fillStyle = th[2]; c.fillRect(0, FLOOR_TOP - 6, W, H - FLOOR_TOP + 6);
+  c.fillStyle = 'rgba(255,255,255,.06)';
+  for (var gy = FLOOR_TOP + 18; gy < H; gy += 26) { c.fillRect(0, gy, W, 1); }
+  c.save();
+  if (g.shake > 0) c.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+  c.translate(-g.camX, 0);
+  // 拾取物
+  for (var it = 0; it < g.items.length; it++) {
+    var item = g.items[it];
+    var bobY = Math.sin(g.time * 4 + it) * 2;
+    if (item.kind === 'money') { c.fillStyle = '#ffd24d'; c.beginPath(); c.arc(item.x, item.y - 12 + bobY, 7, 0, 7); c.fill(); c.fillStyle = '#7a5a00'; c.font = 'bold 9px sans-serif'; c.fillText('$', item.x - 3, item.y - 9 + bobY); }
+    else if (item.kind === 'weapon') { c.fillStyle = '#c8a848'; c.fillRect(item.x - 8, item.y - 26 + bobY, 16, 4); c.fillStyle = '#888'; c.fillRect(item.x - 2, item.y - 26 + bobY, 4, 14); }
+    else { c.fillStyle = item.kind === 'meat' ? '#c25a3a' : '#e8a34b'; c.beginPath(); c.arc(item.x, item.y - 12 + bobY, 9, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillRect(item.x - 6, item.y - 14 + bobY, 12, 3); }
+  }
+  // 敌人
+  var sorted = g.enemies.slice().sort(function(a, b){ return a.y - b.y; });
+  for (var ei = 0; ei < sorted.length; ei++) drawEnemy(c, sorted[ei], g.time);
+  // 子弹
+  c.fillStyle = '#ffe14d';
+  for (var s = 0; s < g.shots.length; s++) { c.fillRect(g.shots[s].x - 4, g.shots[s].y - 2, 8, 4); }
+  // 玩家
+  var p = g.player;
+  if (!p.dead || g.state !== 'over') {
+    if (!(p.invT > 0 && Math.floor(g.time * 12) % 2 === 0)) drawHero(c, p.x, p.y, p.z, p.face, g.hero.color, g.hero.skin, p.state, g.time, p.weapon);
+    if (p.grabbing) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(p.x - 30, p.y - 60, 60, 6); }
+  }
+  // 粒子 / 浮字
+  for (var pi = 0; pi < g.parts.length; pi++) { c.fillStyle = g.parts[pi].color; c.fillRect(g.parts[pi].x, g.parts[pi].y, 3, 3); }
+  c.font = 'bold 12px sans-serif'; c.textAlign = 'center';
+  for (var fi = 0; fi < g.floats.length; fi++) { c.fillStyle = g.floats[fi].color; c.fillText(g.floats[fi].txt, g.floats[fi].x, g.floats[fi].y); }
+  c.restore();
+  // HUD
+  c.textAlign = 'left';
+  c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 0, W, 34);
+  c.fillStyle = '#fff'; c.font = 'bold 13px sans-serif';
+  c.fillText('第 ' + (g.stageIdx + 1) + '/8 关 ' + g.stage.name, 8, 15);
+  c.fillText('分数 ' + g.score, 8, 30);
+  c.fillText('金钱 ' + g.money, 150, 30);
+  c.fillText('生命 x' + g.lives, 250, 15);
+  c.fillText('连击 x' + g.combo, 250, 30);
+  c.fillText('MP ' + Math.floor(p.mp), 350, 15);
+  if (p.weapon) c.fillText('武器：' + (p.weapon === 'pipe' ? '木棍' : p.weapon === 'knife' ? '匕首' : '手枪'), 350, 30);
+  c.fillStyle = '#333'; c.fillRect(360, 20, 110, 7);
+  c.fillStyle = '#ff5b5b'; c.fillRect(360, 20, 110 * Math.max(0, p.hp / p.maxHp), 7);
+  c.fillStyle = '#3a6ac2'; c.fillRect(360, 29, 110, 4);
+  c.fillStyle = '#7fd0ff'; c.fillRect(360, 29, 110 * Math.max(0, p.mp / p.maxMp), 4);
+  // Boss 血条
+  if (g.boss && !g.boss.dead) {
+    c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(90, 40, 300, 14);
+    c.fillStyle = '#c22a2a'; c.fillRect(92, 42, 296 * Math.max(0, g.boss.hp / g.boss.maxHp), 10);
+    c.fillStyle = '#ffd98a'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center';
+    c.fillText(g.boss.name, 240, 51);
+  }
+  // 提示
+  if (g._toastT > 0 && g._toast) {
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(90, 62, 300, 22);
+    c.fillStyle = '#ffd98a'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center';
+    c.fillText(g._toast, 240, 77);
+  }
+  if (g.state === 'dialog' && g.dlg) {
+    var line = g.dlg[g.dlgIdx];
+    c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(10, H - 62, W - 20, 52);
+    c.fillStyle = '#ffd98a'; c.font = 'bold 12px sans-serif'; c.textAlign = 'left';
+    c.fillText(line[0] || '旁白', 20, H - 44);
+    c.fillStyle = '#fff'; c.font = '12px sans-serif';
+    wrapText(c, line[1], 20, H - 28, W - 40, 15);
+  }
+}
+function wrapText(c, txt, x, y, maxW, lh){
+  var words = txt.split(''), line = '';
+  for (var i = 0; i < words.length; i++) {
+    var t = line + words[i];
+    if (c.measureText(t).width > maxW && line) { c.fillText(line, x, y); y += lh; line = words[i]; }
+    else line = t;
+  }
+  c.fillText(line, x, y);
+}
+
+// ================= 界面与输入 =================
+var G = null;
+var input = { left: false, right: false, up: false, down: false, run: false, atkEdge: false, jumpEdge: false, sweepEdge: false, specialEdge: false };
+function show(id){
+  try {
+    var ovls = document.querySelectorAll('.ovl');
+    for (var i = 0; i < ovls.length; i++) ovls[i].classList.remove('on');
+    var n = el(id); if (n) n.classList.add('on');
+  } catch (e) {}
+}
+function showToast(txt){
+  var t = el('toast');
+  if (t) { t.textContent = txt; t.style.display = 'block'; setTimeout(function(){ t.style.display = 'none'; }, 2000); }
+}
+function refreshTitle(){
+  var d = el('titleDiff'); if (d) d.textContent = '难度：' + DIFFS[SAVE.diff].name + '（点按切换）';
+  var h = el('titleHero'); if (h) h.textContent = '主角：' + HEROES[SAVE.hero].name;
+  var s = el('saveStatus'); if (s) s.textContent = '存档：已解锁 ' + SAVE.unlocked + '/8 关 · 最高分 ' + SAVE.best;
+}
+function buildHeroList(){
+  var box = el('heroList'); if (!box) return;
+  box.innerHTML = '';
+  HERO_ORDER.forEach(function(k){
+    var h = HEROES[k];
+    var div = document.createElement('div');
+    div.className = 'herocell' + (SAVE.hero === k ? ' sel' : '');
+    div.innerHTML = '<b>' + h.name + ' · ' + h.en + '</b><span>' + h.desc + '</span>';
+    div.addEventListener('click', function(){ SAVE.hero = k; saveProgress(); buildHeroList(); refreshTitle(); });
+    box.appendChild(div);
+  });
+}
+function buildStageList(){
+  var box = el('stageList'); if (!box) return;
+  box.innerHTML = '';
+  STAGES.forEach(function(st, idx){
+    var div = document.createElement('div');
+    var locked = idx >= SAVE.unlocked;
+    div.className = 'herocell' + (locked ? ' dis' : '');
+    div.innerHTML = '<b>第 ' + (idx + 1) + ' 关 · ' + st.name + '</b><span>头目：' + st.boss + '（' + st.bossHp + ' 血）' + (locked ? ' · 未解锁' : '') + '</span>';
+    if (!locked) div.addEventListener('click', function(){ startStage(idx, false); });
+    box.appendChild(div);
+  });
+}
+function buildRank(){
+  var t = el('rankText'); if (!t) return;
+  if (!SAVE.ranks || SAVE.ranks.length === 0) { t.textContent = '暂无记录，快去打一把留下记录！'; return; }
+  var lines = SAVE.ranks.map(function(r, i){ return (i + 1) + '. ' + r.s + ' 分 · ' + HEROES[r.h].name + ' · 第 ' + r.st + ' 关'; });
+  t.textContent = lines.join('\n');
+}
+function startStage(idx, strong){
+  var diffKey = strong ? 'strong' : SAVE.diff;
+  G = newGame({ stageIdx: idx, hero: SAVE.hero, diff: diffKey, strong: strong });
+  show('ovlDialog');
+  updatePauseSub();
+}
+function updatePauseSub(){
+  var s = el('pauseSub');
+  if (s && G) s.textContent = '第 ' + (G.stageIdx + 1) + ' 关 ' + G.stage.name + ' · 分数 ' + G.score + ' · 生命 x' + G.lives;
+}
+function goTitle(){ G = null; show('ovlTitle'); refreshTitle(); }
+
+on('btnTitleStart', 'click', function(){ buildStageList(); show('ovlStage'); });
+on('btnTitleContinue', 'click', function(){ startStage(Math.min(SAVE.unlocked - 1, STAGES.length - 1), false); });
+on('btnTitleStrong', 'click', function(){ startStage(0, true); });
+on('btnTitleHero', 'click', function(){ buildHeroList(); show('ovlHero'); });
+on('btnTitleRank', 'click', function(){ buildRank(); show('ovlRank'); });
+on('btnTitleHelp', 'click', function(){ show('ovlHelp'); });
+on('btnTitleAbout', 'click', function(){ var a = el('aboutText'); if (a) a.textContent = ABOUT_TEXT; show('ovlAbout'); });
+on('titleDiff', 'click', function(){ SAVE.diff = SAVE.diff === 'easy' ? 'hard' : 'easy'; saveProgress(); refreshTitle(); });
+on('btnHeroBack', 'click', function(){ show('ovlTitle'); refreshTitle(); });
+on('btnStageBack', 'click', function(){ show('ovlTitle'); });
+on('btnRankBack', 'click', function(){ show('ovlTitle'); });
+on('btnHelpBack', 'click', function(){ show('ovlTitle'); });
+on('btnAboutBack', 'click', function(){ show('ovlTitle'); });
+on('btnPauseResume', 'click', function(){ if (G) { G.state = 'play'; G.mode = 'play'; show(null); } });
+on('btnPauseRestart', 'click', function(){ if (G) startStage(G.stageIdx, G.strong); });
+on('btnPauseAbout', 'click', function(){ var a = el('aboutText'); if (a) a.textContent = ABOUT_TEXT; show('ovlAbout'); });
+on('btnPauseQuit', 'click', function(){ goTitle(); });
+on('btnClearNext', 'click', function(){
+  if (!G) return;
+  if (G.stageIdx + 1 >= STAGES.length) { showEnd(); return; }
+  startNextStage(G); show('ovlDialog'); updatePauseSub();
+});
+on('btnClearReplay', 'click', function(){ if (G) startStage(G.stageIdx, G.strong); });
+on('btnClearTitle', 'click', function(){ goTitle(); });
+on('btnOverRetry', 'click', function(){ if (G) startStage(G.stageIdx, G.strong); });
+on('btnOverTitle', 'click', function(){ goTitle(); });
+on('btnEndStrong', 'click', function(){ startStage(0, true); });
+on('btnEndTitle', 'click', function(){ goTitle(); });
+on('dlgBox', 'click', function(){ if (G && G.state === 'dialog') { advanceDialog(G); if (G.state === 'play') show(null); } });
+on('btnPadPause', 'click', function(){
+  if (G && G.state === 'play') { G.state = 'pause'; G.mode = 'pause'; updatePauseSub(); show('ovlPause'); }
+});
+function showEnd(){
+  var s = el('endSub');
+  if (s && G) s.textContent = '8 关全通！击杀 ' + G.kills + ' · 最高连击 x' + G.maxCombo + ' · 难度 ' + G.diffDef.name;
+  var sc = el('endScore'); if (sc && G) sc.textContent = G.score + ' 分';
+  refreshTitle(); show('ovlEnd');
+}
+
+// 键盘
+var lastTap = {};
+function keyDir(code){
+  switch (code) {
+    case 'ArrowLeft': case 'KeyA': case 'Numpad4': case 'Digit4': return 'left';
+    case 'ArrowRight': case 'KeyD': case 'Numpad6': case 'Digit6': return 'right';
+    case 'ArrowUp': case 'KeyW': case 'Numpad8': case 'Digit8': return 'up';
+    case 'ArrowDown': case 'KeyS': case 'Numpad2': case 'Digit2': return 'down';
+  }
+  return null;
+}
+document.addEventListener('keydown', function(ev){
+  if (!G) return;
+  var dir = keyDir(ev.code);
+  if (dir) {
+    ev.preventDefault();
+    var now = Date.now();
+    if (!input[dir] && lastTap[dir] && now - lastTap[dir] < 300) input.run = true;
+    lastTap[dir] = now;
+    input[dir] = true;
+    return;
+  }
+  if (ev.code === 'KeyJ' || ev.code === 'Digit5' || ev.code === 'Numpad5') { if (!ev.repeat) input.atkEdge = true; }
+  if (ev.code === 'KeyK' || ev.code === 'Space' || ev.code === 'KeyX' || ev.code === 'Digit8' && ev.shiftKey) { if (!ev.repeat) input.jumpEdge = true; ev.preventDefault(); }
+  if (ev.code === 'KeyL' || ev.code === 'Digit0' || ev.code === 'Numpad0') { if (!ev.repeat) input.sweepEdge = true; }
+  if (ev.code === 'KeyU' || ev.code === 'Digit3' && ev.shiftKey) { if (!ev.repeat) input.specialEdge = true; }
+  if (ev.code === 'KeyP') {
+    if (G.state === 'play') { G.state = 'pause'; G.mode = 'pause'; updatePauseSub(); show('ovlPause'); }
+    else if (G.state === 'pause') { G.state = 'play'; G.mode = 'play'; show(null); }
+  }
+  if ((ev.code === 'Enter' || ev.code === 'Space' || ev.code === 'Digit5') && G.state === 'dialog') {
+    advanceDialog(G); if (G.state === 'play') show(null);
+  }
+});
+document.addEventListener('keyup', function(ev){
+  var dir = keyDir(ev.code);
+  if (dir) { input[dir] = false; if (!input.left && !input.right) input.run = false; }
+});
+
+// 触屏方向盘与按钮
+function bindHold(elm, key){
+  if (!elm) return;
+  var start = function(ev){ ev.preventDefault(); input[key] = true; };
+  var end = function(ev){ ev.preventDefault(); input[key] = false; if (key === 'left' || key === 'right') input.run = false; };
+  elm.addEventListener('pointerdown', start);
+  elm.addEventListener('pointerup', end);
+  elm.addEventListener('pointerleave', end);
+  elm.addEventListener('pointercancel', end);
+}
+function bindTap(elm, key){
+  if (!elm) return;
+  elm.addEventListener('pointerdown', function(ev){ ev.preventDefault(); input[key] = true; });
+}
+try {
+  var dbtns = document.querySelectorAll('.dbtn');
+  for (var i = 0; i < dbtns.length; i++) {
+    var k = dbtns[i].getAttribute('data-k');
+    if (k === 'run') bindHold(dbtns[i], 'run');
+    else bindHold(dbtns[i], k);
+  }
+  var abtns = document.querySelectorAll('.abtn');
+  for (var j = 0; j < abtns.length; j++) {
+    var ak = abtns[j].getAttribute('data-k');
+    if (ak === 'atk') bindTap(abtns[j], 'atkEdge');
+    if (ak === 'jump') bindTap(abtns[j], 'jumpEdge');
+    if (ak === 'special') bindTap(abtns[j], 'specialEdge');
+    if (ak === 'sweep') bindTap(abtns[j], 'sweepEdge');
+  }
+} catch (e) {}
+
+// 主循环
+var lastT = 0;
+function loop(t){
+  requestAnimationFrame(loop);
+  if (!G) return;
+  var dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
+  lastT = t;
+  if (G.state === 'play' || G.state === 'respawn') {
+    step(G, dt, input);
+    input.atkEdge = input.jumpEdge = input.sweepEdge = input.specialEdge = false;
+    if (G.state === 'clear') {
+      var cs = el('clearSub'); if (cs) cs.textContent = '第 ' + (G.stageIdx + 1) + ' 关 ' + G.stage.name + ' 完成！击杀 ' + G.kills + ' · 最高连击 x' + G.maxCombo + ' · 奖励分已计入';
+      var cscore = el('clearScore'); if (cscore) cscore.textContent = G.score + ' 分';
+      var nx = el('btnClearNext'); if (nx) nx.textContent = G.stageIdx + 1 >= STAGES.length ? '通关结算 ▸' : '下一关 ▸';
+      refreshTitle(); show('ovlClear');
+    } else if (G.state === 'over') {
+      var os = el('overSub'); if (os) os.textContent = '第 ' + (G.stageIdx + 1) + ' 关 ' + G.stage.name + ' · 击杀 ' + G.kills;
+      var osc = el('overScore'); if (osc) osc.textContent = G.score + ' 分';
+      refreshTitle(); show('ovlOver');
+    } else if (G.state === 'win') { showEnd(); }
+  }
+  render(G);
+  var ps = el('playStatus');
+  if (ps && G) ps.textContent = '第 ' + (G.stageIdx + 1) + '/8 关 · ' + G.stage.name + ' · ' + G.score + ' 分';
+}
+try { requestAnimationFrame(loop); } catch (e) {}
+refreshTitle();
+if (typeof window !== 'undefined') {
+  window.__DINOFIGHTER__ = {
+    HEROES: HEROES, HERO_ORDER: HERO_ORDER, ENEMIES: ENEMIES, STAGES: STAGES, DIFFS: DIFFS,
+    newGame: newGame, advanceDialog: advanceDialog, startNextStage: startNextStage,
+    step: step, botThink: botThink, autoPlay: autoPlay, saveProgress: saveProgress, loadMeta: loadMeta,
+    SAVE: SAVE, ABOUT_TEXT: ABOUT_TEXT
+  };
+}
+</script>
+</body>
+</html>
