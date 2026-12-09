@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>涂鸦跳跃 · Doodle Jump（J2ME 豪华版复刻）</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body { background:#0d0f14; color:#1c1c1c; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+body { min-height:100vh; padding:10px 6px 0;}
+.station-head { max-width:440px; margin:0 auto 10px; padding:0 4px;}
+.station-head.t { font-size:19px; font-weight:700; letter-spacing:1px; color:#7fd07f;}
+.station-head.s { font-size:12px; color:#8a97ad; margin-top:2px;}
+.station-status { max-width:440px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#93a5c9; display:flex; justify-content:space-between;}
+.phone { max-width:440px; margin:0 auto; background:linear-gradient(180deg,#20242c,#0d0f14); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07);}
+.screen { position:relative; background:#f7f3e8; border-radius:10px; overflow:hidden; aspect-ratio:400/640;}
+canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#f7f3e8; touch-action:none;}
+.ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; padding:12px; z-index:5; overflow:auto; background:rgba(247,243,232,.97);}
+.ovl.on { display:flex;}
+#ovlTitle { background:linear-gradient(180deg,#fdfbf3 0%,#f7f3e8 55%,#efe8d2 100%); justify-content:center;}
+#ovlTitle .logo { font-size:38px; font-weight:900; color:#3f7d2c; letter-spacing:4px; line-height:1.15; text-shadow:0 2px 0 #fff;}
+#ovlTitle .logo.g { color:#e86a2c;}
+#ovlTitle .sub { margin-top:6px; color:#5a6b4a; font-size:13px; letter-spacing:3px;}
+#ovlTitle .eng { margin-top:2px; color:#8a97ad; font-size:10.5px; letter-spacing:2px;}
+.menulist { margin-top:12px; display:flex; flex-direction:column; gap:6px; width:88%;}
+.mbtn { position:relative; background:#3f7d2c; border:1px solid #2c5c1e; color:#fff; border-radius:8px; padding:9px 12px; font-size:15px; cursor:pointer; text-align:center;}
+.mbtn:active { background:#2c5c1e;}
+.mbtn.alt { background:#fff; color:#3f7d2c; border-color:#3f7d2c;}
+.mbtn.dis { opacity:.38; pointer-events:none;}
+.mbtn.sel { outline:2px solid #e86a2c;}
+.mbtn.r { float:right; color:#ffd98a; font-size:12.5px;}
+.mbtn.kb { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#e86a2c; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px;}
+#ovlMenu,#ovlPause,#ovlOver,#ovlHelp,#ovlAbout,#ovlRank,#ovlStats,#ovlSettings,#ovlTut,#ovlWin,#ovlMulti { background:rgba(247,243,232,.97); justify-content:flex-start; padding-top:10px;}
+.mtitle { color:#3f7d2c; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start;}
+.msub { align-self:flex-start; color:#6b7a5e; font-size:12px; margin-top:3px; line-height:1.5; text-align:left;}
+.mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.65; color:#2c3a24; background:#fff; border:1px solid #3f7d2c; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap;}
+.cardbox { background:#fff; border:2px solid #3f7d2c; border-radius:12px; padding:13px; width:94%; max-height:94%; overflow:auto; text-align:left;}
+.cardbox h3 { color:#3f7d2c; font-size:16px; margin-bottom:8px; letter-spacing:1px;}
+.cardbox p,.cardbox li { font-size:13px; line-height:1.7; color:#2c3a24;}
+.cardbox ul { padding-left:18px;}
+.rowbtns { display:flex; gap:8px; margin-top:12px; width:100%;}
+.rowbtns .mbtn { flex:1; text-align:center;}
+.tabs { display:flex; gap:6px; margin-top:8px; width:100%; flex-wrap:wrap;}
+.tabs .mbtn { flex:1; padding:6px 4px; font-size:12.5px; min-width:60px;}
+.ranklist { width:100%; margin-top:8px; display:flex; flex-direction:column; gap:5px; text-align:left;}
+.rankcell { background:#fff; border:1px solid #b9c4a8; border-radius:8px; padding:7px 9px; font-size:13px; color:#2c3a24; line-height:1.45;}
+.rankcell b { color:#e86a2c;}
+.statgrid { width:100%; margin-top:8px; display:grid; grid-template-columns:1fr 1fr; gap:5px; text-align:left;}
+.statcell { background:#fff; border:1px solid #b9c4a8; border-radius:8px; padding:6px 8px; font-size:12.5px; color:#2c3a24; line-height:1.5;}
+.statcell b { color:#3f7d2c; float:right;}
+.toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(20,30,16,.92); border:1px solid #3f7d2c; color:#e8f5df; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis;}
+.hud { position:absolute; left:0; right:0; top:0; display:flex; justify-content:space-between; padding:8px 10px; z-index:4; pointer-events:none; font-weight:700; color:#2c3a24; text-shadow:0 1px 0 #fff; font-size:15px;}
+.hud .pausebtn { pointer-events:auto; background:rgba(255,255,255,.85); border:1px solid #3f7d2c; border-radius:8px; padding:2px 10px; font-size:13px; cursor:pointer; color:#3f7d2c;}
+.pad { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:10px;}
+.dbtn { background:#20242c; color:#e8f5df; border:1px solid #3f7d2c; border-radius:9px; padding:12px 2px; font-size:16px; text-align:center; cursor:pointer; user-select:none;}
+.dbtn:active { background:#3f7d2c;}
+.dbtn small { display:block; font-size:10px; color:#8a97ad;}
+.kbd-hint { max-width:440px; margin:8px auto 0; padding:0 6px 12px; font-size:11.5px; line-height:1.7; color:#8a97ad;}
+.kbd-hint b { color:#7fd07f;}
+.bigscore { font-size:30px; font-weight:900; color:#3f7d2c; margin:8px 0 2px;}
+.nameinput { width:100%; margin-top:8px; padding:9px 10px; font-size:15px; border:1px solid #3f7d2c; border-radius:8px; background:#fff; color:#2c3a24;}
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">✏️ 涂鸦跳跃</div><div class="s">Doodle Jump · Mr. Goodliving 2011 · J2ME 中文豪华版 HTML 复刻 · 第 14 款</div></div>
+<div class="station-status"><span id="saveStatus">存档：读取中…</span><span id="playStatus"></span></div>
+<div class="phone">
+<div class="screen">
+<canvas id="stage" width="400" height="640"></canvas>
+<div class="hud" id="hud" style="display:none"><span id="hudScore">0 米</span><span id="hudBest">最高 0 米</span><span class="pausebtn" id="btnHudPause">暂停</span></div>
+<div class="toast" id="toast"></div>
+<div class="ovl on" id="ovlTitle">
+<div class="logo">涂鸦跳跃<br><span class="g">DOODLE JUMP</span></div>
+<div class="sub">跳得越高 · 分数越高</div>
+<div class="eng">J2ME · 240x320 · 2011 · Mr. Goodliving</div>
+<div class="menulist">
+<div class="mbtn" id="btnTitleStart">▶ 开始游戏</div>
+<div class="mbtn alt" id="btnTitleMode">模式：经典模式</div>
+<div class="mbtn alt" id="btnTitleTheme">主题：标准</div>
+<div class="mbtn alt" id="btnTitleMulti">👥 多人模式（轮流比高）</div>
+<div class="mbtn alt" id="btnTitleRank">🏆 积分榜</div>
+<div class="mbtn alt" id="btnTitleStats">📊 积分与统计</div>
+<div class="mbtn alt" id="btnTitleSettings">⚙️ 设置</div>
+<div class="mbtn alt" id="btnTitleHelp">玩法说明</div>
+<div class="mbtn alt" id="btnTitleAbout">关于 · 考古来源</div>
+</div>
+<div class="msub" id="titleBest" style="margin-top:10px;text-align:center;align-self:center">最高纪录：0 米</div>
+</div>
+<div class="ovl" id="ovlMulti">
+<div class="mtitle">多人模式</div>
+<div class="msub">两人轮流各跳一局，比谁爬得高。先跳的玩家是玩家 1。</div>
+<div class="mdesc">玩家 1<input class="nameinput" id="inpP1" maxlength="8" value="玩家1"><br>玩家 2<input class="nameinput" id="inpP2" maxlength="8" value="玩家2"></div>
+<div class="rowbtns"><div class="mbtn" id="btnMultiStart">开始 · 玩家 1 先跳</div><div class="mbtn alt" id="btnMultiBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlRank">
+<div class="mtitle">积分榜</div>
+<div class="msub">本地最高分（前 5 名）。原版可上传积分到官方网站，复刻只保留本地榜。</div>
+<div class="ranklist" id="rankList"></div>
+<div class="rowbtns"><div class="mbtn" id="btnRankClear">重置积分榜</div><div class="mbtn alt" id="btnRankBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlStats">
+<div class="mtitle">积分与统计</div>
+<div class="msub">原版 l 语言包 21 项统计全数保留，自动累计。</div>
+<div class="statgrid" id="statGrid"></div>
+<div class="rowbtns"><div class="mbtn" id="btnStatsReset">重置游戏（统计清零）</div><div class="mbtn alt" id="btnStatsBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlSettings">
+<div class="mtitle">设置</div>
+<div class="msub">按原版菜单：音量 / 开启声音 / 辅助射击 / 自动瞄准 / 跳过介绍。</div>
+<div class="menulist" style="width:100%">
+<div class="mbtn" id="btnSetSound">开启声音：开</div>
+<div class="mbtn" id="btnSetVol">音量：70</div>
+<div class="mbtn" id="btnSetAutoShoot">辅助射击：关</div>
+<div class="mbtn" id="btnSetAutoAim">自动瞄准：开</div>
+<div class="mbtn" id="btnSetSkip">跳过介绍：关</div>
+</div>
+<div class="rowbtns"><div class="mbtn alt" id="btnSetBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlHelp">
+<div class="mtitle">玩法说明</div>
+<div class="msub">原版帮助原文：使用方向键左和右引导涂鸦，跳上一个平台、跳上越高越好，按发射键发射子弹，避开黑洞、UFO 和怪物。</div>
+<div class="mdesc">· 涂鸦自动弹跳：← →（或 A / D）左右移动，穿过一边墙会从另一边出来
+· 落到平台上弹起；绿色普通、蓝色左右移动、棕色踩一次就碎、灰色踩后消失
+· 弹簧：超级大跳；螺旋桨帽：持续上升；喷气背包（火箭）：高速冲天；直升机：缓慢上升
+· 怪物：从头顶踩死，或用鼻球（子弹）射落；侧面撞上就没命
+· UFO（飞碟）：会挟持涂鸦，射落它或躲开；黑洞：靠近会被吸走，离远点
+· 分数 = 爬的高度（米）；经典模式爬到 5000 米即挑战完成
+· 键盘：← → 移动，空格 / 5 发射，P 暂停；手机：按住 ◀ ▶ 或拖动屏幕移动，点 🔫 发射</div>
+<div class="rowbtns"><div class="mbtn" id="btnHelpBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlAbout">
+<div class="cardbox"><h3>关于 · 考古来源</h3><p id="aboutText" style="white-space:pre-wrap"></p></div>
+<div class="rowbtns"><div class="mbtn" id="btnAboutBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlPause">
+<div class="mtitle">暂停</div>
+<div class="msub" id="pauseSub"></div>
+<div class="menulist" style="width:100%">
+<div class="mbtn" id="btnPauseResume">▶ 继续游戏</div>
+<div class="mbtn" id="btnPauseRestart">↻ 重新开始</div>
+<div class="mbtn alt" id="btnPauseHelp">玩法说明</div>
+<div class="mbtn alt" id="btnPauseAbout">关于 · 考古来源</div>
+<div class="mbtn alt" id="btnPauseQuit">结束游戏 · 回主菜单</div>
+</div>
+</div>
+<div class="ovl" id="ovlOver">
+<div class="mtitle" id="overTitle">游戏结束</div>
+<div class="msub" id="overReason"></div>
+<div class="bigscore" id="overScore">0 米</div>
+<div class="msub" id="overBest" style="align-self:center"></div>
+<div class="msub" id="overNew" style="align-self:center;color:#e86a2c;font-weight:700"></div>
+<div id="overNameBox" style="width:100%;display:none"><input class="nameinput" id="inpName" maxlength="8" placeholder="输入名字，上积分榜"></div>
+<div class="rowbtns"><div class="mbtn" id="btnOverRetry">↻ 再玩一次</div><div class="mbtn alt" id="btnOverTitle">回主菜单</div></div>
+</div>
+<div class="ovl" id="ovlTut">
+<div class="mtitle">教程完成 🎉</div>
+<div class="msub">你已经学会了涂鸦跳跃的全部基本功：移动、弹跳、弹簧、射击、躲怪物。</div>
+<div class="bigscore" id="tutScore">1500 米</div>
+<div class="msub" style="align-self:center">去经典模式挑战 5000 米吧！</div>
+<div class="rowbtns"><div class="mbtn" id="btnTutClassic">去经典模式</div><div class="mbtn alt" id="btnTutTitle">回主菜单</div></div>
+</div>
+<div class="ovl" id="ovlWin">
+<div class="mtitle">多人模式 · 结果</div>
+<div class="msub" id="winSub"></div>
+<div class="bigscore" id="winScore"></div>
+<div class="msub" id="winDetail" style="align-self:center"></div>
+<div class="rowbtns"><div class="mbtn" id="btnWinAgain">再比一次</div><div class="mbtn alt" id="btnWinTitle">回主菜单</div></div>
+</div>
+</div>
+<div class="pad">
+<div class="dbtn" id="btnLeft">◀<small>左 · ←/A</small></div>
+<div class="dbtn" id="btnShoot">🔫<small>发射 · 空格/5</small></div>
+<div class="dbtn" id="btnRight">▶<small>右 · →/D</small></div>
+</div>
+</div>
+<div class="kbd-hint">键盘：<b>← →</b> 或 <b>A / D</b> 移动，<b>空格 / 5</b> 发射，<b>P</b> 暂停。手机：按住 ◀ ▶ 或在画面上左右拖动，点 🔫 发射。涂鸦自动弹跳，穿墙绕回。</div>
+<script>
+// ---------- 涂鸦跳跃 Doodle Jump · J2ME 中文豪华版 HTML 复刻 ----------
+// 原版：Mr. Goodliving 2011，J2ME 240x320，中文豪华版 1.8.2，汉化：小克拉
+// 考古见 ARCHAEOLOGY.md：模式/主题/统计/帮助均取自 jar 内 l 语言包原文。
+'use strict';
+var W = 400, H = 640;
+var GRAV = 0.42, JUMP_V = 13.2, MOVE = 6.0, MAX_FALL = 15;
+var CHALLENGE_M = 5000, TUT_TARGET_M = 1500;
+
+var MODES = {
+  classic: { id:'classic', name:'经典模式', desc:'无尽爬高：弹簧、螺旋桨帽、喷气背包、直升机、怪物、UFO、黑洞随高度陆续出现，爬到 5000 米即挑战完成。' },
+  full:    { id:'full',    name:'完整模式', desc:'豪华版全内容从一开始就全开：道具更多、怪物更密、UFO 与黑洞更早出现，难度更高。' },
+  tutorial:{ id:'tutorial',name:'教程模式', desc:'一步步学：移动、弹跳、弹簧、射击、躲怪物，爬到 1500 米即教程完成。' }
+};
+var MODE_ORDER = ['classic','full','tutorial'];
+var THEMES = {
+  standard:{ id:'standard', name:'标准', bg:['#f7f3e8','#efe8d2'], line:'#d8cfb4', plat:'#5da33f', platEdge:'#2c5c1e', doodle:'#69b33c', accent:'#e86a2c', deco:'grid' },
+  christmas:{ id:'christmas', name:'圣诞', bg:['#eef4f8','#dfe9f0'], line:'#c3d5e0', plat:'#c0392b', platEdge:'#7b241c', doodle:'#3f7d2c', accent:'#c0392b', deco:'snow' },
+  graveyard:{ id:'graveyard', name:'墓地', bg:['#2b2b33','#1c1c22'], line:'#3d3d48', plat:'#8a8f98', platEdge:'#55595f', doodle:'#a8c686', accent:'#b9a7e6', deco:'tomb' },
+  jungle:  { id:'jungle', name:'丛林', bg:['#e4f0d4','#cfe6b8'], line:'#aec98d', plat:'#2e7d32', platEdge:'#1b4d1e', doodle:'#7bc043', accent:'#ff8f00', deco:'vine' },
+  space:   { id:'space', name:'太空', bg:['#0e1030','#05060f'], line:'#232654', plat:'#7b7fd4', platEdge:'#3d4180', doodle:'#9be15d', accent:'#ffd54a', deco:'stars' }
+};
+var THEME_ORDER = ['standard','christmas','graveyard','jungle','space'];
+var PLAT_TYPES = ['normal','moving','break','vanish'];
+var POWERUPS = ['spring','propeller','rocket','heli'];
+var STAT_LABELS = [
+  ['games','游戏总次数'],['lastScore','最近分数'],['totalTime','游戏总历时'],
+  ['lastTime','最近历时'],['bestTime','最长历时'],['avgScore','平均分数'],
+  ['shootMonster','射落怪物'],['stompMonster','踩上怪物'],['shootUfo','射落飞碟'],
+  ['stompUfo','踩上飞碟'],['jumps','总跳跃数'],['maxJumps','最高跳跃数'],
+  ['lastJumps','最近跳跃数'],['avgJumps','平均跳跃数'],['rockets','火箭次数'],
+  ['helis','直升机次数'],['falls','掉下平台'],['monsterHits','碰撞怪物'],
+  ['ufoAbducts','被飞碟挟持'],['blackHoles','被黑洞吸走'],['lastPoints','最近积分']
+];
+var STAT_KEYS = STAT_LABELS.map(function(p){ return p[0]; });
+var ABOUT_TEXT = '原版信息：涂鸦跳跃（Doodle Jump），Mr. Goodliving Ltd 制作，2011 年，J2ME 240x320，中文豪华版 MIDlet 1.8.2，汉化：小克拉。jar 实证见 ARCHAEOLOGY.md：模式（经典/完整/教程）、主题（标准/圣诞/墓地/丛林/太空）、21 项统计、帮助与版权均取自 jar 内 l 语言包原文；制作名单含 Mr. Goodliving、Lima Sky、Game-Lion、RealNetworks。\n\n复刻说明：单文件 HTML，零外部引用，全部自绘；左右移动、自动弹跳、穿墙绕回、弹簧/螺旋桨帽/喷气背包/直升机、怪物（踩/射）、UFO、黑洞、破碎/移动/消失平台、积分榜、21 项统计、多人轮流模式、设置（音量/开启声音/辅助射击/自动瞄准/跳过介绍）按原版做全。\n\n如实标注（补齐数值与推断，未冒充原版）：\n· 平台间距、跳跃力度、怪物/道具出现率：jar 内 b1 为私有二进制未逐字节解码，按涂鸦跳跃通行口径补齐（跳跃初速 13.2、重力 0.42、平台间距 52 起随高度拉大、弹簧大跳、螺旋桨帽/火箭/直升机持续上升）。\n· 原版无明确“通关”（无尽爬高计分）：复刻以 5000 米为经典模式挑战目标、1500 米为教程完成线，属复刻设定。\n· “选择猪蹄”为 l 语言包汉化误译（应为“选择主题”），复刻用“主题”；5 套主题名（标准/圣诞/墓地/丛林/太空）为 jar 原文。\n· 语言包“试玩版结束，你需要购买完整版”为原版字样：本包为中文豪华版，复刻按完整版做，无任何付费内容。\n· 原版可上传积分到官方网站：复刻只保留本地积分榜，不联网。\n· 原版 WAV 音效、原图不嵌入，改用 WebAudio 简单音效与自绘造型；广告 SDK（TorpedoLi）不复刻。';
+
+// ---------- 工具 ----------
+function el(id){ return (typeof document !== 'undefined' && document.getElementById) ? document.getElementById(id) : null; }
+function on(id, ev, fn){ var n = el(id); if(n && n.addEventListener) n.addEventListener(ev, fn); }
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function rnd(seed){ var s = seed >>> 0; return function(){ s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec/60), s = sec%60; return m + '分' + (s<10?'0':'') + s + '秒'; }
+
+// ---------- 存档 ----------
+var SAVE_KEY = 'doodle_jump_save_v1';
+function defaultStats(){ var o = {}; STAT_KEYS.forEach(function(k){ o[k] = 0; }); return o; }
+function defaultMeta(){ return { best:0, bestTheme:'standard', scores:[], stats:defaultStats(),
+  settings:{ muted:false, volume:70, autoShoot:false, autoAim:true, skipIntro:false },
+  theme:'standard', mode:'classic', challengeDone:false, tutDone:false }; }
+function loadMeta(){ try { var s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && s.stats) { var d = defaultMeta(); for(var k in d) if(s[k] === undefined) s[k] = d[k]; for(var k2 in d.stats) if(s.stats[k2] === undefined) s.stats[k2] = 0; return s; } } catch(e){} return defaultMeta(); }
+function storeMeta(m){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(m)); } catch(e){} }
+var SAVE = loadMeta();
+var curMode = SAVE.mode || 'classic';
+var curTheme = SAVE.theme || 'standard';
+
+// ---------- 音效 ----------
+var AC = null;
+function beep(freq, dur, type){ if(SAVE.settings.muted) return; try {
+  if(typeof AudioContext === 'undefined' && typeof webkitAudioContext === 'undefined') return;
+  if(!AC) AC = new (AudioContext || webkitAudioContext)();
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.value = (SAVE.settings.volume/100) * 0.12;
+  o.connect(g); g.connect(AC.destination);
+  o.start(); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + (dur||0.08));
+  o.stop(AC.currentTime + (dur||0.08));
+} catch(e){} }
+
+// ---------- 建局 ----------
+function newGame(opts){
+  opts = opts || {};
+  var seed = opts.seed || ((Math.random()*1e9)|0);
+  var rand = rnd(seed);
+  var g = {
+    seed: seed, rand: rand, mode: opts.mode || curMode, theme: opts.theme || curTheme,
+    state: 'play', time: 0, ticks: 0, camY: -560, startY: 40,
+    player: { x: 200, y: 40, vx: 0, vy: -JUMP_V, w: 34, h: 40, face: 1, power: null, powerT: 0, shootCd: 0, dead: false },
+    plats: [], monsters: [], ufos: [], holes: [], bullets: [], parts: [],
+    nextY: -40, score: 0, maxScore: 0, jumps: 0, kills: 0,
+    challengeDone: false, tutStep: 0, deathReason: '', multi: opts.multi || null,
+    stats: { shootMonster:0, stompMonster:0, shootUfo:0, stompUfo:0, rockets:0, helis:0, falls:0, monsterHits:0, ufoAbducts:0, blackHoles:0 }
+  };
+  // 起始平台
+  g.plats.push({ x: 160, y: 80, w: 80, type:'normal', vx:0, dir:1, spring:false, power:null, broken:false, alpha:1 });
+  genPlats(g, 12);
+  return g;
+}
+function platTypeFor(g, heightM){
+  var r = g.rand();
+  var mv = 0.08, br = 0.05, va = 0.0;
+  if(heightM > 300){ mv = 0.13; br = 0.10; va = 0.03; }
+  if(heightM > 1200){ mv = 0.16; br = 0.13; va = 0.08; }
+  if(g.mode === 'full'){ mv += 0.05; br += 0.05; va += 0.03; }
+  if(g.mode === 'tutorial'){ mv = 0; br = 0; va = 0; }
+  if(r < mv) return 'moving';
+  if(r < mv + br) return 'break';
+  if(r < mv + br + va) return 'vanish';
+  return 'normal';
+}
+function genPlats(g, n){
+  for(var i = 0; i < n; i++){
+    var y = g.nextY;
+    var heightM = Math.max(0, Math.floor((g.startY - y)/10));
+    var gap = 52 + Math.min(38, heightM/120) + (g.mode==='full' ? 6 : 0);
+    if(g.mode === 'tutorial') gap = 48 + Math.min(20, heightM/200);
+    var w = 58 + g.rand()*20;
+    var x = 8 + g.rand()*(W - w - 16);
+    var type = platTypeFor(g, heightM);
+    var p = { x:x, y:y, w:w, type:type, vx: type==='moving' ? (0.8 + g.rand()*1.0) : 0, dir: g.rand()<0.5?-1:1, spring:false, power:null, broken:false, alpha:1 };
+    // 道具
+    var pr = g.rand();
+    if(heightM > 200 && pr < 0.06) p.spring = true;
+    else if(heightM > 800 && pr < 0.085) p.power = 'propeller';
+    else if(heightM > 1500 && pr < 0.105) p.power = 'rocket';
+    else if(heightM > 2500 && pr < 0.125) p.power = 'heli';
+    if(g.mode === 'full'){ if(heightM > 400 && pr >= 0.125 && pr < 0.16) p.power = 'propeller'; }
+    if(g.mode === 'tutorial'){ p.spring = (heightM > 150 && heightM < 500 && pr < 0.5); p.power = null; }
+    g.plats.push(p);
+    // 怪物
+    var mRate = heightM > 600 ? 0.06 : 0;
+    if(g.mode === 'full' && heightM > 300) mRate = 0.09;
+    if(g.mode === 'tutorial') mRate = (heightM > 800 && heightM < 1200) ? 0.25 : 0;
+    if(g.rand() < mRate){
+      g.monsters.push({ x: x + w/2, y: y - 22, w: 34, h: 26, kind: g.rand()<0.5?'walker':'flyer', baseY: y - 22, vx: (0.5+g.rand())*(g.rand()<0.5?-1:1), t: g.rand()*6, hp: 1, dead:false });
+    }
+    // UFO
+    var uRate = heightM > 3000 ? 0.012 : 0;
+    if(g.mode === 'full' && heightM > 1500) uRate = 0.02;
+    if(g.rand() < uRate) g.ufos.push({ x: g.rand()*W, y: y - 60 - g.rand()*60, w: 52, h: 24, vx: (1.2+g.rand())*(g.rand()<0.5?-1:1), hp: 1, dead:false });
+    // 黑洞
+    var hRate = heightM > 5000 ? 0.010 : 0;
+    if(g.mode === 'full' && heightM > 3000) hRate = 0.018;
+    if(g.rand() < hRate) g.holes.push({ x: 40 + g.rand()*(W-80), y: y - 50 - g.rand()*80, r: 30, dead:false });
+    g.nextY = y - gap;
+  }
+}
+function heightOf(g){ return Math.max(0, Math.floor((g.startY - g.player.y)/10)); }
+
+// ---------- 射击 ----------
+function shoot(g){
+  var p = g.player;
+  if(p.shootCd > 0 || g.state !== 'play') return false;
+  p.shootCd = 0.25;
+  var bx = p.x, by = p.y - p.h/2 - 6, vx = 0, vy = -16;
+  if(SAVE.settings.autoAim){
+    var best = null, bd = 1e9;
+    g.monsters.concat(g.ufos).forEach(function(m){ if(m.dead) return; var dy = (m.y - by); if(dy < 0 && dy > -340){ var d = Math.abs(m.x - bx) + (-dy); if(d < bd){ bd = d; best = m; } } });
+    if(best){ var dx = best.x - bx, dy2 = best.y - by, len = Math.sqrt(dx*dx + dy2*dy2) || 1; vx = dx/len*16; vy = dy2/len*16; }
+  }
+  g.bullets.push({ x: bx, y: by, vx: vx, vy: vy, dead:false });
+  beep(880, .05, 'square');
+  return true;
+}
+
+// ---------- 步进 ----------
+function step(g, dt, input){
+  if(!g || g.state !== 'play') return;
+  dt = dt || 1/30;
+  input = input || {};
+  g.ticks++; g.time += dt;
+  var p = g.player;
+  var th = THEMES[g.theme];
+  // 左右移动（穿墙绕回）
+  var dir = 0;
+  if(input.left) dir -= 1;
+  if(input.right) dir += 1;
+  p.vx = dir * MOVE;
+  p.x += p.vx;
+  if(p.x < -p.w/2) p.x = W + p.w/2 - 1;
+  if(p.x > W + p.w/2) p.x = -p.w/2 + 1;
+  if(dir !== 0) p.face = dir;
+  // 道具飞行
+  if(p.power){
+    p.powerT -= dt;
+    if(p.power === 'propeller') p.vy = -9.5;
+    else if(p.power === 'rocket') p.vy = -26;
+    else if(p.power === 'heli') p.vy = -7.5;
+    if(p.powerT <= 0){ p.power = null; p.vy = Math.min(p.vy, -JUMP_V); }
+  } else {
+    p.vy = Math.min(p.vy + GRAV, MAX_FALL);
+  }
+  p.y += p.vy;
+  if(p.shootCd > 0) p.shootCd -= dt;
+  if(input.shoot) shoot(g);
+  // 辅助射击：有怪在上方锥形区自动开火
+  if(SAVE.settings.autoShoot && p.shootCd <= 0){
+    for(var ai = 0; ai < g.monsters.length; ai++){ var am = g.monsters[ai]; if(!am.dead && am.y < p.y && am.y > p.y - 320 && Math.abs(am.x - p.x) < 80){ shoot(g); break; } }
+    if(p.shootCd <= 0) for(var aj = 0; aj < g.ufos.length; aj++){ var au = g.ufos[aj]; if(!au.dead && au.y < p.y && au.y > p.y - 320 && Math.abs(au.x - p.x) < 90){ shoot(g); break; } }
+  }
+  // 平台移动
+  g.plats.forEach(function(pl){
+    if(pl.type === 'moving' && !pl.broken){ pl.x += pl.vx * pl.dir; if(pl.x < 4){ pl.x = 4; pl.dir = 1; } if(pl.x + pl.w > W-4){ pl.x = W-4-pl.w; pl.dir = -1; } }
+  });
+  // 怪物碰撞（先于落地判定：从头顶踩死，侧碰即死）
+  if(g.state === 'play'){
+    for(var mi = 0; mi < g.monsters.length; mi++){
+      var m = g.monsters[mi]; if(m.dead) continue;
+      if(Math.abs(p.x - m.x) < (p.w/2 + m.w/2 - 6) && Math.abs(p.y - m.y) < (p.h/2 + m.h/2 - 4)){
+        if(p.vy > 0 && (p.y + p.h/2) - (m.y - m.h/2) < 18){
+          m.dead = true; g.stats.stompMonster++; g.kills++; g.score += 100; p.vy = -JUMP_V; g.jumps++;
+          burst(g, m.x, m.y, '#69b33c'); beep(600, .08, 'square');
+        } else { die(g, 'monster'); return; }
+      }
+    }
+  }
+  // 落地判定（下落中，脚跨过平台顶）
+  if(p.vy >= 0 && !p.power && g.state === 'play'){
+    var prevY = p.y - p.vy;
+    for(var i = 0; i < g.plats.length; i++){
+      var pl = g.plats[i];
+      if(pl.broken) continue;
+      var feet = p.y + p.h/2, prevFeet = prevY + p.h/2;
+      if(feet >= pl.y && prevFeet <= pl.y + 6 && p.x + p.w/2 - 6 > pl.x && p.x - p.w/2 + 6 < pl.x + pl.w){
+        // 弹跳
+        p.y = pl.y - p.h/2;
+        g.jumps++;
+        if(pl.spring){ p.vy = -22; beep(520, .12, 'square'); burst(g, p.x, pl.y, '#e86a2c'); }
+        else { p.vy = -JUMP_V; beep(440, .05); }
+        if(pl.power){ var pw = pl.power; pl.power = null;
+          if(pw === 'propeller'){ p.power = 'propeller'; p.powerT = 1.4; p.vy = -9.5; beep(660, .15, 'triangle'); }
+          else if(pw === 'rocket'){ p.power = 'rocket'; p.powerT = 1.5; p.vy = -26; g.stats.rockets++; beep(300, .3, 'sawtooth'); burst(g, p.x, p.y, '#ffd54a'); }
+          else if(pw === 'heli'){ p.power = 'heli'; p.powerT = 2.6; p.vy = -7.5; g.stats.helis++; beep(500, .2, 'triangle'); }
+        }
+        if(pl.type === 'break'){ pl.broken = true; burst(g, pl.x + pl.w/2, pl.y, '#8a6d3b'); }
+        if(pl.type === 'vanish'){ pl.broken = true; }
+        break;
+      }
+    }
+  }
+  // 相机跟随（只上不下）
+  var targetCam = p.y - H*0.38;
+  if(targetCam < g.camY) g.camY = targetCam;
+  // 生成 / 清理
+  if(g.nextY > g.camY - 120) genPlats(g, 10);
+  g.plats = g.plats.filter(function(pl){ return pl.y < g.camY + H + 120 && !pl.broken; });
+  g.monsters = g.monsters.filter(function(m){ return !m.dead && m.y < g.camY + H + 80; });
+  g.ufos = g.ufos.filter(function(u){ return !u.dead && u.y < g.camY + H + 80; });
+  g.holes = g.holes.filter(function(h){ return !h.dead && h.y < g.camY + H + 80; });
+  // 怪物移动
+  g.monsters.forEach(function(m){
+    m.t += dt;
+    if(m.kind === 'flyer'){ m.x += m.vx; if(m.x < 20){ m.x = 20; m.vx = Math.abs(m.vx); } if(m.x > W-20){ m.x = W-20; m.vx = -Math.abs(m.vx); } m.y = m.baseY + Math.sin(m.t*2)*18; }
+  });
+  g.ufos.forEach(function(u){ u.x += u.vx; if(u.x < 26){ u.x = 26; u.vx = Math.abs(u.vx); } if(u.x > W-26){ u.x = W-26; u.vx = -Math.abs(u.vx); } });
+  // 黑洞引力
+  g.holes.forEach(function(h){
+    var dx = h.x - p.x, dy = h.y - p.y, d = Math.sqrt(dx*dx + dy*dy) || 1;
+    if(d < 150){ p.x += dx/d * 1.6; p.y += dy/d * 1.2; }
+    if(d < 26){ die(g, 'blackhole'); }
+  });
+  // 子弹
+  g.bullets.forEach(function(b){
+    b.x += b.vx; b.y += b.vy;
+    if(b.y < g.camY - 20 || b.x < -10 || b.x > W+10) b.dead = true;
+    g.monsters.forEach(function(m){ if(!m.dead && !b.dead && Math.abs(b.x - m.x) < 22 && Math.abs(b.y - m.y) < 20){ m.dead = true; b.dead = true; g.stats.shootMonster++; g.kills++; g.score += 100; burst(g, m.x, m.y, '#e86a2c'); beep(700, .08, 'square'); } });
+    g.ufos.forEach(function(u){ if(!u.dead && !b.dead && Math.abs(b.x - u.x) < 30 && Math.abs(b.y - u.y) < 16){ u.dead = true; b.dead = true; g.stats.shootUfo++; g.kills++; g.score += 300; burst(g, u.x, u.y, '#9be15d'); beep(700, .1, 'square'); } });
+  });
+  g.bullets = g.bullets.filter(function(b){ return !b.dead; });
+  // UFO 挟持
+  if(g.state === 'play'){
+    for(var ui = 0; ui < g.ufos.length; ui++){
+      var u = g.ufos[ui]; if(u.dead) continue;
+      if(Math.abs(p.x - u.x) < 34 && Math.abs(p.y - u.y) < 26){ die(g, 'ufo'); break; }
+    }
+  }
+  // 分数 = 高度 + 击杀分
+  var hm = heightOf(g);
+  g.maxScore = Math.max(g.maxScore, hm);
+  g.score = Math.max(g.score, hm);
+  if(g.score > g.maxScore) g.maxScore = g.score;
+  // 教程进度
+  if(g.mode === 'tutorial'){
+    var steps = [0, 150, 400, 800, 1200];
+    while(g.tutStep < steps.length - 1 && hm >= steps[g.tutStep+1]){ g.tutStep++; }
+    if(hm >= TUT_TARGET_M){ g.state = 'tutdone'; finishRun(g, 'tutdone'); return; }
+  }
+  // 经典挑战
+  if(g.mode === 'classic' && !g.challengeDone && hm >= CHALLENGE_M){
+    g.challengeDone = true; SAVE.challengeDone = true; storeMeta(SAVE);
+    if(typeof toast === 'function') toast('🎉 挑战完成：爬到 5000 米！');
+    beep(880, .2, 'triangle');
+  }
+  // 掉出屏幕
+  if(p.y - g.camY > H + 50){ die(g, 'fall'); return; }
+  // 粒子
+  g.parts.forEach(function(pt){ pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.1; pt.life -= dt; });
+  g.parts = g.parts.filter(function(pt){ return pt.life > 0; });
+}
+function burst(g, x, y, color){ for(var i = 0; i < 10; i++){ g.parts.push({ x:x, y:y, vx:(Math.random()-0.5)*5, vy:-Math.random()*3, life:0.5, color:color }); } }
+function die(g, reason){
+  if(g.state !== 'play') return;
+  g.state = 'over'; g.deathReason = reason;
+  if(reason === 'fall') g.stats.falls++;
+  if(reason === 'monster') g.stats.monsterHits++;
+  if(reason === 'ufo') g.stats.ufoAbducts++;
+  if(reason === 'blackhole') g.stats.blackHoles++;
+  beep(180, .35, 'sawtooth');
+  finishRun(g, 'over');
+}
+function finishRun(g, endState){
+  var st = SAVE.stats;
+  var sc = g.score;
+  st.games++; st.lastScore = sc; st.lastPoints = sc;
+  st.totalTime += g.time; st.lastTime = g.time;
+  if(g.time > st.bestTime) st.bestTime = g.time;
+  st.avgScore = Math.round((st.avgScore*(st.games-1) + sc)/st.games);
+  st.shootMonster += g.stats.shootMonster; st.stompMonster += g.stats.stompMonster;
+  st.shootUfo += g.stats.shootUfo; st.stompUfo += g.stats.stompUfo;
+  st.jumps += g.jumps; st.lastJumps = g.jumps;
+  if(g.jumps > st.maxJumps) st.maxJumps = g.jumps;
+  st.avgJumps = Math.round((st.avgJumps*(st.games-1) + g.jumps)/st.games);
+  st.rockets += g.stats.rockets; st.helis += g.stats.helis;
+  st.falls += g.stats.falls; st.monsterHits += g.stats.monsterHits;
+  st.ufoAbducts += g.stats.ufoAbducts; st.blackHoles += g.stats.blackHoles;
+  if(sc > SAVE.best){ SAVE.best = sc; SAVE.bestTheme = g.theme; }
+  if(g.mode === 'tutorial') SAVE.tutDone = true;
+  storeMeta(SAVE);
+  if(g.multi){
+    g.multi.results.push({ name: g.multi.names[g.multi.turn], score: sc });
+    g.multi.turn++;
+  }
+}
+function qualifies(sc){ return sc > 0 && (SAVE.scores.length < 5 || sc > SAVE.scores[SAVE.scores.length-1].score); }
+function addScore(name, score, mode, theme){
+  SAVE.scores.push({ name: name || '玩家', score: score, mode: mode, theme: theme, date: new Date().toISOString().slice(0,10) });
+  SAVE.scores.sort(function(a,b){ return b.score - a.score; });
+  SAVE.scores = SAVE.scores.slice(0,5);
+  storeMeta(SAVE);
+}
+function resetStats(){ SAVE.stats = defaultStats(); SAVE.best = 0; SAVE.scores = []; SAVE.challengeDone = false; SAVE.tutDone = false; storeMeta(SAVE); }
+
+// ---------- 自动玩家（自玩验证用） ----------
+function platHasMonster(g, pl){
+  for(var i = 0; i < g.monsters.length; i++){ var m = g.monsters[i];
+    if(!m.dead && Math.abs(m.x - (pl.x + pl.w/2)) < pl.w/2 + 12 && Math.abs(m.y - (pl.y - 22)) < 34) return true; }
+  return false;
+}
+function wrapDx(cx, px){ var dx = cx - px; if(dx > W/2) dx -= W; if(dx < -W/2) dx += W; return dx; }
+function botThink(g){
+  var input = { left:false, right:false, shoot:false };
+  var p = g.player;
+  // 黑洞躲避
+  for(var hi = 0; hi < g.holes.length; hi++){
+    var h = g.holes[hi];
+    if(Math.abs(h.y - p.y) < 170 && Math.abs(h.x - p.x) < 130){
+      if(h.x > p.x) input.left = true; else input.right = true;
+      return input;
+    }
+  }
+  // 怪物躲避：贴身怪先闪开（正上方下落可踩死的除外）
+  for(var mi2 = 0; mi2 < g.monsters.length; mi2++){
+    var mm = g.monsters[mi2];
+    if(mm.dead) continue;
+    var aboutToStomp = (p.vy > 0 && mm.y > p.y && mm.y - p.y < 80 && Math.abs(mm.x - p.x) < 24);
+    if(!aboutToStomp && Math.abs(mm.y - p.y) < 110 && Math.abs(mm.x - p.x) < 70){
+      if(mm.x > p.x) input.left = true; else input.right = true;
+      return input;
+    }
+  }
+  var feet = p.y + p.h/2;
+  // 目标平台
+  var target = null;
+  if(p.power){
+    // 道具飞行中：朝头顶最近的平台靠拢，落地时再由下落逻辑接管
+    var bestAbove = 1e9;
+    g.plats.forEach(function(pl){ if(pl.broken) return; var dy = p.y - pl.y; if(dy > 10 && dy < bestAbove){ bestAbove = dy; target = pl; } });
+  } else if(p.vy >= 0){
+    // 下落：选脚下最近且水平来得及的平台；先挑无怪的，实在没有就踩怪（正上方落下可踩死）
+    var bestDy = 1e9;
+    g.plats.forEach(function(pl){
+      if(pl.broken || platHasMonster(g, pl)) return;
+      var dy = pl.y - feet;
+      if(dy < -4 || dy > 320) return;
+      var vy = Math.max(0, p.vy);
+      var t = (-vy + Math.sqrt(vy*vy + 2*GRAV*dy)) / GRAV;
+      var dx = wrapDx(pl.x + pl.w/2, p.x);
+      if(Math.abs(dx) <= MOVE * t + 34 && dy < bestDy){ bestDy = dy; target = pl; }
+    });
+    if(!target){
+      bestDy = 1e9;
+      g.plats.forEach(function(pl){
+        if(pl.broken) return;
+        var dy = pl.y - feet;
+        if(dy < -4 || dy > 320) return;
+        var vy = Math.max(0, p.vy);
+        var t = (-vy + Math.sqrt(vy*vy + 2*GRAV*dy)) / GRAV;
+        var dx = wrapDx(pl.x + pl.w/2, p.x);
+        if(Math.abs(dx) <= MOVE * t + 34 && dy < bestDy){ bestDy = dy; target = pl; }
+      });
+    }
+    if(!target){
+      var bestDx = 1e9;
+      g.plats.forEach(function(pl){ if(pl.broken) return; var dy = pl.y - feet; if(dy < -4 || dy > 320) return;
+        var dx = wrapDx(pl.x + pl.w/2, p.x); if(Math.abs(dx) < bestDx){ bestDx = Math.abs(dx); target = pl; } });
+    }
+  } else {
+    // 上升：选跳跃顶点脚尖能够到的最高平台（顶点脚尖 = feet - vy^2/2g，须精确可达）
+    var apexFeet = feet - (p.vy*p.vy)/(2*GRAV);
+    var bestD = 1e9;
+    g.plats.forEach(function(pl){ if(pl.broken) return; if(pl.y < p.y - 10 && pl.y >= apexFeet - 0.5){ var d = Math.abs(pl.y - apexFeet); if(d < bestD){ bestD = d; target = pl; } } });
+    if(!target){
+      var bestY = 1e9;
+      g.plats.forEach(function(pl){ if(!pl.broken && pl.y >= p.y - 4 && pl.y < bestY){ bestY = pl.y; target = pl; } });
+    }
+  }
+  if(target){
+    var cx = target.x + target.w/2 + (target.type==='moving' ? target.vx*target.dir*10 : 0);
+    var dx = wrapDx(cx, p.x);
+    if(dx > 6) input.right = true; else if(dx < -6) input.left = true;
+  }
+  // 射击：头顶有怪/UFO（自动瞄准会修正弹道，放宽横向范围以便提前清怪）
+  var shootNow = false;
+  g.monsters.forEach(function(m){ if(!m.dead && m.y < p.y && m.y > p.y - 340 && Math.abs(m.x - p.x) < 150) shootNow = true; });
+  g.ufos.forEach(function(u){ if(!u.dead && u.y < p.y && u.y > p.y - 340 && Math.abs(u.x - p.x) < 150) shootNow = true; });
+  if(shootNow) input.shoot = true;
+  return input;
+}
+function autoPlay(g, maxTicks){
+  var ticks = 0;
+  maxTicks = maxTicks || 60000;
+  while(g.state === 'play' && ticks < maxTicks){ step(g, 1/30, botThink(g)); ticks++; }
+  return { state: g.state, ticks: ticks, score: g.score, height: heightOf(g), jumps: g.jumps, kills: g.kills, reason: g.deathReason };
+}
+
+// ---------- 渲染 ----------
+var canvas = el('stage');
+var ctx = canvas ? canvas.getContext('2d') : null;
+var cur = null;
+var input = { left:false, right:false, shoot:false };
+var tutHints = [
+  '教程：用 ← → 或拖动屏幕左右移动，涂鸦会自动弹跳！',
+  '教程：150 米！继续往上跳，弹簧能把你弹得更高。',
+  '教程：400 米！看到怪物了吗？从头顶踩它，或按空格射击。',
+  '教程：800 米！蓝色平台会左右移动，棕色平台踩一次就碎。',
+  '教程：1200 米！再爬 300 米就完成教程了，小心黑洞和飞碟！'
+];
+function draw(g){
+  if(!ctx) return;
+  var th = THEMES[g.theme];
+  var grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, th.bg[0]); grad.addColorStop(1, th.bg[1]);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  // 背景装饰
+  ctx.save();
+  if(th.deco === 'grid'){
+    ctx.strokeStyle = th.line; ctx.lineWidth = 1;
+    for(var gx = 20; gx < W; gx += 40){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+    for(var gy = 20; gy < H; gy += 40){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+  } else if(th.deco === 'snow'){
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    for(var si = 0; si < 24; si++){ var sx = (si*67 + g.camY*0.05) % W, sy = (si*53 - g.camY*0.3) % H; if(sy<0) sy += H; ctx.beginPath(); ctx.arc(sx, sy, 3, 0, 7); ctx.fill(); }
+  } else if(th.deco === 'stars'){
+    ctx.fillStyle = '#fff';
+    for(var st = 0; st < 40; st++){ var sx2 = (st*97) % W, sy2 = (st*61 - g.camY*0.2) % H; if(sy2<0) sy2 += H; ctx.fillRect(sx2, sy2, 2, 2); }
+  } else if(th.deco === 'vine'){
+    ctx.strokeStyle = '#7cb342'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(6, 0); ctx.bezierCurveTo(20, H*0.3, 2, H*0.6, 12, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W-6, 0); ctx.bezierCurveTo(W-20, H*0.3, W-2, H*0.6, W-12, H); ctx.stroke();
+  } else if(th.deco === 'tomb'){
+    ctx.fillStyle = '#3d3d48';
+    ctx.fillRect(14, H-70, 26, 40); ctx.fillRect(W-40, H-120, 26, 40);
+    ctx.beginPath(); ctx.arc(27, H-70, 13, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.arc(W-27, H-120, 13, Math.PI, 0); ctx.fill();
+  }
+  ctx.restore();
+  function sy(worldY){ return worldY - g.camY; }
+  // 黑洞
+  g.holes.forEach(function(h){
+    var y = sy(h.y); if(y < -60 || y > H+60) return;
+    ctx.save(); ctx.translate(h.x, y);
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, h.r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#7b1fa2'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, h.r-6, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, h.r-13, 0, 7); ctx.stroke();
+    ctx.restore();
+  });
+  // 平台
+  g.plats.forEach(function(pl){
+    var y = sy(pl.y); if(y < -30 || y > H+30) return;
+    ctx.save();
+    if(pl.type === 'normal'){ ctx.fillStyle = th.plat; }
+    else if(pl.type === 'moving'){ ctx.fillStyle = '#4a90d9'; }
+    else if(pl.type === 'break'){ ctx.fillStyle = '#a9803e'; }
+    else { ctx.fillStyle = '#9e9e9e'; }
+    ctx.globalAlpha = pl.alpha;
+    roundRect(pl.x, y - 8, pl.w, 12, 6); ctx.fill();
+    ctx.strokeStyle = th.platEdge; ctx.lineWidth = 2; ctx.stroke();
+    if(pl.spring){
+      ctx.fillStyle = '#e86a2c'; ctx.fillRect(pl.x + pl.w/2 - 8, y - 22, 16, 14);
+      ctx.fillStyle = '#ffd54a'; ctx.fillRect(pl.x + pl.w/2 - 11, y - 26, 22, 5);
+    }
+    if(pl.power){
+      var label = pl.power === 'propeller' ? '螺旋桨' : (pl.power === 'rocket' ? '火箭' : '直升机');
+      ctx.fillStyle = pl.power === 'rocket' ? '#ffd54a' : (pl.power === 'propeller' ? '#ff8f00' : '#29b6f6');
+      ctx.beginPath(); ctx.arc(pl.x + pl.w/2, y - 24, 12, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pl.power === 'rocket' ? '火' : (pl.power === 'propeller' ? '桨' : '机'), pl.x + pl.w/2, y - 21);
+    }
+    ctx.restore();
+  });
+  // 怪物
+  g.monsters.forEach(function(m){
+    if(m.dead) return; var y = sy(m.y); if(y < -40 || y > H+40) return;
+    ctx.save(); ctx.translate(m.x, y);
+    ctx.fillStyle = m.kind === 'walker' ? '#8e24aa' : '#d32f2f';
+    ctx.beginPath(); ctx.ellipse(0, 0, 17, 12, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-6, -4, 4, 0, 7); ctx.arc(6, -4, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(-6, -4, 2, 0, 7); ctx.arc(6, -4, 2, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-8, 7); ctx.lineTo(8, 7); ctx.stroke();
+    ctx.restore();
+  });
+  // UFO
+  g.ufos.forEach(function(u){
+    if(u.dead) return; var y = sy(u.y); if(y < -40 || y > H+40) return;
+    ctx.save(); ctx.translate(u.x, y);
+    ctx.fillStyle = '#90a4ae'; ctx.beginPath(); ctx.ellipse(0, 0, 26, 9, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#b2ebf2'; ctx.beginPath(); ctx.arc(0, -6, 11, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#7cb342'; ctx.beginPath(); ctx.arc(0, -6, 4, 0, 7); ctx.fill();
+    ctx.restore();
+  });
+  // 子弹
+  ctx.fillStyle = '#2c3a24';
+  g.bullets.forEach(function(b){ var y = sy(b.y); ctx.beginPath(); ctx.arc(b.x, y, 4, 0, 7); ctx.fill(); });
+  // 粒子
+  g.parts.forEach(function(pt){ ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, pt.life*2); ctx.fillRect(pt.x-2, sy(pt.y)-2, 4, 4); });
+  ctx.globalAlpha = 1;
+  // 涂鸦
+  var p = g.player, py = sy(p.y);
+  ctx.save(); ctx.translate(p.x, py);
+  if(p.power === 'propeller'){ ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -p.h/2); ctx.lineTo(0, -p.h/2-14); ctx.stroke(); ctx.fillStyle = '#ff8f00'; ctx.beginPath(); ctx.ellipse(0, -p.h/2-14, 16, 4, 0, 0, 7); ctx.fill(); }
+  if(p.power === 'rocket'){ ctx.fillStyle = '#90a4ae'; ctx.fillRect(-7, p.h/2 - 4, 14, 22); ctx.fillStyle = '#ff5722'; ctx.beginPath(); ctx.moveTo(-7, p.h/2+18); ctx.lineTo(0, p.h/2+30); ctx.lineTo(7, p.h/2+18); ctx.fill(); }
+  if(p.power === 'heli'){ ctx.fillStyle = '#78909c'; ctx.fillRect(-14, -p.h/2-8, 28, 5); ctx.fillStyle = '#eceff1'; ctx.beginPath(); ctx.ellipse(0, -p.h/2-8, 20, 3, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = th.doodle;
+  ctx.beginPath(); ctx.ellipse(0, 0, p.w/2, p.h/2, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(-7*p.face, -8, 6, 0, 7); ctx.arc(7*p.face, -8, 6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(-7*p.face + p.face*2, -8, 3, 0, 7); ctx.arc(7*p.face + p.face*2, -8, 3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e86a2c'; ctx.beginPath(); ctx.arc(p.face*8, 6, 5, 0, 7); ctx.fill(); // 鼻球
+  ctx.restore();
+  // 教程提示
+  if(g.mode === 'tutorial' && g.state === 'play'){
+    ctx.fillStyle = 'rgba(20,30,16,.85)';
+    roundRect(10, H-64, W-20, 52, 8); ctx.fill();
+    ctx.fillStyle = '#e8f5df'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    wrapText(tutHints[g.tutStep] || '', W/2, H-46, W-36, 17);
+  }
+  // HUD
+  var hs = el('hudScore'); if(hs) hs.textContent = g.score + ' 米';
+  var hb = el('hudBest'); if(hb) hb.textContent = '最高 ' + SAVE.best + ' 米';
+}
+function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r); ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath(); }
+function wrapText(text, x, y, maxW, lh){
+  var chars = text.split(''), line = '', yy = y;
+  for(var i = 0; i < chars.length; i++){ if(ctx.measureText(line + chars[i]).width > maxW){ ctx.fillText(line, x, yy); line = chars[i]; yy += lh; } else line += chars[i]; }
+  ctx.fillText(line, x, yy);
+}
+
+// ---------- 界面 ----------
+function show(id){
+  ['ovlTitle','ovlMulti','ovlRank','ovlStats','ovlSettings','ovlHelp','ovlAbout','ovlPause','ovlOver','ovlTut','ovlWin'].forEach(function(o){ var n = el(o); if(n) n.classList.toggle('on', o === id); });
+  var hud = el('hud'); if(hud) hud.style.display = (id === null) ? 'flex' : 'none';
+}
+function toast(msg){ var t = el('toast'); if(!t) return; t.textContent = msg; t.style.display = 'block'; setTimeout(function(){ t.style.display = 'none'; }, 2200); }
+function refreshStatus(){
+  var s = el('saveStatus'); if(s) s.textContent = '存档：最高 ' + SAVE.best + ' 米 · 已玩 ' + SAVE.stats.games + ' 局' + (SAVE.challengeDone ? ' · 5000 米挑战已完成' : '');
+  var b = el('titleBest'); if(b) b.textContent = '最高纪录：' + SAVE.best + ' 米' + (SAVE.challengeDone ? ' · 5000 米挑战已完成' : '');
+  var m = el('btnTitleMode'); if(m) m.textContent = '模式：' + MODES[curMode].name;
+  var t2 = el('btnTitleTheme'); if(t2) t2.textContent = '主题：' + THEMES[curTheme].name;
+  var ps = el('playStatus'); if(ps) ps.textContent = MODES[curMode].name + ' · ' + THEMES[curTheme].name;
+}
+function refreshRank(){
+  var list = el('rankList'); if(!list) return;
+  if(!SAVE.scores.length){ list.innerHTML = '<div class="rankcell">还没有记录，快玩游戏留下的记录</div>'; return; }
+  list.innerHTML = SAVE.scores.map(function(s, i){ return '<div class="rankcell"><b>#' + (i+1) + '</b> ' + esc(s.name) + ' — ' + s.score + ' 米 <span style="color:#8a97ad;font-size:11px">' + MODES[s.mode].name + ' · ' + THEMES[s.theme].name + ' · ' + s.date + '</span></div>'; }).join('');
+}
+function refreshStats(){
+  var grid = el('statGrid'); if(!grid) return;
+  grid.innerHTML = STAT_LABELS.map(function(p){
+    var v = SAVE.stats[p[0]];
+    if(p[0] === 'totalTime' || p[0] === 'lastTime' || p[0] === 'bestTime') v = fmtTime(v);
+    return '<div class="statcell">' + p[1] + '<b>' + v + '</b></div>';
+  }).join('');
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function deathText(reason){
+  return { fall:'涂鸦掉下去了（掉下平台）。', monster:'涂鸦撞上了怪物。', ufo:'涂鸦被飞碟挟持走了！', blackhole:'涂鸦被黑洞吸走了！' }[reason] || '游戏结束。';
+}
+function showOver(g){
+  var sc = g.score;
+  var isNew = sc > 0 && sc >= SAVE.best && SAVE.stats.games >= 1;
+  var t = el('overTitle'); if(t) t.textContent = g.multi ? '第 ' + (g.multi.turn) + ' 位玩家结束' : '游戏结束';
+  var r = el('overReason'); if(r) r.textContent = deathText(g.deathReason) + (g.challengeDone ? '（5000 米挑战已完成！）' : '');
+  var s2 = el('overScore'); if(s2) s2.textContent = sc + ' 米';
+  var b = el('overBest'); if(b) b.textContent = '最高纪录：' + SAVE.best + ' 米 · 本局跳跃 ' + g.jumps + ' 次 · 击杀 ' + g.kills;
+  var nw = el('overNew'); if(nw) nw.textContent = isNew ? '★ 新纪录！' : '';
+  var nb = el('overNameBox'); if(nb) nb.style.display = qualifies(sc) ? 'block' : 'none';
+  var inp = el('inpName'); if(inp) inp.value = '';
+  show('ovlOver');
+}
+function startRun(mode, theme, multi){
+  cur = newGame({ mode: mode || curMode, theme: theme || curTheme, multi: multi || null, seed: (Math.random()*1e9)|0 });
+  if(cur.mode === 'tutorial' && !SAVE.settings.skipIntro) toast('教程：爬到 1500 米就完成！');
+  show(null);
+  if(ctx) draw(cur);
+  refreshStatus();
+}
+function endMulti(){
+  var m = cur.multi;
+  var a = m.results[0], b2 = m.results[1];
+  var win = a.score >= b2.score ? a : b2, lose = a.score >= b2.score ? b2 : a;
+  var ws = el('winSub'); if(ws) ws.textContent = '赢家：' + win.name;
+  var wsc = el('winScore'); if(wsc) wsc.textContent = win.score + ' 米';
+  var wd = el('winDetail'); if(wd) wd.textContent = win.name + ' ' + win.score + ' 米 vs ' + lose.name + ' ' + lose.score + ' 米';
+  cur = null; show('ovlWin'); refreshStatus();
+}
+
+// ---------- 主循环 ----------
+var lastT = 0;
+function loop(ts){
+  if(typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+  if(!cur) return;
+  if(cur.state === 'play'){
+    step(cur, 1/30, input);
+    if(ctx) draw(cur);
+    if(cur.state === 'over'){ if(cur.multi && cur.multi.turn < 2){ var nm = cur.multi.names[cur.multi.turn]; toast(nm + ' 准备，轮到你了！'); setTimeout(function(){ startRun(curMode, curTheme, cur.multi); }, 900); } else if(cur.multi){ endMulti(); } else showOver(cur); }
+    else if(cur.state === 'tutdone'){ var ts2 = el('tutScore'); if(ts2) ts2.textContent = cur.score + ' 米'; show('ovlTut'); }
+  } else if(cur.state === 'title'){ if(ctx) draw(cur); }
+}
+
+// ---------- 输入 ----------
+if(typeof document !== 'undefined' && document.addEventListener){
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+    if(e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+    if(e.key === ' ' || e.key === '5'){ input.shoot = true; if(cur && cur.state === 'play') shoot(cur); e.preventDefault(); }
+    if(e.key === 'p' || e.key === 'P'){ var b = el('btnHudPause'); if(b) b.click(); }
+  });
+  document.addEventListener('keyup', function(e){
+    if(e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+    if(e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+    if(e.key === ' ' || e.key === '5') input.shoot = false;
+  });
+}
+function holdBtn(id, prop){
+  var n = el(id); if(!n) return;
+  var start = function(e){ if(e) e.preventDefault(); input[prop] = true; };
+  var end = function(){ input[prop] = false; };
+  n.addEventListener('pointerdown', start);
+  n.addEventListener('pointerup', end);
+  n.addEventListener('pointerleave', end);
+  n.addEventListener('touchstart', start, { passive:false });
+  n.addEventListener('touchend', end);
+}
+holdBtn('btnLeft', 'left');
+holdBtn('btnRight', 'right');
+on('btnShoot', 'pointerdown', function(e){ if(e) e.preventDefault(); if(cur && cur.state === 'play') shoot(cur); });
+if(canvas){
+  canvas.addEventListener('pointerdown', function(e){
+    if(!cur || cur.state !== 'play') return;
+    var r = canvas.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * W;
+    input.left = x < cur.player.x - 10; input.right = x > cur.player.x + 10;
+  });
+  canvas.addEventListener('pointermove', function(e){
+    if(!cur || cur.state !== 'play') return;
+    var r = canvas.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * W;
+    input.left = x < cur.player.x - 10; input.right = x > cur.player.x + 10;
+  });
+  canvas.addEventListener('pointerup', function(){ input.left = false; input.right = false; });
+  canvas.addEventListener('pointerleave', function(){ input.left = false; input.right = false; });
+}
+
+// ---------- 按钮接线 ----------
+on('btnTitleStart', 'click', function(){ startRun(); });
+on('btnTitleMode', 'click', function(){ var i = MODE_ORDER.indexOf(curMode); curMode = MODE_ORDER[(i+1)%MODE_ORDER.length]; SAVE.mode = curMode; storeMeta(SAVE); refreshStatus(); beep(660, .06); });
+on('btnTitleTheme', 'click', function(){ var i = THEME_ORDER.indexOf(curTheme); curTheme = THEME_ORDER[(i+1)%THEME_ORDER.length]; SAVE.theme = curTheme; storeMeta(SAVE); refreshStatus(); beep(660, .06); if(cur) draw(cur); });
+on('btnTitleMulti', 'click', function(){ show('ovlMulti'); });
+on('btnMultiStart', 'click', function(){
+  var p1 = (el('inpP1') && el('inpP1').value.trim()) || '玩家1';
+  var p2 = (el('inpP2') && el('inpP2').value.trim()) || '玩家2';
+  startRun('classic', curTheme, { names:[p1, p2], turn:0, results:[] });
+  toast(p1 + ' 先跳！');
+});
+on('btnMultiBack', 'click', function(){ show('ovlTitle'); });
+on('btnTitleRank', 'click', function(){ refreshRank(); show('ovlRank'); });
+on('btnRankClear', 'click', function(){ SAVE.scores = []; storeMeta(SAVE); refreshRank(); toast('积分榜已重置'); });
+on('btnRankBack', 'click', function(){ show('ovlTitle'); refreshStatus(); });
+on('btnTitleStats', 'click', function(){ refreshStats(); show('ovlStats'); });
+on('btnStatsReset', 'click', function(){ resetStats(); refreshStats(); refreshStatus(); toast('统计已重置'); });
+on('btnStatsBack', 'click', function(){ show('ovlTitle'); refreshStatus(); });
+on('btnTitleSettings', 'click', function(){ refreshSettings(); show('ovlSettings'); });
+function refreshSettings(){
+  var s = SAVE.settings;
+  var b1 = el('btnSetSound'); if(b1) b1.textContent = '开启声音：' + (s.muted ? '关' : '开');
+  var b2 = el('btnSetVol'); if(b2) b2.textContent = '音量：' + s.volume;
+  var b3 = el('btnSetAutoShoot'); if(b3) b3.textContent = '辅助射击：' + (s.autoShoot ? '开' : '关');
+  var b4 = el('btnSetAutoAim'); if(b4) b4.textContent = '自动瞄准：' + (s.autoAim ? '开' : '关');
+  var b5 = el('btnSetSkip'); if(b5) b5.textContent = '跳过介绍：' + (s.skipIntro ? '开' : '关');
+}
+on('btnSetSound', 'click', function(){ SAVE.settings.muted = !SAVE.settings.muted; storeMeta(SAVE); refreshSettings(); if(!SAVE.settings.muted) beep(660, .06); });
+on('btnSetVol', 'click', function(){ SAVE.settings.volume = SAVE.settings.volume >= 100 ? 0 : SAVE.settings.volume + 10; storeMeta(SAVE); refreshSettings(); beep(660, .06); });
+on('btnSetAutoShoot', 'click', function(){ SAVE.settings.autoShoot = !SAVE.settings.autoShoot; storeMeta(SAVE); refreshSettings(); });
+on('btnSetAutoAim', 'click', function(){ SAVE.settings.autoAim = !SAVE.settings.autoAim; storeMeta(SAVE); refreshSettings(); });
+on('btnSetSkip', 'click', function(){ SAVE.settings.skipIntro = !SAVE.settings.skipIntro; storeMeta(SAVE); refreshSettings(); });
+on('btnSetBack', 'click', function(){ show('ovlTitle'); });
+on('btnTitleHelp', 'click', function(){ show('ovlHelp'); });
+on('btnHelpBack', 'click', function(){ if(cur && cur.state === 'pause') show('ovlPause'); else show('ovlTitle'); });
+on('btnTitleAbout', 'click', function(){ var a = el('aboutText'); if(a) a.textContent = ABOUT_TEXT; show('ovlAbout'); });
+on('btnAboutBack', 'click', function(){ if(cur && cur.state === 'pause') show('ovlPause'); else show('ovlTitle'); });
+on('btnHudPause', 'click', function(){
+  if(!cur) return;
+  if(cur.state === 'play'){ cur.state = 'pause'; var ps = el('pauseSub'); if(ps) ps.textContent = MODES[cur.mode].name + ' · ' + THEMES[cur.theme].name + ' · 得分 ' + cur.score + ' 米'; show('ovlPause'); }
+  else if(cur.state === 'pause'){ cur.state = 'play'; show(null); }
+});
+on('btnPauseResume', 'click', function(){ if(cur){ cur.state = 'play'; show(null); } });
+on('btnPauseRestart', 'click', function(){ if(cur) startRun(cur.mode, cur.theme, cur.multi); });
+on('btnPauseHelp', 'click', function(){ show('ovlHelp'); });
+on('btnPauseAbout', 'click', function(){ var a = el('aboutText'); if(a) a.textContent = ABOUT_TEXT; show('ovlAbout'); });
+on('btnPauseQuit', 'click', function(){ cur = null; show('ovlTitle'); refreshStatus(); });
+on('btnOverRetry', 'click', function(){
+  var inp = el('inpName');
+  if(cur && inp && inp.value.trim() && qualifies(cur.score)) addScore(inp.value.trim(), cur.score, cur.mode, cur.theme);
+  if(cur) startRun(cur.mode, cur.theme, cur.multi);
+});
+on('btnOverTitle', 'click', function(){
+  var inp = el('inpName');
+  if(cur && inp && inp.value.trim() && qualifies(cur.score)) addScore(inp.value.trim(), cur.score, cur.mode, cur.theme);
+  cur = null; show('ovlTitle'); refreshStatus();
+});
+on('btnTutClassic', 'click', function(){ curMode = 'classic'; SAVE.mode = 'classic'; storeMeta(SAVE); startRun('classic', curTheme); });
+on('btnTutTitle', 'click', function(){ cur = null; show('ovlTitle'); refreshStatus(); });
+on('btnWinAgain', 'click', function(){ show('ovlMulti'); });
+on('btnWinTitle', 'click', function(){ cur = null; show('ovlTitle'); refreshStatus(); });
+
+// ---------- 启动 ----------
+refreshStatus();
+if(ctx){
+  cur = newGame({ mode: curMode, theme: curTheme, seed: 42 });
+  cur.state = 'title';
+  draw(cur);
+  if(typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+}
+
+// ---------- 测试导出 ----------
+try{
+  window.__DOODLEJUMP__ = {
+    W:W, H:H, MODES:MODES, MODE_ORDER:MODE_ORDER, THEMES:THEMES, THEME_ORDER:THEME_ORDER,
+    PLAT_TYPES:PLAT_TYPES, POWERUPS:POWERUPS, STAT_LABELS:STAT_LABELS, STAT_KEYS:STAT_KEYS,
+    CHALLENGE_M:CHALLENGE_M, TUT_TARGET_M:TUT_TARGET_M,
+    newGame:newGame, step:step, shoot:shoot, autoPlay:autoPlay, botThink:botThink,
+    die:die, finishRun:finishRun, qualifies:qualifies, addScore:addScore,
+    resetStats:resetStats, loadMeta:loadMeta, heightOf:heightOf,
+    SAVE:SAVE, ABOUT_TEXT:ABOUT_TEXT
+  };
+}catch(e){}
+</script>
+</body>
+</html>
