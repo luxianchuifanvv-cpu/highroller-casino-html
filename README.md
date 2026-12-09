@@ -19,6 +19,7 @@
 | 雷电战机（精装升级版） | [plane-shooter/index.html](plane-shooter/index.html) | 乐堂动漫 2011 J2ME 中文版复刻：纵版射击打飞机，8 个任务（神风出击→主控制室最终决战罗格）、5 架机体（渗透者/瓦努基里/金星/执政官/狂暴战士）、能量结晶升级火力、必杀、6 种道具，三难度 |
 | 红色警戒 | [red-alert/index.html](red-alert/index.html) | EA 2009 J2ME 中文版复刻：双战役 15 关（苏联 8 + 盟军 7），建造/征募/超级武器齐全，铁幕/超时空、三难度 |
 | 恐龙快打 | [dino-fighter/index.html](dino-fighter/index.html) | 黄帽 2011 J2ME 中文版复刻：街机横版过关 8 关（城市废墟→最终决战费森登博士）、4 名主角（穆斯塔法/杰克/汉娜/梅斯）、抓摔/勾腿/大招旋，最强模式、三难度 |
+| 涂鸦跳跃 | [doodle-jump/index.html](doodle-jump/index.html) | Mr. Goodliving 2011 J2ME 中文豪华版复刻：经典/完整/教程三模式、5 套主题（标准/圣诞/墓地/丛林/太空），弹簧/螺旋桨帽/喷气背包/直升机，怪物/UFO/黑洞，爬到 5000 米即挑战完成 |
 
 ## 说明
 
