@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>合金弹头-滴血狂花 · Metal Slug（J2ME 复刻）</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body { background:#0d0f14; color:#1c1c1c; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+body { min-height:100vh; padding:10px 6px 0;}
+.station-head { max-width:440px; margin:0 auto 10px; padding:0 4px;}
+.station-head.t { font-size:19px; font-weight:700; letter-spacing:1px; color:#d8a24a;}
+.station-head.s { font-size:12px; color:#8a97ad; margin-top:2px;}
+.station-status { max-width:440px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#93a5c9; display:flex; justify-content:space-between;}
+.phone { max-width:440px; margin:0 auto; background:linear-gradient(180deg,#20242c,#0d0f14); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07);}
+.screen { position:relative; background:#1c2b1a; border-radius:10px; overflow:hidden; aspect-ratio:400/640;}
+canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#1c2b1a; touch-action:none;}
+.ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; padding:12px; z-index:5; overflow:auto; background:rgba(247,243,232,.97);}
+.ovl.on { display:flex;}
+#ovlTitle { background:linear-gradient(180deg,#fdfbf3 0%,#f7f3e8 55%,#e8e0c8 100%); justify-content:center;}
+#ovlTitle .logo { font-size:34px; font-weight:900; color:#3f5c2c; letter-spacing:2px; line-height:1.2; text-shadow:0 2px 0 #fff;}
+#ovlTitle .logo.g { color:#b3261e;}
+#ovlTitle .sub { margin-top:6px; color:#5a6b4a; font-size:13px; letter-spacing:2px;}
+#ovlTitle .eng { margin-top:2px; color:#8a97ad; font-size:10.5px; letter-spacing:2px;}
+.menulist { margin-top:12px; display:flex; flex-direction:column; gap:6px; width:88%;}
+.mbtn { position:relative; background:#3f5c2c; border:1px solid #2c421e; color:#fff; border-radius:8px; padding:9px 12px; font-size:15px; cursor:pointer; text-align:center;}
+.mbtn:active { background:#2c421e;}
+.mbtn.alt { background:#fff; color:#3f5c2c; border-color:#3f5c2c;}
+.mbtn.dis { opacity:.38; pointer-events:none;}
+.mbtn.sel { outline:2px solid #b3261e;}
+.mbtn.r { float:right; color:#ffd98a; font-size:12.5px;}
+.mbtn.kb { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#b3261e; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px;}
+#ovlMenu,#ovlPause,#ovlOver,#ovlHelp,#ovlAbout,#ovlRank,#ovlStats,#ovlSettings,#ovlClear,#ovlWin { background:rgba(247,243,232,.97); justify-content:flex-start; padding-top:10px;}
+.mtitle { color:#3f5c2c; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start;}
+.msub { align-self:flex-start; color:#6b7a5e; font-size:12px; margin-top:3px; line-height:1.5; text-align:left;}
+.mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.65; color:#2c3a24; background:#fff; border:1px solid #3f5c2c; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap;}
+.cardbox { background:#fff; border:2px solid #3f5c2c; border-radius:12px; padding:13px; width:94%; max-height:94%; overflow:auto; text-align:left;}
+.cardbox h3 { color:#3f5c2c; font-size:16px; margin-bottom:8px; letter-spacing:1px;}
+.cardbox p,.cardbox li { font-size:13px; line-height:1.7; color:#2c3a24;}
+.cardbox ul { padding-left:18px;}
+.rowbtns { display:flex; gap:8px; margin-top:12px; width:100%;}
+.rowbtns .mbtn { flex:1; text-align:center;}
+.tabs { display:flex; gap:6px; margin-top:8px; width:100%; flex-wrap:wrap;}
+.tabs .mbtn { flex:1; padding:6px 4px; font-size:12.5px; min-width:60px;}
+.ranklist { width:100%; margin-top:8px; display:flex; flex-direction:column; gap:5px; text-align:left;}
+.rankcell { background:#fff; border:1px solid #b9c4a8; border-radius:8px; padding:7px 9px; font-size:13px; color:#2c3a24; line-height:1.45;}
+.rankcell b { color:#b3261e;}
+.statgrid { width:100%; margin-top:8px; display:grid; grid-template-columns:1fr 1fr; gap:5px; text-align:left;}
+.statcell { background:#fff; border:1px solid #b9c4a8; border-radius:8px; padding:6px 8px; font-size:12.5px; color:#2c3a24; line-height:1.5;}
+.statcell b { color:#3f5c2c; float:right;}
+.toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(20,30,16,.92); border:1px solid #3f5c2c; color:#e8f5df; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis;}
+.hud { position:absolute; left:0; right:0; top:0; display:flex; justify-content:space-between; padding:8px 8px; z-index:4; pointer-events:none; font-weight:700; color:#fff; text-shadow:0 1px 2px #000; font-size:14px; gap:4px;}
+.hud .hpbar { width:74px; height:9px; background:rgba(0,0,0,.55); border:1px solid #fff; border-radius:5px; display:inline-block; vertical-align:middle; overflow:hidden;}
+.hud .hpbar i { display:block; height:100%; background:#e33; }
+.hud .pausebtn { pointer-events:auto; background:rgba(255,255,255,.9); border:1px solid #3f5c2c; border-radius:8px; padding:2px 10px; font-size:13px; cursor:pointer; color:#3f5c2c; text-shadow:none;}
+.pad { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px;}
+.dbtn { background:#20242c; color:#e8f5df; border:1px solid #3f5c2c; border-radius:9px; padding:12px 2px; font-size:16px; text-align:center; cursor:pointer; user-select:none;}
+.dbtn:active { background:#3f5c2c;}
+.dbtn small { display:block; font-size:10px; color:#8a97ad;}
+.kbd-hint { max-width:440px; margin:8px auto 0; padding:0 6px 12px; font-size:11.5px; line-height:1.7; color:#8a97ad;}
+.kbd-hint b { color:#d8a24a;}
+.bigscore { font-size:30px; font-weight:900; color:#3f5c2c; margin:8px 0 2px;}
+.nameinput { width:100%; margin-top:8px; padding:9px 10px; font-size:15px; border:1px solid #3f5c2c; border-radius:8px; background:#fff; color:#2c3a24;}
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">🎖️ 合金弹头-滴血狂花</div><div class="s">Metal Slug · linktone 2011 · J2ME 中文版 HTML 复刻 · 第 14 款</div></div>
+<div class="station-status"><span id="saveStatus">存档：读取中…</span><span id="playStatus"></span></div>
+<div class="phone">
+<div class="screen">
+<canvas id="stage" width="400" height="640"></canvas>
+<div class="hud" id="hud" style="display:none"><span id="hudScore">0 分</span><span id="hudHp">血 <span class="hpbar"><i id="hpFill" style="width:100%"></i></span></span><span id="hudMisc">雷×3 · 命×3</span><span class="pausebtn" id="btnHudPause">暂停</span></div>
+<div class="toast" id="toast"></div>
+<div class="ovl on" id="ovlTitle">
+<div class="logo">合金弹头<br><span class="g">滴血狂花</span></div>
+<div class="sub">百合出击 · 剿灭恐怖分子据点</div>
+<div class="eng">J2ME · 240x320 · 2011 · linktone</div>
+<div class="menulist">
+<div class="mbtn" id="btnTitleStart">▶ 战役模式</div>
+<div class="mbtn alt" id="btnTitleChallenge">⚔️ 无尽防线（挑战模式）</div>
+<div class="mbtn alt" id="btnTitleDiff">难度：老兵</div>
+<div class="mbtn alt" id="btnTitleStage">关卡：第 1 关 · 森林外围</div>
+<div class="mbtn alt" id="btnTitleRank">🏆 高分榜</div>
+<div class="mbtn alt" id="btnTitleStats">📊 积分与统计</div>
+<div class="mbtn alt" id="btnTitleSettings">⚙️ 设置</div>
+<div class="mbtn alt" id="btnTitleHelp">玩法说明</div>
+<div class="mbtn alt" id="btnTitleAbout">关于 · 考古来源</div>
+</div>
+<div class="msub" id="titleBest" style="margin-top:10px;text-align:center;align-self:center">最高分：0</div>
+</div>
+<div class="ovl" id="ovlRank">
+<div class="mtitle">高分榜</div>
+<div class="msub">本地最高分（前 5 名）。原版可留名上榜，复刻只保留本地榜。</div>
+<div class="ranklist" id="rankList"></div>
+<div class="rowbtns"><div class="mbtn" id="btnRankClear">重置高分榜</div><div class="mbtn alt" id="btnRankBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlStats">
+<div class="mtitle">积分与统计</div>
+<div class="msub">战役与挑战累计，自动记录。</div>
+<div class="statgrid" id="statGrid"></div>
+<div class="rowbtns"><div class="mbtn" id="btnStatsReset">重置游戏（统计清零）</div><div class="mbtn alt" id="btnStatsBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlSettings">
+<div class="mtitle">设置</div>
+<div class="msub">按原版菜单习惯：音量 / 开启声音；难度与松鼠辅助为复刻设定。</div>
+<div class="menulist" style="width:100%">
+<div class="mbtn" id="btnSetSound">开启声音：开</div>
+<div class="mbtn" id="btnSetVol">音量：70</div>
+<div class="mbtn" id="btnSetDiff">难度：老兵</div>
+<div class="mbtn" id="btnSetSquirrel">松鼠辅助：开</div>
+</div>
+<div class="rowbtns"><div class="mbtn alt" id="btnSetBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlHelp">
+<div class="mtitle">玩法说明</div>
+<div class="msub">原版帮助原文：4，6键或导航键左、右控制人物左、右跑动，5键或导航键中键为跳跃。2键或导航键上为向上射击，1、3键左、右跑动向上射击。8键或导航键下控制人物趴下，连按两下可到达下方地表面，0键为手雷（消耗雷数）。</div>
+<div class="mdesc">· 移动：← →（或 A / D / 数字键 4 / 6）；跳跃：5 / 空格 / ↑ / W
+· 射击：J / Z / 回车（向前）；2 / I 向上射；1 / 3（U / O）斜上射
+· 蹲下：8 / ↓ / S；连按两下 ↓ 可从平台落到下方地面
+· 手雷：0 / K（消耗雷数，范围杀伤）
+· 武器箱：H 重机枪、S 散弹枪、R 火箭筒（弹药有限，用完回手枪）
+· 松鼠会跟在百合身边，自动扑咬靠近的敌人
+· 宝箱 +500 分；医疗包回血；打到检查点旗帜后死亡从该处重生
+· 手机：按住 ◀ ▶ 移动，点 跳 跳跃，按住 射 开火，▲ 向上射，蹲 蹲下，雷 扔手雷</div>
+<div class="rowbtns"><div class="mbtn" id="btnHelpBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlAbout">
+<div class="cardbox"><h3>关于 · 考古来源</h3><p id="aboutText" style="white-space:pre-wrap"></p></div>
+<div class="rowbtns"><div class="mbtn" id="btnAboutBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlPause">
+<div class="mtitle">暂停</div>
+<div class="msub" id="pauseSub"></div>
+<div class="menulist" style="width:100%">
+<div class="mbtn" id="btnPauseResume">▶ 继续游戏</div>
+<div class="mbtn" id="btnPauseRestart">↻ 重新开始本关</div>
+<div class="mbtn alt" id="btnPauseHelp">玩法说明</div>
+<div class="mbtn alt" id="btnPauseAbout">关于 · 考古来源</div>
+<div class="mbtn alt" id="btnPauseQuit">结束游戏 · 回主菜单</div>
+</div>
+</div>
+<div class="ovl" id="ovlOver">
+<div class="mtitle" id="overTitle">游戏结束</div>
+<div class="msub" id="overReason"></div>
+<div class="bigscore" id="overScore">0 分</div>
+<div class="msub" id="overBest" style="align-self:center"></div>
+<div class="msub" id="overNew" style="align-self:center;color:#b3261e;font-weight:700"></div>
+<div id="overNameBox" style="width:100%;display:none"><input class="nameinput" id="inpName" maxlength="8" placeholder="输入名字，上高分榜"></div>
+<div class="rowbtns"><div class="mbtn" id="btnOverRetry">↻ 再玩一次</div><div class="mbtn alt" id="btnOverTitle">回主菜单</div></div>
+</div>
+<div class="ovl" id="ovlClear">
+<div class="mtitle" id="clearTitle">过关！</div>
+<div class="msub" id="clearSub"></div>
+<div class="bigscore" id="clearScore">0 分</div>
+<div class="msub" id="clearDetail" style="align-self:center"></div>
+<div class="rowbtns"><div class="mbtn" id="btnClearNext">下一关 →</div><div class="mbtn alt" id="btnClearTitle">回主菜单</div></div>
+</div>
+<div class="ovl" id="ovlWin">
+<div class="mtitle">恭喜通关！</div>
+<div class="msub">经过滴血狂花百合的浴血奋战，终于将匪徒的根据地连根拔起，更多危险刺激的历险正等待着我们骄傲的女战士百合。（script.bin 原文）</div>
+<div class="bigscore" id="winScore">0 分</div>
+<div class="msub" id="winDetail" style="align-self:center"></div>
+<div class="rowbtns"><div class="mbtn" id="btnWinAgain">再打一次战役</div><div class="mbtn alt" id="btnWinTitle">回主菜单</div></div>
+</div>
+</div>
+<div class="pad">
+<div class="dbtn" id="btnLeft">◀<small>左 · ←/A/4</small></div>
+<div class="dbtn" id="btnRight">▶<small>右 · →/D/6</small></div>
+<div class="dbtn" id="btnJump">跳<small>跳跃 · 5/空格</small></div>
+<div class="dbtn" id="btnAimUp">▲<small>向上射 · 2</small></div>
+<div class="dbtn" id="btnCrouch">蹲<small>蹲下 · 8/↓</small></div>
+<div class="dbtn" id="btnShoot">射<small>射击 · J/Z</small></div>
+<div class="dbtn" id="btnGrenade">雷<small>手雷 · 0/K</small></div>
+<div class="dbtn" id="btnPause2">⏸<small>暂停 · P</small></div>
+</div>
+</div>
+<div class="kbd-hint">键盘：<b>← → / A D / 4 6</b> 移动，<b>5 / 空格 / ↑</b> 跳跃，<b>J / Z</b> 射击，<b>2 / I</b> 向上射，<b>1 / 3</b> 斜上射，<b>8 / ↓</b> 蹲（连按两下穿下平台），<b>0 / K</b> 手雷，<b>P</b> 暂停。手机：按住 ◀ ▶ 移动，点 跳 跳跃，按住 射 开火，▲ 向上射，蹲 蹲下，雷 扔手雷。</div>
+<script>
+// ---------- 合金弹头-滴血狂花 Metal Slug · J2ME 中文版 HTML 复刻 ----------
+// 原版：linktone（上海启明星电子商务有限公司）2011，J2ME 240x320，1.0.0
+// 考古见 ARCHAEOLOGY.md：故事/操作/剧情取自 jar 内 help_about.bin 与 script.bin 原文（UTF-8）。
+'use strict';
+var W = 400, H = 640;
+var GRAV = 0.5, JUMP_V = 11.5, MOVE = 4.6, MAX_FALL = 14;
+var DIFFS = {
+  recruit: { id:'recruit', name:'新兵', hp:120, edmg:0.7, ehp:0.8, desc:'敌人伤害低、血量少，适合新手。' },
+  veteran: { id:'veteran', name:'老兵', hp:100, edmg:1.0, ehp:1.0, desc:'标准难度。' },
+  elite:   { id:'elite',   name:'精英', hp:80,  edmg:1.4, ehp:1.3, desc:'敌人更硬、打得更疼。' }
+};
+var DIFF_ORDER = ['recruit','veteran','elite'];
+var WEAPONS = {
+  pistol:  { id:'pistol',  name:'手枪',   cd:13, dmg:1, speed:11, ammo:Infinity, spread:0, n:1 },
+  hmg:     { id:'hmg',     name:'重机枪', cd:6,  dmg:1, speed:12, ammo:120, spread:0.05, n:1 },
+  shotgun: { id:'shotgun', name:'散弹枪', cd:22, dmg:1, speed:10, ammo:40,  spread:0.28, n:5 },
+  rocket:  { id:'rocket',  name:'火箭筒', cd:34, dmg:4, speed:9,  ammo:20,  spread:0, n:1, splash:60 }
+};
+var ENEMY_DEFS = {
+  soldier:   { name:'恐怖分子', hp:2, score:100, speed:0.9,  dmg:10, w:24, h:42, fireCd:130, bulletSpeed:3.6 },
+  gunner:    { name:'机枪手',   hp:3, score:150, speed:0,    dmg:10, w:26, h:42, fireCd:170, bulletSpeed:3.8 },
+  grenadier: { name:'手雷兵',   hp:2, score:150, speed:0.7,  dmg:12, w:24, h:42, fireCd:200, bulletSpeed:0 },
+  heli:      { name:'直升机',   hp:6, score:300, speed:1.2,  dmg:15, w:56, h:30, fireCd:210, bulletSpeed:0 }
+};
+var STAGES = [
+  { id:0, name:'森林外围', sub:'第 1 关 · 东欧山林 · 剿灭外围哨所', len:4200, exitX:4100, checkpointX:2100,
+    ground:[ [0,900,520],[1020,1800,500],[1920,2700,520],[2820,3600,500],[3720,4200,520] ],
+    plats:[ {x:300,y:420,w:120},{x:1200,y:400,w:120},{x:2100,y:410,w:120},{x:3000,y:400,w:120},{x:3900,y:420,w:100} ],
+    enemies:[ ['soldier',500],['soldier',700],['gunner',850],['soldier',1150],['soldier',1400],['grenadier',1600],['soldier',1650],['gunner',1750],['soldier',2050],['soldier',2300],['soldier',2550],['gunner',2650],['soldier',2950],['soldier',3200],['grenadier',3300],['soldier',3450],['gunner',3550],['soldier',3850],['soldier',4000] ],
+    pickups:[ ['hmg',950],['grenade',1100],['medkit',1500],['grenade',2400],['medkit',2900],['grenade',3700] ],
+    chests:[600,2200,3400] },
+  { id:1, name:'敌军据点', sub:'第 2 关 · 深入据点 · 摧毁军火库', len:4600, exitX:4500, checkpointX:2300,
+    ground:[ [0,800,520],[920,1700,500],[1820,2600,520],[2720,3500,500],[3620,4600,520] ],
+    plats:[ {x:250,y:410,w:120},{x:1100,y:400,w:120},{x:2000,y:410,w:120},{x:2900,y:400,w:120},{x:3800,y:420,w:120},{x:4300,y:410,w:100} ],
+    enemies:[ ['soldier',450],['soldier',650],['gunner',750],['soldier',1000],['soldier',1250],['grenadier',1350],['heli',1450],['soldier',1500],['gunner',1650],['soldier',1950],['soldier',2200],['grenadier',2300],['soldier',2450],['gunner',2550],['heli',2750],['soldier',2850],['soldier',3100],['grenadier',3200],['soldier',3350],['gunner',3450],['soldier',3750],['grenadier',3950],['soldier',4000],['gunner',4150],['soldier',4250],['heli',4050] ],
+    pickups:[ ['shotgun',850],['grenade',1000],['medkit',1400],['grenade',2200],['medkit',3000],['grenade',3600] ],
+    chests:[550,1900,3100] },
+  { id:2, name:'首领决战', sub:'第 3 关 · 军阀老巢 · 决战首领', len:3600, exitX:3500, checkpointX:1900, bossX:3350,
+    ground:[ [0,900,520],[1020,1800,500],[1920,2700,520],[2820,3600,500] ],
+    plats:[ {x:300,y:420,w:120},{x:1200,y:400,w:120},{x:2100,y:410,w:120},{x:3000,y:400,w:120} ],
+    enemies:[ ['soldier',500],['soldier',750],['gunner',850],['soldier',1150],['soldier',1400],['grenadier',1500],['soldier',1650],['gunner',1750],['heli',2000],['soldier',2050],['soldier',2300],['grenadier',2400],['soldier',2550],['gunner',2650],['soldier',2900],['soldier',3100] ],
+    pickups:[ ['rocket',950],['grenade',1100],['medkit',1300],['grenade',2200],['medkit',2500] ],
+    chests:[600,2000] }
+];
+var STAT_LABELS = [
+  ['games','游戏总次数'],['stagesCleared','通关关卡数'],['bestScore','最高分'],
+  ['lastScore','最近分数'],['kills','消灭敌人'],['shotsFired','发射子弹'],
+  ['grenades','扔出手雷'],['chests','打开宝箱'],['deaths','阵亡次数'],
+  ['bossKills','击败首领'],['totalTime','游戏总历时'],['bestStage','到达最远关卡']
+];
+var STAT_KEYS = STAT_LABELS.map(function(p){ return p[0]; });
+var ABOUT_TEXT = '原版信息：合金弹头-滴血狂花（女子特遣队之滴血狂花），linktone / 上海启明星电子商务有限公司制作，2011 年，J2ME 240x320，MIDlet 1.0.0，主类 game.CMIDlet，CLDC-1.0 / MIDP-1.0。jar 实证见 ARCHAEOLOGY.md：故事、操作、剧情取自 jar 内 help_about.bin 与 script.bin 原文（UTF-8）；公司与客服：021-33134700、customer@linktone.com。\n\n原版玩法（jar 实证）：横板射击闯关，主角女战士百合；操作：4/6 左右跑动，5 跳跃，2 向上射击，1/3 跑动向上射击，8 趴下、连按两下到达下方地表面，0 手雷（消耗雷数）；HUD 有分数、手雷、血值；高分榜可留名；剧情一条任务线：开场肃清土匪 → 通关“恭喜通关！”。\n\njar 结构实证：map.bin 含 9 段等长地图块（每段 22,956 B）+ 尾段；scenes.bin 128 个场景条目；animation.bin 首字段 14 组；music.mid 为原版音乐。另有同名渠道包“女子特遣队之滴血狂花”（linktone，1.0），与主包为同一游戏。\n\n如实标注（补齐数值与推断，未冒充原版）：\n· 关卡切分：原版关数无法从二进制直接断定，复刻按 map.bin 的 9 段地图块分 3 关（森林外围/敌军据点/首领决战，每关 3 段），属复刻设定。\n· 武器：站点称“多种武器”，jar 内未解出武器名表；复刻武器（手枪/重机枪 H/散弹枪 S/火箭筒 R + 手雷）按合金弹头通行口径补齐。\n· 血量/命数/敌人血量：jar 内无明文数值表，复刻按通行口径补齐（血值 100、3 条命、手雷开局 3 颗、士兵 2 血、机枪手 3 血、直升机 6 血、首领 60 血）。\n· 难度（新兵/老兵/精英）、无尽防线挑战模式、检查点重生、松鼠辅助的伤害数值：复刻设定。\n· 主角名：站点介绍称“亚琳”，jar 内原文为“百合”，复刻用“百合”。\n· string.bin 的德语剧情（Sam / Jamie / Lambert，Mission 1–5）与 gameData.bin / questvar.bin 的 RPG 数值词条为共享引擎遗留数据，与本作无关，未采信、未复刻。\n· 原版含付费激活（“一次激活 终身使用 激活需联网”）与乐堂渠道计费 SDK：复刻无任何付费内容，不复刻计费模块。\n· 原版 MID 音乐、原图不嵌入，改用 WebAudio 简单音效与自绘造型。';
+
+// ---------- 工具 ----------
+function el(id){ return (typeof document !== 'undefined' && document.getElementById) ? document.getElementById(id) : null; }
+function on(id, ev, fn){ var n = el(id); if(n && n.addEventListener) n.addEventListener(ev, fn); }
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function rnd(seed){ var s = seed >>> 0; return function(){ s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec/60), s = sec%60; return m + '分' + (s<10?'0':'') + s + '秒'; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function overlap(a, b){ return a.x - a.w/2 < b.x + b.w/2 && a.x + a.w/2 > b.x - b.w/2 && a.y - a.h/2 < b.y + b.h/2 && a.y + a.h/2 > b.y - b.h/2; }
+
+// ---------- 存档 ----------
+var SAVE_KEY = 'metal_slug_save_v1';
+function defaultStats(){ var o = {}; STAT_KEYS.forEach(function(k){ o[k] = 0; }); return o; }
+function defaultMeta(){ return { best:0, bestStage:0, unlocked:1, scores:[], stats:defaultStats(),
+  settings:{ muted:false, volume:70, diff:'veteran', squirrel:true } }; }
+function loadMeta(){ try { var s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && s.stats) { var d = defaultMeta(); for(var k in d) if(s[k] === undefined) s[k] = d[k]; for(var k2 in d.stats) if(s.stats[k2] === undefined) s.stats[k2] = 0; return s; } } catch(e){} return defaultMeta(); }
+function storeMeta(m){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(m)); } catch(e){} }
+var SAVE = loadMeta();
+var curDiff = SAVE.settings.diff || 'veteran';
+var curStageSel = 0;
+
+// ---------- 音效 ----------
+var AC = null;
+function beep(freq, dur, type){ if(SAVE.settings.muted) return; try {
+  if(typeof AudioContext === 'undefined' && typeof webkitAudioContext === 'undefined') return;
+  if(!AC) AC = new (AudioContext || webkitAudioContext)();
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.value = (SAVE.settings.volume/100) * 0.12;
+  o.connect(g); g.connect(AC.destination);
+  o.start(); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + (dur||0.08));
+  o.stop(AC.currentTime + (dur||0.08));
+} catch(e){} }
+
+// ---------- 建局 ----------
+function groundAt(g, x, feetY){
+  // 返回 x 处、feetY 下方最近的地面段顶 y；无则 null
+  var best = null;
+  for(var i = 0; i < g.ground.length; i++){
+    var s = g.ground[i];
+    if(x >= s[0] && x <= s[1] && s[2] >= feetY - 4){ if(best === null || s[2] < best) best = s[2]; }
+  }
+  return best;
+}
+function groundTopAt(g, x){
+  var best = null;
+  for(var i = 0; i < g.ground.length; i++){
+    var s = g.ground[i];
+    if(x >= s[0] && x <= s[1]){ if(best === null || s[2] < best) best = s[2]; }
+  }
+  return best;
+}
+function makeEnemy(g, def, defIdx){
+  var t = def[0], x = def[1], d = ENEMY_DEFS[t];
+  var hpMul = DIFFS[g.diff].ehp;
+  var gy = groundTopAt(g, x);
+  var y = (t === 'heli') ? 200 : (gy === null ? 480 : gy - d.h/2);
+  return { type:t, name:d.name, defIdx:defIdx, x:x, y:y, w:d.w, h:d.h, hp:Math.max(1, Math.round(d.hp*hpMul)),
+    maxHp:Math.max(1, Math.round(d.hp*hpMul)), score:d.score, speed:d.speed, dmg:d.dmg,
+    fireCd:d.fireCd, bulletSpeed:d.bulletSpeed, cd:60 + Math.floor(g.rand()*60),
+    burst:0, burstT:0, vx:0, vy:0, dir:-1, dead:false, baseY:y, t:g.rand()*6, active:false };
+}
+function startStage(g, idx){
+  var st = STAGES[idx];
+  g.stageIdx = idx; g.stage = st; g.len = st.len; g.exitX = st.exitX;
+  g.ground = st.ground.map(function(s){ return [s[0], s[1], s[2]]; });
+  g.plats = st.plats.map(function(p){ return { x:p.x, y:p.y, w:p.w, broken:false }; });
+  g.enemies = st.enemies.map(function(e, i){ return makeEnemy(g, e, i); });
+  g.pickups = st.pickups.map(function(p){ var gy = groundTopAt(g, p[1]); return { kind:p[0], x:p[1], y:(gy===null?470:gy-16), w:26, h:26, dead:false }; });
+  g.chests = st.chests.map(function(x){ var gy = groundTopAt(g, x); return { x:x, y:(gy===null?470:gy-14), w:30, h:26, opened:false }; });
+  g.checkpointX = st.checkpointX; g.checkpointGot = false;
+  g.boss = null; g.bossSpawned = false; g.bossDead = false;
+  g.bullets = []; g.ebullets = []; g.grenades = []; g.parts = []; g.floats = [];
+  g.camX = 0; g.arenaLock = false;
+  g.player.x = 60; g.player.y = groundTopAt(g, 60) - 22; g.player.vx = 0; g.player.vy = 0;
+  g.player.hp = DIFFS[g.diff].hp; g.player.maxHp = DIFFS[g.diff].hp;
+  g.player.onGround = true; g.player.face = 1; g.player.crouch = false;
+  g.player.weapon = 'pistol'; g.player.ammo = Infinity; g.player.shootCd = 0;
+  g.player.grenades = 3; g.player.invuln = 0; g.player.dropT = 0; g.player.dead = false;
+  g.squirrel = { x: g.player.x - 30, y: g.player.y, vx:0, vy:0, cd:0, onGround:true };
+  g.stageTime = 0; g.stageKills = 0;
+}
+function newGame(opts){
+  opts = opts || {};
+  var seed = opts.seed || ((Math.random()*1e9)|0);
+  var rand = rnd(seed);
+  var diff = opts.diff || curDiff;
+  var g = {
+    seed: seed, rand: rand, mode: opts.mode || 'campaign', diff: diff,
+    state: 'play', time: 0, ticks: 0,
+    player: { x:60, y:480, vx:0, vy:0, w:26, h:44, face:1, hp:DIFFS[diff].hp, maxHp:DIFFS[diff].hp,
+      onGround:true, crouch:false, weapon:'pistol', ammo:Infinity, shootCd:0, grenades:3,
+      invuln:0, dropT:0, dead:false },
+    squirrel: { x:30, y:480, vx:0, vy:0, cd:0, onGround:true },
+    lives: 3, score: 0, kills: 0, shots: 0, grenadesUsed: 0, chestsGot: 0,
+    stageIdx: 0, stage: null, len: 0, exitX: 0, ground: [], plats: [], enemies: [],
+    pickups: [], chests: [], bullets: [], ebullets: [], grenades: [], parts: [], floats: [],
+    camX: 0, checkpointX: 0, checkpointGot: false, boss: null, bossSpawned: false, bossDead: false,
+    arenaLock: false, stageTime: 0, stageKills: 0, deathReason: '', wave: 0, waveT: 0, waveLeft: 0,
+    stats: { kills:0, shots:0, grenades:0, chests:0, deaths:0, bossKills:0 }
+  };
+  if(g.mode === 'challenge'){
+    g.stageIdx = -1; g.len = W; g.exitX = 1e9;
+    g.ground = [[0, W, 520]];
+    g.plats = [{x:90,y:420,w:110},{x:200,y:400,w:110}];
+    g.enemies = []; g.pickups = []; g.chests = [];
+    g.checkpointX = 0; g.checkpointGot = true;
+    g.wave = 0; g.waveT = 90; g.waveLeft = 0;
+    g.player.x = 200; g.player.y = 520 - 22; g.player.onGround = true;
+  } else {
+    startStage(g, opts.stage || 0);
+  }
+  return g;
+}
+function spawnWave(g){
+  g.wave++;
+  var n = 3 + g.wave;
+  var types = ['soldier','soldier','gunner'];
+  if(g.wave >= 2) types.push('grenadier');
+  if(g.wave >= 3) types.push('heli');
+  for(var i = 0; i < n; i++){
+    var t = types[Math.floor(g.rand()*types.length)];
+    var x = g.rand() < 0.5 ? 24 : W - 24;
+    var e = makeEnemy(g, [t, x]);
+    e.y = (t === 'heli') ? 180 + g.rand()*60 : 520 - e.h/2;
+    e.active = true; e.cd = 40 + Math.floor(g.rand()*80);
+    g.enemies.push(e);
+  }
+  g.waveLeft = n;
+  if(typeof toast === 'function') toast('第 ' + g.wave + ' 波来袭！');
+}
+function respawnAtCheckpoint(g){
+  var sx = g.checkpointGot ? g.checkpointX : 60;
+  g.player.x = sx; g.player.y = groundTopAt(g, sx) - 22;
+  g.player.vx = 0; g.player.vy = 0; g.player.hp = g.player.maxHp;
+  g.player.weapon = 'pistol'; g.player.ammo = Infinity;
+  g.player.grenades = Math.max(g.player.grenades, 2);
+  g.player.invuln = 60; g.player.dead = false; g.player.crouch = false;
+  g.squirrel.x = sx - 30; g.squirrel.y = g.player.y;
+  // 检查点之后的敌人复活（已击杀的保持死亡）
+  var st = g.stage;
+  if(st){
+    var keep = {};
+    g.enemies.forEach(function(e){ if(e.dead) keep[e.defIdx] = true; });
+    g.enemies = st.enemies.map(function(def, i){
+      var e = makeEnemy(g, def, i);
+      if(def[1] < sx - 100 && keep[i]) e.dead = true;
+      return e;
+    });
+    g.boss = null; g.bossSpawned = false; g.arenaLock = false;
+  }
+  g.bullets = []; g.ebullets = []; g.grenades = [];
+  g.camX = clamp(sx - 140, 0, Math.max(0, g.len - W));
+}
+function die(g, reason){
+  if(g.state !== 'play') return;
+  g.stats.deaths++;
+  g.lives--;
+  burst(g, g.player.x, g.player.y, '#b3261e');
+  beep(160, .4, 'sawtooth');
+  if(g.lives > 0){
+    g.deathReason = reason;
+    if(typeof toast === 'function') toast('阵亡！剩余 ' + g.lives + ' 条命，从检查点重生');
+    respawnAtCheckpoint(g);
+  } else {
+    g.state = 'over'; g.deathReason = reason;
+    finishRun(g, 'over');
+  }
+}
+function finishRun(g, endState){
+  var st = SAVE.stats;
+  st.games++; st.lastScore = g.score;
+  st.kills += g.stats.kills; st.shotsFired += g.stats.shots; st.grenades += g.stats.grenades;
+  st.chests += g.stats.chests; st.deaths += g.stats.deaths; st.bossKills += g.stats.bossKills;
+  st.totalTime += g.time;
+  if(g.stageIdx >= 0 && g.stageIdx + (endState === 'win' ? 1 : 0) > st.bestStage) st.bestStage = g.stageIdx + (endState === 'win' ? 1 : 0);
+  if(endState === 'win') st.stagesCleared = 3;
+  if(g.score > SAVE.best) SAVE.best = g.score;
+  if(SAVE.bestStage < st.bestStage) SAVE.bestStage = st.bestStage;
+  if(g.mode === 'campaign' && endState !== 'over'){
+    var un = Math.min(3, g.stageIdx + 2);
+    if(un > SAVE.unlocked) SAVE.unlocked = un;
+  }
+  storeMeta(SAVE);
+}
+function qualifies(sc){ return sc > 0 && (SAVE.scores.length < 5 || sc > SAVE.scores[SAVE.scores.length-1].score); }
+function addScore(name, score, mode, stage){
+  SAVE.scores.push({ name: name || '百合', score: score, mode: mode, stage: stage, date: new Date().toISOString().slice(0,10) });
+  SAVE.scores.sort(function(a,b){ return b.score - a.score; });
+  SAVE.scores = SAVE.scores.slice(0,5);
+  storeMeta(SAVE);
+}
+function resetStats(){ SAVE.stats = defaultStats(); SAVE.best = 0; SAVE.bestStage = 0; SAVE.unlocked = 1; SAVE.scores = []; storeMeta(SAVE); }
+
+// ---------- 射击 / 手雷 ----------
+function shoot(g){
+  var p = g.player;
+  if(p.shootCd > 0 || g.state !== 'play') return false;
+  var wp = WEAPONS[p.weapon];
+  p.shootCd = wp.cd;
+  if(p.ammo !== Infinity){ p.ammo -= 1; if(p.ammo <= 0){ p.weapon = 'pistol'; p.ammo = Infinity; if(typeof toast === 'function') toast('弹药耗尽，换回手枪'); } }
+  var aim = g._aim || 'fwd';
+  var bx = p.x + p.face * 16, by = p.y - (p.crouch ? 8 : 10);
+  g.stats.shots++;
+  for(var i = 0; i < wp.n; i++){
+    var ang = 0, sp = wp.speed;
+    if(aim === 'up') ang = -Math.PI/2;
+    else if(aim === 'diag') ang = (p.face > 0 ? -Math.PI/4 : -Math.PI*3/4);
+    else ang = p.face > 0 ? 0 : Math.PI;
+    if(wp.spread) ang += (g.rand() - 0.5) * wp.spread * 2;
+    g.bullets.push({ x: bx, y: by, w:8, h:6, vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp, dmg: wp.dmg, splash: wp.splash || 0, dead:false });
+  }
+  beep(p.weapon === 'rocket' ? 220 : 880, .05, 'square');
+  return true;
+}
+function throwGrenade(g){
+  var p = g.player;
+  if(p.grenades <= 0 || g.state !== 'play') return false;
+  p.grenades--; g.stats.grenades++;
+  g.grenades.push({ x: p.x + p.face*10, y: p.y - 20, vx: p.face*4.5, vy: -7.5, from:'player', fuse:55, dead:false });
+  beep(300, .1, 'triangle');
+  return true;
+}
+function explode(g, x, y, from){
+  burst(g, x, y, '#ff8c00');
+  burst(g, x, y, '#ffd54a');
+  beep(120, .25, 'sawtooth');
+  var R = 95;
+  if(from === 'player'){
+    g.enemies.forEach(function(e){ if(!e.dead && Math.abs(e.x - x) < R && Math.abs(e.y - y) < R + 30){ hurtEnemy(g, e, 8); } });
+    if(g.boss && !g.boss.dead && Math.abs(g.boss.x - x) < R + 20 && Math.abs(g.boss.y - y) < R + 40){ hurtBoss(g, 8); }
+  } else {
+    var p = g.player;
+    if(p.invuln <= 0 && Math.abs(p.x - x) < R && Math.abs(p.y - y) < R + 20){ hurtPlayer(g, 12, 'grenade'); }
+  }
+}
+function hurtPlayer(g, dmg, src){
+  var p = g.player;
+  if(p.invuln > 0 || g.state !== 'play') return;
+  p.hp -= Math.round(dmg * DIFFS[g.diff].edmg);
+  p.invuln = 40;
+  beep(200, .12, 'sawtooth');
+  if(p.hp <= 0){ p.hp = 0; die(g, src); }
+}
+function hurtEnemy(g, e, dmg){
+  if(e.dead) return;
+  e.hp -= dmg;
+  if(e.hp <= 0){
+    e.dead = true;
+    g.score += e.score; g.kills++; g.stats.kills++; g.stageKills++;
+    burst(g, e.x, e.y, '#8a97ad');
+    addFloat(g, e.x, e.y - 30, '+' + e.score);
+    beep(500, .08, 'square');
+    if(g.mode === 'challenge') g.waveLeft--;
+  }
+}
+function hurtBoss(g, dmg){
+  var b = g.boss;
+  if(!b || b.dead) return;
+  b.hp -= dmg;
+  if(b.hp <= 0){
+    b.dead = true; g.bossDead = true;
+    g.score += 5000; g.stats.bossKills++;
+    burst(g, b.x, b.y, '#ffd54a'); burst(g, b.x, b.y, '#b3261e');
+    addFloat(g, b.x, b.y - 50, '+5000 首领击破！');
+    beep(880, .4, 'triangle');
+  }
+}
+function burst(g, x, y, color){ for(var i = 0; i < 10; i++){ g.parts.push({ x:x, y:y, vx:(Math.random()-0.5)*5, vy:-Math.random()*3, life:0.5, color:color }); } }
+function addFloat(g, x, y, text){ g.floats.push({ x:x, y:y, text:text, life:50 }); }
+
+// ---------- 步进 ----------
+function step(g, dt, input){
+  if(!g || g.state !== 'play') return;
+  dt = dt || 1/30;
+  input = input || {};
+  g.ticks++; g.time += dt; g.stageTime += dt;
+  var p = g.player;
+  var diff = DIFFS[g.diff];
+  // 方向：2/1/3 瞄准
+  var aim = 'fwd';
+  if(input.up) aim = 'up';
+  else if(input.diagL){ aim = 'diag'; p.face = -1; }
+  else if(input.diagR){ aim = 'diag'; p.face = 1; }
+  g._aim = aim;
+  // 蹲下 / 双按下落
+  var nowDown = !!input.down;
+  if(nowDown && !g._prevDown){
+    if(g._lastDownTick !== undefined && g.ticks - g._lastDownTick <= 16 && p.onGround){
+      // 连按两下：从平台落下
+      p.dropT = 14;
+    }
+    g._lastDownTick = g.ticks;
+  }
+  g._prevDown = nowDown;
+  p.crouch = nowDown && p.onGround;
+  if(p.dropT > 0) p.dropT--;
+  // 左右移动
+  var spd = p.crouch ? 1.6 : MOVE;
+  var dir = 0;
+  if(input.left) dir -= 1;
+  if(input.right) dir += 1;
+  if(dir !== 0) p.face = dir;
+  p.vx = dir * spd;
+  p.x += p.vx;
+  if(p.x < 14) p.x = 14;
+  if(p.x > g.len - 14) p.x = g.len - 14;
+  // 跳跃
+  if(input.jump && p.onGround && !p.crouch){ p.vy = -JUMP_V; p.onGround = false; beep(440, .06); }
+  // 重力
+  p.vy = Math.min(p.vy + GRAV, MAX_FALL);
+  var prevFeet = p.y + p.h/2;
+  p.y += p.vy;
+  var feet = p.y + p.h/2;
+  // 落地：地面段
+  p.onGround = false;
+  if(p.vy >= 0){
+    var gy = groundAt(g, p.x, prevFeet);
+    if(gy !== null && feet >= gy && prevFeet <= gy + 8){ p.y = gy - p.h/2; p.vy = 0; p.onGround = true; }
+  }
+  // 落地：单向平台
+  if(p.vy >= 0 && !p.onGround && p.dropT <= 0){
+    for(var pi = 0; pi < g.plats.length; pi++){
+      var pl = g.plats[pi];
+      if(pl.broken) continue;
+      if(p.x + p.w/2 - 4 > pl.x && p.x - p.w/2 + 4 < pl.x + pl.w && feet >= pl.y && prevFeet <= pl.y + 8){
+        p.y = pl.y - p.h/2; p.vy = 0; p.onGround = true; break;
+      }
+    }
+  }
+  // 台阶自动跨上（落差 ≤ 30 的地面段）
+  if(p.onGround){
+    var aheadX = p.x + p.face * 20;
+    var topAhead = groundTopAt(g, aheadX);
+    var topHere = groundTopAt(g, p.x);
+    if(topAhead !== null && topHere !== null && topHere - topAhead > 0 && topHere - topAhead <= 30){
+      p.y = topAhead - p.h/2;
+    }
+  }
+  if(p.invuln > 0) p.invuln--;
+  if(p.shootCd > 0) p.shootCd--;
+  if(input.shoot) shoot(g);
+  if(input.grenade && !g._prevGrenade) throwGrenade(g);
+  g._prevGrenade = !!input.grenade;
+  // 掉坑
+  if(p.y > H + 80){ die(g, 'fall'); return; }
+  // 检查点
+  if(g.stage && !g.checkpointGot && p.x >= g.checkpointX){
+    g.checkpointGot = true;
+    addFloat(g, p.x, p.y - 40, '检查点！');
+    if(typeof toast === 'function') toast('到达检查点');
+    beep(660, .15, 'triangle');
+  }
+  // 首领触发
+  if(g.stage && g.stage.bossX && !g.bossSpawned && p.x >= g.stage.bossX - 450){
+    g.bossSpawned = true; g.arenaLock = true;
+    var bhp = Math.round(60 * DIFFS[g.diff].ehp);
+    g.boss = { x: g.stage.bossX, y: groundTopAt(g, g.stage.bossX) - 42, w:64, h:84, hp:bhp, maxHp:bhp,
+      dir:-1, cd:90, atk:0, summonDone:false, dead:false, vx:0 };
+    if(typeof toast === 'function') toast('军阀首领出现！');
+    beep(220, .4, 'sawtooth');
+  }
+  // 相机
+  if(g.mode === 'challenge'){ g.camX = 0; }
+  else {
+    var targetCam = clamp(p.x - 140, 0, Math.max(0, g.len - W));
+    if(g.arenaLock) targetCam = clamp(g.stage.bossX - 450 - 140, 0, Math.max(0, g.len - W));
+    g.camX = targetCam;
+    if(g.arenaLock && p.x < g.stage.bossX - 450 + 14) p.x = g.stage.bossX - 450 + 14; // 竞技场左界钉在实地（坑在 2700–2820，界在 2914）
+  }
+  // ---------- 敌人 ----------
+  g.enemies.forEach(function(e){
+    if(e.dead) return;
+    var dist = Math.abs(e.x - p.x);
+    if(!e.active && dist < 460) e.active = true;
+    if(!e.active) return;
+    e.t += dt;
+    e.cd--;
+    if(e.type === 'heli'){
+      e.x += e.vx * e.speed; if(e.vx === 0) e.vx = -1;
+      if(e.x < g.camX + 30){ e.x = g.camX + 30; e.vx = 1; }
+      if(e.x > g.camX + W - 30){ e.x = g.camX + W - 30; e.vx = -1; }
+      e.y = e.baseY + Math.sin(e.t * 1.5) * 24;
+      if(e.cd <= 0 && dist < 380){
+        e.cd = e.fireCd + Math.floor(g.rand()*60);
+        g.grenades.push({ x: e.x, y: e.y + 16, vx: 0, vy: 1.5, from:'enemy', fuse: 200, dead:false });
+        beep(300, .08, 'triangle');
+      }
+    } else {
+      // 地面敌人：贴地，不走进坑；掉坑即死
+      var egy = groundTopAt(g, e.x);
+      if(egy === null){
+        e.vy = (e.vy || 0) + GRAV; e.y += e.vy;
+        if(e.y > H + 80){ e.dead = true; }
+      } else {
+        e.vy = 0; e.y = egy - e.h/2;
+      }
+      var dx = p.x - e.x;
+      if(e.type === 'soldier'){
+        if(dist > 180){ e.x += (dx > 0 ? 1 : -1) * e.speed; e.dir = dx > 0 ? 1 : -1; }
+        else { e.dir = dx > 0 ? 1 : -1; if(e.cd <= 0){ e.cd = e.fireCd + Math.floor(g.rand()*50); fireEnemyBullet(g, e); } }
+      } else if(e.type === 'gunner'){
+        e.dir = dx > 0 ? 1 : -1;
+        if(e.cd <= 0 && dist < 360){
+          e.burst = 3; e.burstT = 0; e.cd = e.fireCd + Math.floor(g.rand()*50);
+        }
+        if(e.burst > 0){ e.burstT--; if(e.burstT <= 0){ e.burstT = 9; e.burst--; fireEnemyBullet(g, e); } }
+      } else if(e.type === 'grenadier'){
+        if(dist > 260){ e.x += (dx > 0 ? 1 : -1) * e.speed; e.dir = dx > 0 ? 1 : -1; }
+        else { e.dir = dx > 0 ? 1 : -1; if(e.cd <= 0){ e.cd = e.fireCd + Math.floor(g.rand()*60);
+          g.grenades.push({ x: e.x + e.dir*12, y: e.y - 20, vx: e.dir*2.6, vy: -6.5, from:'enemy', fuse: 200, dead:false });
+          beep(300, .08, 'triangle'); } }
+      }
+      // 接触伤害
+      if(p.invuln <= 0 && overlap(p, e)){
+        hurtPlayer(g, e.dmg, 'contact');
+        e.x -= e.dir * 10;
+      }
+    }
+  });
+  // ---------- 首领 ----------
+  if(g.boss && !g.boss.dead){
+    var b = g.boss;
+    b.cd--;
+    var bdx = p.x - b.x;
+    if(Math.abs(bdx) > 130) b.x += (bdx > 0 ? 1 : -1) * 0.8;
+    b.dir = bdx > 0 ? 1 : -1;
+    if(!b.summonDone && b.hp <= b.maxHp/2){
+      b.summonDone = true;
+      for(var si = 0; si < 2; si++){
+        var se = makeEnemy(g, ['soldier', b.x + (si ? 90 : -90)]);
+        se.active = true; g.enemies.push(se);
+      }
+      if(typeof toast === 'function') toast('首领召来了援兵！');
+    }
+    if(b.cd <= 0){
+      b.atk = (b.atk + 1) % 3;
+      if(b.atk === 0){ // 三连发
+        for(var bi = 0; bi < 3; bi++){
+          var ang = Math.atan2((p.y - 10) - (b.y - 20), p.x - b.x) + (bi - 1) * 0.12;
+          g.ebullets.push({ x: b.x + b.dir*30, y: b.y - 20, w:9, h:9, vx: Math.cos(ang)*4.2, vy: Math.sin(ang)*4.2, dmg:12, dead:false });
+        }
+        b.cd = 110;
+      } else if(b.atk === 1){ // 手雷三连
+        for(var bj = 0; bj < 3; bj++){
+          g.grenades.push({ x: b.x + b.dir*20, y: b.y - 30, vx: b.dir*(1.8 + bj*0.7), vy: -7 - bj*0.5, from:'enemy', fuse: 200, dead:false });
+        }
+        b.cd = 150;
+      } else { // 冲刺撞击
+        b.vx = b.dir * 6; b.cd = 130;
+      }
+      beep(240, .12, 'sawtooth');
+    }
+    if(b.vx !== 0){
+      b.x += b.vx; b.vx *= 0.92; if(Math.abs(b.vx) < 0.5) b.vx = 0;
+      if(p.invuln <= 0 && overlap(p, b)) hurtPlayer(g, 15, 'boss');
+    }
+    if(p.invuln <= 0 && overlap(p, b)) hurtPlayer(g, 10, 'boss');
+  }
+  // ---------- 松鼠 ----------
+  if(SAVE.settings.squirrel && g.state === 'play'){
+    var sq = g.squirrel;
+    var sdx = (p.x - 24 * p.face) - sq.x;
+    sq.vx = clamp(sdx * 0.08, -5, 5);
+    sq.x += sq.vx;
+    var sqGy = groundTopAt(g, sq.x);
+    if(sqGy !== null){
+      if(sq.onGround && sq.y + 8 < sqGy - 2){ /* keep */ }
+      sq.y = sqGy - 8; sq.onGround = true;
+    } else { sq.vy = (sq.vy || 0) + GRAV; sq.y += sq.vy; if(sq.y > H + 40){ sq.x = p.x - 24; sq.y = p.y; sq.vy = 0; } }
+    if(sq.cd > 0) sq.cd--;
+    if(sq.cd <= 0){
+      var near = null, nd = 150;
+      g.enemies.forEach(function(e){ if(!e.dead && e.active){ var d = Math.abs(e.x - sq.x) + Math.abs(e.y - sq.y); if(d < nd){ nd = d; near = e; } } });
+      if(!near && g.boss && !g.boss.dead && Math.abs(g.boss.x - sq.x) < 150) { hurtBoss(g, 2); sq.cd = 80; burst(g, g.boss.x, g.boss.y, '#a1887f'); }
+      else if(near){ hurtEnemy(g, near, 2); sq.cd = 80; burst(g, near.x, near.y, '#a1887f'); }
+    }
+  }
+  // ---------- 玩家子弹 ----------
+  g.bullets.forEach(function(bl){
+    bl.x += bl.vx; bl.y += bl.vy;
+    if(bl.y < -40 || bl.y > H + 20 || bl.x < g.camX - 140 || bl.x > g.camX + W + 140) bl.dead = true;
+    g.enemies.forEach(function(e){
+      if(!e.dead && e.active && !bl.dead && overlap(bl, e)){ hurtEnemy(g, e, bl.dmg); bl.dead = true;
+        if(bl.splash) explode(g, bl.x, bl.y, 'player'); }
+    });
+    if(g.boss && !g.boss.dead && !bl.dead && overlap(bl, g.boss)){ hurtBoss(g, bl.dmg); bl.dead = true;
+      if(bl.splash) explode(g, bl.x, bl.y, 'player'); }
+  });
+  g.bullets = g.bullets.filter(function(b){ return !b.dead; });
+  // ---------- 敌人子弹 ----------
+  g.ebullets.forEach(function(bl){
+    bl.x += bl.vx; bl.y += bl.vy;
+    if(bl.y < -20 || bl.y > H + 20 || bl.x < g.camX - 30 || bl.x > g.camX + W + 30) bl.dead = true;
+    if(!bl.dead && p.invuln <= 0 && overlap(bl, p)){ hurtPlayer(g, bl.dmg, 'bullet'); bl.dead = true; }
+  });
+  g.ebullets = g.ebullets.filter(function(b){ return !b.dead; });
+  // ---------- 手雷 ----------
+  g.grenades.forEach(function(gr){
+    gr.vy = Math.min(gr.vy + 0.35, 12);
+    gr.x += gr.vx; gr.y += gr.vy; gr.fuse--;
+    var gtop = groundTopAt(g, gr.x);
+    if((gtop !== null && gr.y >= gtop - 4) || gr.fuse <= 0){ explode(g, gr.x, Math.min(gr.y, gtop === null ? gr.y : gtop), gr.from); gr.dead = true; }
+  });
+  g.grenades = g.grenades.filter(function(gr){ return !gr.dead; });
+  // ---------- 拾取 ----------
+  g.pickups.forEach(function(pk){
+    if(pk.dead) return;
+    if(overlap(p, pk)){
+      pk.dead = true;
+      if(pk.kind === 'medkit'){ p.hp = Math.min(p.maxHp, p.hp + 40); addFloat(g, pk.x, pk.y - 20, '+40 血'); }
+      else if(pk.kind === 'grenade'){ p.grenades += 3; addFloat(g, pk.x, pk.y - 20, '手雷 +3'); }
+      else { p.weapon = pk.kind; p.ammo = WEAPONS[pk.kind].ammo; addFloat(g, pk.x, pk.y - 20, WEAPONS[pk.kind].name + '！'); }
+      beep(760, .1, 'triangle');
+    }
+  });
+  g.chests.forEach(function(ch){
+    if(ch.opened) return;
+    if(overlap(p, ch)){
+      ch.opened = true; g.score += 500; g.chestsGot++; g.stats.chests++;
+      addFloat(g, ch.x, ch.y - 20, '+500 宝箱');
+      if(g.rand() < 0.5) p.grenades += 2;
+      beep(990, .15, 'triangle');
+    }
+  });
+  // ---------- 挑战模式波次 ----------
+  if(g.mode === 'challenge'){
+    if(g.waveLeft <= 0 && g.enemies.every(function(e){ return e.dead; })){
+      g.waveT--;
+      if(g.waveT <= 0){ spawnWave(g); g.waveT = 90; }
+    }
+    if(g.waveLeft <= 0 && g.enemies.length && g.enemies.every(function(e){ return e.dead; })){ g.waveLeft = 0; }
+  }
+  // ---------- 过关 ----------
+  if(g.mode === 'campaign' && g.state === 'play'){
+    if(g.stageIdx === 2){
+      if(g.bossDead){ stageClear(g); return; }
+    } else if(p.x >= g.exitX){
+      stageClear(g); return;
+    }
+  }
+  // 粒子 / 飘字
+  g.parts.forEach(function(pt){ pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.1; pt.life -= dt; });
+  g.parts = g.parts.filter(function(pt){ return pt.life > 0; });
+  g.floats.forEach(function(f){ f.y -= 0.6; f.life--; });
+  g.floats = g.floats.filter(function(f){ return f.life > 0; });
+}
+function fireEnemyBullet(g, e){
+  var p = g.player;
+  var ang = Math.atan2((p.y - 8) - (e.y - 10), p.x - e.x);
+  var sp = e.bulletSpeed;
+  g.ebullets.push({ x: e.x + e.dir*14, y: e.y - 10, w:8, h:8, vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp, dmg: e.dmg, dead:false });
+  beep(300, .04, 'square');
+}
+function stageClear(g){
+  var bonus = 1000 + g.player.hp * 5 + g.player.grenades * 50;
+  g.score += bonus;
+  if(g.mode === 'campaign'){
+    var cleared = g.stageIdx + 1;
+    if(SAVE.unlocked < Math.min(3, cleared + 1)) SAVE.unlocked = Math.min(3, cleared + 1);
+    SAVE.stats.stagesCleared = Math.max(SAVE.stats.stagesCleared, cleared);
+    storeMeta(SAVE);
+  }
+  if(g.stageIdx === 2){
+    g.state = 'win';
+    finishRun(g, 'win');
+  } else {
+    g.state = 'clear';
+    g._clearBonus = bonus;
+  }
+}
+
+// ---------- 自动玩家（自玩验证用） ----------
+function groundAhead(g, x, feetY){
+  return groundAt(g, x, feetY);
+}
+function botThink(g){
+  var input = { left:false, right:false, jump:false, shoot:false, up:false, diagL:false, diagR:false, down:false, grenade:false };
+  var p = g.player;
+  if(!p || g.state !== 'play') return input;
+  var feet = p.y + p.h/2;
+  // 1) 躲子弹：敌弹近身且同高度 → 跳
+  for(var bi = 0; bi < g.ebullets.length; bi++){
+    var bl = g.ebullets[bi];
+    if(bl.vx !== 0 && Math.abs(bl.y - p.y) < 34 && ((bl.vx > 0 && bl.x < p.x && p.x - bl.x < 90) || (bl.vx < 0 && bl.x > p.x && bl.x - p.x < 90))){
+      if(p.onGround) input.jump = true;
+      if(!p.onGround) input.right = true; // 空中躲弹不丢横移，防坑上悬停
+      return input;
+    }
+  }
+  // 躲敌方手雷落点
+  for(var gi = 0; gi < g.grenades.length; gi++){
+    var gr = g.grenades[gi];
+    if(gr.from === 'enemy' && Math.abs(gr.x - p.x) < 70 && gr.y < p.y + 40 && gr.y > p.y - 160){
+      var fleeLeft = gr.x > p.x;
+      var fleeX = p.x + (fleeLeft ? -60 : 60);
+      if(groundAt(g, fleeX, feet) !== null){ if(fleeLeft) input.left = true; else input.right = true; }
+      else if(p.onGround) input.jump = true;
+      return input;
+    }
+  }
+  // 1b) 坑上保命：脚下无地且在空中 → 坚持向右越过坑，边越边射
+  var feetNow = p.y + p.h/2;
+  if(!p.onGround && groundAt(g, p.x, feetNow) === null){
+    input.right = true; input.shoot = true;
+    return input;
+  }
+  // 1c) 站在平台上、目标在下方地面 → 连按两下 ↓ 落回地面
+  var onPlat = false;
+  for(var pli = 0; pli < g.plats.length; pli++){
+    var plq = g.plats[pli];
+    if(Math.abs(plq.y - feetNow) < 4 && p.x > plq.x - 4 && p.x < plq.x + plq.w + 4){ onPlat = true; break; }
+  }
+  if(onPlat && p.onGround){
+    var needDrop = false;
+    g.enemies.forEach(function(e){ if(!e.dead && e.active && e.y > p.y + 50 && Math.abs(e.x - p.x) < 420) needDrop = true; });
+    if(!needDrop && g.boss && !g.boss.dead && g.boss.y > p.y + 50) needDrop = true;
+    if(needDrop){
+      if(!g._dropStep) g._dropStep = 0;
+      if(g._dropStep === 0){ input.down = true; g._dropStep = 1; }
+      else if(g._dropStep === 1){ input.down = false; g._dropStep = 2; }
+      else { input.down = true; g._dropStep = 0; }
+      return input;
+    }
+  }
+  g._dropStep = 0;
+  if(g.boss && !g.boss.dead){
+    var b = g.boss;
+    var d = Math.abs(b.x - p.x);
+    if(d > 250) { if(b.x > p.x) input.right = true; else input.left = true; }
+    else if(d < 130) { if(b.x > p.x) input.left = true; else input.right = true; }
+    input.shoot = true;
+    if(b.y < p.y - 60) input.up = true;
+    if(p.grenades > 0 && d < 260 && p.shootCd <= 0 && (g.ticks % 90) < 3) input.grenade = true;
+    if(b.vx !== 0 && Math.abs(b.x - p.x) < 90 && p.onGround) input.jump = true;
+    return input;
+  }
+  // 3) 找最近的活敌（460 内接战；无敌则向出口推进）
+  var target = null, td = 1e9;
+  g.enemies.forEach(function(e){
+    if(e.dead || !e.active) return;
+    var d = Math.abs(e.x - p.x);
+    if(d < td){ td = d; target = e; }
+  });
+  var fighting = target && td < 460;
+  if(fighting){
+    // 瞄准
+    if(target.y < p.y - 55) input.up = true;
+    else if(target.y < p.y - 30 && target.x !== p.x){ if(target.x > p.x) input.diagR = true; else input.diagL = true; }
+    input.shoot = true;
+    // 靠近到射程内再站位开火；面朝不对时先转向（向目标走一步即转向）；太近则后撤（后方有地才撤）
+    var facingWrong = (target.x > p.x && p.face < 0) || (target.x < p.x && p.face > 0);
+    if(td > 240 || facingWrong){ if(target.x > p.x) input.right = true; else input.left = true; }
+    else if(td < 60){
+      var backX = p.x + (target.x > p.x ? -50 : 50);
+      if(groundAt(g, backX, feet) !== null){ if(target.x > p.x) input.left = true; else input.right = true; }
+    }
+    // 集群扔雷
+    var cluster = 0;
+    g.enemies.forEach(function(e){ if(!e.dead && e.active && Math.abs(e.x - p.x) < 140) cluster++; });
+    if(cluster >= 3 && p.grenades > 0) input.grenade = true;
+  }
+  // 4) 前进：无敌接战时向出口推进
+  if(!fighting){
+    input.right = true;
+  }
+  // 5) 移动中防坑：向左右移动且在地面上时，前方无地就跳
+  if(p.onGround && (input.left || input.right)){
+    var aheadX2 = p.x + (input.right ? 46 : -46);
+    if(groundAhead(g, aheadX2, feet) === null){
+      input.jump = true;
+    } else {
+      var topAhead2 = groundTopAt(g, aheadX2);
+      var topHere2 = groundTopAt(g, p.x);
+      if(topAhead2 !== null && topHere2 !== null && topHere2 - topAhead2 > 30 && topHere2 - topAhead2 < 130) input.jump = true;
+    }
+  }
+  // 5) 直升机在头顶 → 向上射
+  g.enemies.forEach(function(e){
+    if(!e.dead && e.active && e.type === 'heli' && Math.abs(e.x - p.x) < 130 && e.y < p.y - 60){ input.up = true; input.shoot = true; }
+  });
+  return input;
+}
+function autoPlay(g, maxTicks){
+  var ticks = 0;
+  maxTicks = maxTicks || 60000;
+  while(g.state === 'play' && ticks < maxTicks){ step(g, 1/30, botThink(g)); ticks++; }
+  return { state: g.state, ticks: ticks, score: g.score, stage: g.stageIdx, kills: g.kills, lives: g.lives, reason: g.deathReason, wave: g.wave };
+}
+
+// ---------- 渲染 ----------
+var canvas = el('stage');
+var ctx = canvas ? canvas.getContext('2d') : null;
+var cur = null;
+var input = { left:false, right:false, jump:false, shoot:false, up:false, diagL:false, diagR:false, down:false, grenade:false };
+function draw(g){
+  if(!ctx) return;
+  // 天空
+  var grad = ctx.createLinearGradient(0, 0, 0, H);
+  if(g.mode === 'challenge'){ grad.addColorStop(0, '#2b1d12'); grad.addColorStop(0.6, '#4a2c14'); grad.addColorStop(1, '#1c2b1a'); }
+  else { grad.addColorStop(0, '#8ec9e8'); grad.addColorStop(0.55, '#cfe8b8'); grad.addColorStop(1, '#5d7a45'); }
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  // 远山 / 树木视差
+  ctx.fillStyle = 'rgba(46,90,40,.55)';
+  for(var ti = 0; ti < 8; ti++){
+    var tx = ((ti * 173 - g.camX * 0.3) % (W + 120) + W + 120) % (W + 120) - 60;
+    ctx.beginPath(); ctx.moveTo(tx, 520); ctx.lineTo(tx + 34, 430); ctx.lineTo(tx + 68, 520); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(30,70,30,.8)';
+  for(var tj = 0; tj < 10; tj++){
+    var tx2 = ((tj * 137 - g.camX * 0.6) % (W + 90) + W + 90) % (W + 90) - 45;
+    ctx.fillRect(tx2, 470, 10, 50);
+    ctx.beginPath(); ctx.arc(tx2 + 5, 462, 22, 0, 7); ctx.fill();
+  }
+  function sx(wx){ return wx - g.camX; }
+  function sy(wy){ return wy; }
+  // 地面段
+  g.ground.forEach(function(s){
+    var x0 = sx(s[0]), x1 = sx(s[1]);
+    if(x1 < -20 || x0 > W + 20) return;
+    ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x0, s[2], x1 - x0, H - s[2]);
+    ctx.fillStyle = '#4e7a35'; ctx.fillRect(x0, s[2], x1 - x0, 12);
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    for(var gx = x0 + 14; gx < x1 - 8; gx += 34) ctx.fillRect(gx, s[2] + 22, 12, 5);
+  });
+  // 平台
+  g.plats.forEach(function(pl){
+    var x = sx(pl.x); if(x + pl.w < -10 || x > W + 10) return;
+    ctx.fillStyle = '#8a6d3b'; ctx.fillRect(x, pl.y, pl.w, 10);
+    ctx.fillStyle = '#4e7a35'; ctx.fillRect(x, pl.y, pl.w, 4);
+  });
+  // 检查点旗
+  if(g.stage){
+    var cx = sx(g.checkpointX);
+    if(cx > -20 && cx < W + 20){
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx, 440); ctx.lineTo(cx, 470); ctx.stroke();
+      ctx.fillStyle = g.checkpointGot ? '#e8b93c' : '#8a97ad';
+      ctx.beginPath(); ctx.moveTo(cx, 448); ctx.lineTo(cx + 26, 456); ctx.lineTo(cx, 464); ctx.fill();
+    }
+    // 出口旗
+    var ex = sx(g.exitX);
+    if(ex > -20 && ex < W + 20){
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ex, 440); ctx.lineTo(ex, 500); ctx.stroke();
+      ctx.fillStyle = '#b3261e';
+      ctx.beginPath(); ctx.moveTo(ex, 440); ctx.lineTo(ex + 28, 449); ctx.lineTo(ex, 458); ctx.fill();
+    }
+  }
+  // 宝箱
+  g.chests.forEach(function(ch){
+    if(ch.opened) return;
+    var x = sx(ch.x); if(x < -20 || x > W + 20) return;
+    ctx.fillStyle = '#8a5a1e'; ctx.fillRect(x - 15, ch.y - 13, 30, 26);
+    ctx.fillStyle = '#e8b93c'; ctx.fillRect(x - 15, ch.y - 13, 30, 6);
+    ctx.fillStyle = '#ffd54a'; ctx.fillRect(x - 3, ch.y - 4, 6, 8);
+  });
+  // 拾取
+  g.pickups.forEach(function(pk){
+    if(pk.dead) return;
+    var x = sx(pk.x); if(x < -20 || x > W + 20) return;
+    var label = pk.kind === 'medkit' ? '+' : (pk.kind === 'grenade' ? '雷' : pk.kind === 'hmg' ? 'H' : (pk.kind === 'shotgun' ? 'S' : 'R'));
+    ctx.fillStyle = pk.kind === 'medkit' ? '#fff' : '#ffd54a';
+    ctx.beginPath(); ctx.arc(x, pk.y, 13, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#3f5c2c'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = pk.kind === 'medkit' ? '#c62828' : '#3f5c2c';
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, x, pk.y + 5);
+  });
+  // 敌人
+  g.enemies.forEach(function(e){
+    if(e.dead || !e.active) return;
+    var x = sx(e.x); if(x < -60 || x > W + 60) return;
+    var y = e.y;
+    ctx.save(); ctx.translate(x, y);
+    if(e.type === 'heli'){
+      ctx.fillStyle = '#4a5d23';
+      ctx.beginPath(); ctx.ellipse(0, 0, 28, 12, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#6b7f35'; ctx.fillRect(-8, -14, 16, 10);
+      ctx.strokeStyle = '#2c3a24'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-34, -20); ctx.lineTo(34, -20); ctx.stroke();
+      ctx.fillStyle = '#c62828'; ctx.beginPath(); ctx.arc(-20, 2, 3, 0, 7); ctx.fill();
+    } else {
+      var uniform = e.type === 'gunner' ? '#5d4037' : (e.type === 'grenadier' ? '#33691e' : '#4e5a45');
+      ctx.fillStyle = uniform;
+      ctx.fillRect(-11, -e.h/2, 22, e.h); // 身
+      ctx.fillStyle = '#3a3f33';
+      ctx.beginPath(); ctx.arc(0, -e.h/2 - 2, 9, 0, 7); ctx.fill(); // 头盔
+      ctx.fillStyle = '#222';
+      var gd = e.dir || -1;
+      ctx.fillRect(gd > 0 ? 6 : -20, -6, 14, 4); // 枪
+      if(e.type === 'grenadier'){ ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(gd*12, -16, 4, 0, 7); ctx.fill(); }
+      // 血条
+      if(e.hp < e.maxHp){
+        ctx.fillStyle = '#000'; ctx.fillRect(-12, -e.h/2 - 12, 24, 4);
+        ctx.fillStyle = '#e33'; ctx.fillRect(-12, -e.h/2 - 12, 24 * e.hp / e.maxHp, 4);
+      }
+    }
+    ctx.restore();
+  });
+  // 首领
+  if(g.boss && !g.boss.dead){
+    var b = g.boss, bx = sx(b.x);
+    ctx.save(); ctx.translate(bx, b.y);
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(-30, -42, 60, 84); // 大衣
+    ctx.fillStyle = '#b3261e';
+    ctx.fillRect(-30, -42, 60, 12); // 肩章
+    ctx.fillStyle = '#e8c39e';
+    ctx.beginPath(); ctx.arc(0, -50, 13, 0, 7); ctx.fill(); // 头
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(-13, -62, 26, 8); // 军帽
+    ctx.fillStyle = '#222';
+    ctx.fillRect(b.dir > 0 ? 20 : -44, -10, 24, 6); // 枪
+    ctx.restore();
+    // 首领血条
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(40, 44, W - 80, 12);
+    ctx.fillStyle = '#b3261e'; ctx.fillRect(40, 44, (W - 80) * b.hp / b.maxHp, 12);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('军阀首领', W/2, 40);
+  }
+  // 松鼠
+  if(SAVE.settings.squirrel && g.state === 'play'){
+    var qx = sx(g.squirrel.x);
+    ctx.save(); ctx.translate(qx, g.squirrel.y);
+    ctx.fillStyle = '#a1887f';
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(7, -6, 5, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#a1887f'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-8, -2); ctx.quadraticCurveTo(-18, -16, -10, -20); ctx.stroke();
+    ctx.restore();
+  }
+  // 玩家（百合）
+  var p = g.player, px = sx(p.x);
+  ctx.save(); ctx.translate(px, p.y);
+  if(p.invuln > 0 && Math.floor(g.ticks / 4) % 2 === 0) ctx.globalAlpha = 0.35;
+  var ph = p.crouch ? 26 : 44;
+  ctx.fillStyle = '#2e5d23'; // 军装
+  ctx.fillRect(-11, -ph/2, 22, ph);
+  ctx.fillStyle = '#e8c39e'; // 头
+  ctx.beginPath(); ctx.arc(0, -ph/2 - 4, 10, 0, 7); ctx.fill();
+  ctx.fillStyle = '#3a2a1a'; // 马尾
+  ctx.fillRect(-12, -ph/2 - 8, 6, 20);
+  ctx.fillStyle = '#2e5d23'; // 军帽
+  ctx.fillRect(-10, -ph/2 - 13, 20, 6);
+  ctx.fillStyle = '#222'; // 枪
+  var aimUp = (g._aim === 'up');
+  if(aimUp){ ctx.fillRect(-2, -ph/2 - 26, 5, 22); }
+  else if(g._aim === 'diag'){ ctx.fillRect(p.face > 0 ? 6 : -12, -ph/2 - 20, 14, 5); }
+  else { ctx.fillRect(p.face > 0 ? 8 : -24, -8, 16, 5); }
+  ctx.fillStyle = '#e8b93c'; // 臂章
+  ctx.fillRect(-11, -ph/2 + 8, 4, 8);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  // 子弹
+  ctx.fillStyle = '#ffd54a';
+  g.bullets.forEach(function(bl){ ctx.fillRect(sx(bl.x) - 3, bl.y - 2, 7, 4); });
+  ctx.fillStyle = '#ff7043';
+  g.ebullets.forEach(function(bl){ ctx.beginPath(); ctx.arc(sx(bl.x), bl.y, 4, 0, 7); ctx.fill(); });
+  // 手雷
+  ctx.fillStyle = '#37474f';
+  g.grenades.forEach(function(gr){ ctx.beginPath(); ctx.arc(sx(gr.x), gr.y, 5, 0, 7); ctx.fill(); });
+  // 粒子
+  g.parts.forEach(function(pt){ ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, pt.life*2); ctx.fillRect(sx(pt.x)-2, pt.y-2, 4, 4); });
+  ctx.globalAlpha = 1;
+  // 飘字
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  g.floats.forEach(function(f){ ctx.strokeText(f.text, sx(f.x), f.y); ctx.fillText(f.text, sx(f.x), f.y); });
+  // 挑战波次
+  if(g.mode === 'challenge'){
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('第 ' + g.wave + ' 波', 12, 60);
+  }
+  // HUD
+  var hs = el('hudScore'); if(hs) hs.textContent = g.score + ' 分';
+  var hf = el('hpFill'); if(hf) hf.style.width = Math.max(0, p.hp / p.maxHp * 100) + '%';
+  var hm = el('hudMisc'); if(hm) hm.textContent = '雷×' + p.grenades + ' · 命×' + g.lives + ' · ' + WEAPONS[p.weapon].name + (p.ammo !== Infinity ? ' ' + p.ammo : '');
+}
+function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r); ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath(); }
+
+// ---------- 界面 ----------
+function show(id){
+  ['ovlTitle','ovlRank','ovlStats','ovlSettings','ovlHelp','ovlAbout','ovlPause','ovlOver','ovlClear','ovlWin'].forEach(function(o){ var n = el(o); if(n) n.classList.toggle('on', o === id); });
+  var hud = el('hud'); if(hud) hud.style.display = (id === null) ? 'flex' : 'none';
+}
+function toast(msg){ var t = el('toast'); if(!t) return; t.textContent = msg; t.style.display = 'block'; setTimeout(function(){ t.style.display = 'none'; }, 2200); }
+function refreshStatus(){
+  var s = el('saveStatus'); if(s) s.textContent = '存档：最高 ' + SAVE.best + ' 分 · 已玩 ' + SAVE.stats.games + ' 局 · 已解锁 ' + SAVE.unlocked + '/3 关';
+  var b = el('titleBest'); if(b) b.textContent = '最高分：' + SAVE.best + ' 分' + (SAVE.stats.stagesCleared >= 3 ? ' · 已通关' : '');
+  var d = el('btnTitleDiff'); if(d) d.textContent = '难度：' + DIFFS[curDiff].name;
+  var st = el('btnTitleStage');
+  if(st){
+    var idx = Math.min(curStageSel, SAVE.unlocked - 1);
+    st.textContent = '关卡：第 ' + (idx + 1) + ' 关 · ' + STAGES[idx].name + (SAVE.unlocked > 1 ? '（点切换）' : '');
+  }
+  var ps = el('playStatus'); if(ps) ps.textContent = '战役 ' + SAVE.unlocked + '/3 关 · ' + DIFFS[curDiff].name;
+}
+function refreshRank(){
+  var list = el('rankList'); if(!list) return;
+  if(!SAVE.scores.length){ list.innerHTML = '<div class="rankcell">还没有记录，快上战场留名</div>'; return; }
+  list.innerHTML = SAVE.scores.map(function(s, i){ return '<div class="rankcell"><b>#' + (i+1) + '</b> ' + esc(s.name) + ' — ' + s.score + ' 分 <span style="color:#8a97ad;font-size:11px">' + (s.mode === 'challenge' ? '无尽防线' : '战役第 ' + (s.stage + 1) + ' 关') + ' · ' + s.date + '</span></div>'; }).join('');
+}
+function refreshStats(){
+  var grid = el('statGrid'); if(!grid) return;
+  grid.innerHTML = STAT_LABELS.map(function(p){
+    var v = SAVE.stats[p[0]];
+    if(p[0] === 'totalTime') v = fmtTime(v);
+    if(p[0] === 'bestStage') v = v > 0 ? '第 ' + v + ' 关' : '—';
+    return '<div class="statcell">' + p[1] + '<b>' + v + '</b></div>';
+  }).join('');
+}
+function deathText(reason){
+  return { fall:'百合掉进了深坑。', contact:'百合被敌人近身击倒。', bullet:'百合中弹阵亡。', grenade:'百合被手雷炸倒。', boss:'百合倒在了首领面前。' }[reason] || '百合阵亡了。';
+}
+function showOver(g){
+  var sc = g.score;
+  var isNew = sc > 0 && sc >= SAVE.best && SAVE.stats.games >= 1;
+  var t = el('overTitle'); if(t) t.textContent = g.mode === 'challenge' ? '防线失守' : '游戏结束';
+  var r = el('overReason'); if(r) r.textContent = deathText(g.deathReason) + (g.mode === 'challenge' ? ' 撑到了第 ' + g.wave + ' 波。' : ' 推进到第 ' + (g.stageIdx + 1) + ' 关。');
+  var s2 = el('overScore'); if(s2) s2.textContent = sc + ' 分';
+  var b = el('overBest'); if(b) b.textContent = '最高分：' + SAVE.best + ' 分 · 消灭 ' + g.kills + ' 敌 · 打开宝箱 ' + g.chestsGot;
+  var nw = el('overNew'); if(nw) nw.textContent = isNew ? '★ 新纪录！' : '';
+  var nb = el('overNameBox'); if(nb) nb.style.display = qualifies(sc) ? 'block' : 'none';
+  var inp = el('inpName'); if(inp) inp.value = '';
+  show('ovlOver');
+}
+function showClear(g){
+  var t = el('clearTitle'); if(t) t.textContent = '过关！第 ' + (g.stageIdx + 1) + ' 关 · ' + g.stage.name;
+  var s = el('clearSub'); if(s) s.textContent = g.stageIdx === 1 ? '据点已摧毁，军阀老巢就在前方。' : '外围哨所已肃清，继续深入敌军据点。';
+  var sc = el('clearScore'); if(sc) sc.textContent = g.score + ' 分';
+  var d = el('clearDetail'); if(d) d.textContent = '过关奖励 ' + (g._clearBonus || 0) + ' 分（含血量与手雷奖励）· 消灭 ' + g.stageKills + ' 敌 · 宝箱 ' + g.chestsGot;
+  var nx = el('btnClearNext'); if(nx) nx.textContent = g.stageIdx === 1 ? '决战首领 →' : '下一关 →';
+  show('ovlClear');
+}
+function showWin(g){
+  var sc = el('winScore'); if(sc) sc.textContent = g.score + ' 分';
+  var d = el('winDetail'); if(d) d.textContent = '三关全清 · 消灭 ' + g.kills + ' 敌 · 宝箱 ' + g.chestsGot + ' · 用时 ' + fmtTime(g.time);
+  show('ovlWin');
+}
+function startRun(mode, stage){
+  cur = newGame({ mode: mode || 'campaign', stage: (stage === undefined ? Math.min(curStageSel, SAVE.unlocked - 1) : stage), diff: curDiff, seed: (Math.random()*1e9)|0 });
+  show(null);
+  if(ctx) draw(cur);
+  refreshStatus();
+}
+function startStageRun(idx){
+  var keepScore = cur ? cur.score : 0, keepKills = cur ? cur.kills : 0, keepLives = cur ? cur.lives : 3;
+  var keepStats = cur ? cur.stats : { kills:0, shots:0, grenades:0, chests:0, deaths:0, bossKills:0 };
+  var keepTime = cur ? cur.time : 0, keepChests = cur ? cur.chestsGot : 0;
+  var ng = newGame({ mode:'campaign', stage: idx, diff: curDiff, seed: (Math.random()*1e9)|0 });
+  ng.score = keepScore; ng.kills = keepKills; ng.lives = keepLives; ng.stats = keepStats;
+  ng.time = keepTime; ng.chestsGot = keepChests;
+  cur = ng;
+  show(null);
+  if(ctx) draw(cur);
+  refreshStatus();
+}
+
+// ---------- 主循环 ----------
+var lastT = 0;
+function loop(ts){
+  if(typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+  if(!cur) return;
+  if(cur.state === 'play'){
+    step(cur, 1/30, input);
+    if(ctx) draw(cur);
+    if(cur.state === 'over'){ showOver(cur); }
+    else if(cur.state === 'clear'){ showClear(cur); }
+    else if(cur.state === 'win'){ showWin(cur); }
+  } else if(cur.state === 'title'){ if(ctx) draw(cur); }
+}
+
+// ---------- 输入 ----------
+if(typeof document !== 'undefined' && document.addEventListener){
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if(k === 'ArrowLeft' || k === 'a' || k === 'A' || k === '4') input.left = true;
+    if(k === 'ArrowRight' || k === 'd' || k === 'D' || k === '6') input.right = true;
+    if(k === '5' || k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W'){ input.jump = true; e.preventDefault(); }
+    if(k === '2' || k === 'i' || k === 'I') input.up = true;
+    if(k === '1' || k === 'u' || k === 'U') input.diagL = true;
+    if(k === '3' || k === 'o' || k === 'O') input.diagR = true;
+    if(k === '8' || k === 'ArrowDown' || k === 's' || k === 'S') input.down = true;
+    if(k === 'j' || k === 'J' || k === 'z' || k === 'Z' || k === 'Enter') input.shoot = true;
+    if(k === '0' || k === 'k' || k === 'K') input.grenade = true;
+    if(k === 'p' || k === 'P'){ var b = el('btnHudPause'); if(b) b.click(); }
+  });
+  document.addEventListener('keyup', function(e){
+    var k = e.key;
+    if(k === 'ArrowLeft' || k === 'a' || k === 'A' || k === '4') input.left = false;
+    if(k === 'ArrowRight' || k === 'd' || k === 'D' || k === '6') input.right = false;
+    if(k === '5' || k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W') input.jump = false;
+    if(k === '2' || k === 'i' || k === 'I') input.up = false;
+    if(k === '1' || k === 'u' || k === 'U') input.diagL = false;
+    if(k === '3' || k === 'o' || k === 'O') input.diagR = false;
+    if(k === '8' || k === 'ArrowDown' || k === 's' || k === 'S') input.down = false;
+    if(k === 'j' || k === 'J' || k === 'z' || k === 'Z' || k === 'Enter') input.shoot = false;
+    if(k === '0' || k === 'k' || k === 'K') input.grenade = false;
+  });
+}
+function holdBtn(id, prop){
+  var n = el(id); if(!n) return;
+  var start = function(e){ if(e) e.preventDefault(); input[prop] = true; };
+  var end = function(){ input[prop] = false; };
+  n.addEventListener('pointerdown', start);
+  n.addEventListener('pointerup', end);
+  n.addEventListener('pointerleave', end);
+  n.addEventListener('touchstart', start, { passive:false });
+  n.addEventListener('touchend', end);
+}
+holdBtn('btnLeft', 'left');
+holdBtn('btnRight', 'right');
+holdBtn('btnAimUp', 'up');
+holdBtn('btnCrouch', 'down');
+holdBtn('btnShoot', 'shoot');
+on('btnJump', 'pointerdown', function(e){ if(e) e.preventDefault(); input.jump = true; setTimeout(function(){ input.jump = false; }, 120); });
+on('btnGrenade', 'pointerdown', function(e){ if(e) e.preventDefault(); input.grenade = true; setTimeout(function(){ input.grenade = false; }, 120); });
+on('btnPause2', 'click', function(){ var b = el('btnHudPause'); if(b) b.click(); });
+
+// ---------- 按钮接线 ----------
+on('btnTitleStart', 'click', function(){ startRun('campaign'); });
+on('btnTitleChallenge', 'click', function(){ startRun('challenge'); });
+on('btnTitleDiff', 'click', function(){
+  var i = DIFF_ORDER.indexOf(curDiff); curDiff = DIFF_ORDER[(i+1)%DIFF_ORDER.length];
+  SAVE.settings.diff = curDiff; storeMeta(SAVE); refreshStatus(); beep(660, .06);
+});
+on('btnTitleStage', 'click', function(){
+  if(SAVE.unlocked <= 1){ toast('先通关第 1 关解锁下一关'); return; }
+  curStageSel = (curStageSel + 1) % SAVE.unlocked;
+  refreshStatus(); beep(660, .06);
+});
+on('btnTitleRank', 'click', function(){ refreshRank(); show('ovlRank'); });
+on('btnRankClear', 'click', function(){ SAVE.scores = []; storeMeta(SAVE); refreshRank(); toast('高分榜已重置'); });
+on('btnRankBack', 'click', function(){ show('ovlTitle'); refreshStatus(); });
+on('btnTitleStats', 'click', function(){ refreshStats(); show('ovlStats'); });
+on('btnStatsReset', 'click', function(){ resetStats(); refreshStats(); refreshStatus(); toast('统计已重置'); });
+on('btnStatsBack', 'click', function(){ show('ovlTitle'); refreshStatus(); });
+on('btnTitleSettings', 'click', function(){ refreshSettings(); show('ovlSettings'); });
+function refreshSettings(){
+  var s = SAVE.settings;
+  var b1 = el('btnSetSound'); if(b1) b1.textContent = '开启声音：' + (s.muted ? '关' : '开');
+  var b2 = el('btnSetVol'); if(b2) b2.textContent = '音量：' + s.volume;
+  var b3 = el('btnSetDiff'); if(b3) b3.textContent = '难度：' + DIFFS[s.diff].name;
+  var b4 = el('btnSetSquirrel'); if(b4) b4.textContent = '松鼠辅助：' + (s.squirrel ? '开' : '关');
+}
+on('btnSetSound', 'click', function(){ SAVE.settings.muted = !SAVE.settings.muted; storeMeta(SAVE); refreshSettings(); if(!SAVE.settings.muted) beep(660, .06); });
+on('btnSetVol', 'click', function(){ SAVE.settings.volume = SAVE.settings.volume >= 100 ? 0 : SAVE.settings.volume + 10; storeMeta(SAVE); refreshSettings(); beep(660, .06); });
+on('btnSetDiff', 'click', function(){ var i = DIFF_ORDER.indexOf(curDiff); curDiff = DIFF_ORDER[(i+1)%DIFF_ORDER.length]; SAVE.settings.diff = curDiff; storeMeta(SAVE); refreshSettings(); refreshStatus(); });
+on('btnSetSquirrel', 'click', function(){ SAVE.settings.squirrel = !SAVE.settings.squirrel; storeMeta(SAVE); refreshSettings(); });
+on('btnSetBack', 'click', function(){ show('ovlTitle'); });
+on('btnTitleHelp', 'click', function(){ show('ovlHelp'); });
+on('btnHelpBack', 'click', function(){ if(cur && cur.state === 'pause') show('ovlPause'); else show('ovlTitle'); });
+on('btnTitleAbout', 'click', function(){ var a = el('aboutText'); if(a) a.textContent = ABOUT_TEXT; show('ovlAbout'); });
+on('btnAboutBack', 'click', function(){ if(cur && cur.state === 'pause') show('ovlPause'); else show('ovlTitle'); });
+on('btnHudPause', 'click', function(){
+  if(!cur) return;
+  if(cur.state === 'play'){ cur.state = 'pause'; var ps = el('pauseSub'); if(ps) ps.textContent = (cur.mode === 'challenge' ? '无尽防线 · 第 ' + cur.wave + ' 波' : '第 ' + (cur.stageIdx + 1) + ' 关 · ' + cur.stage.name) + ' · 得分 ' + cur.score + ' · 命 ×' + cur.lives; show('ovlPause'); }
+  else if(cur.state === 'pause'){ cur.state = 'play'; show(null); }
+});
+on('btnPauseResume', 'click', function(){ if(cur){ cur.state = 'play'; show(null); } });
+on('btnPauseRestart', 'click', function(){ if(cur){ if(cur.mode === 'challenge') startRun('challenge'); else startStageRun(cur.stageIdx); } });
+on('btnPauseHelp', 'click', function(){ show('ovlHelp'); });
+on('btnPauseAbout', 'click', function(){ var a = el('aboutText'); if(a) a.textContent = ABOUT_TEXT; show('ovlAbout'); });
+on('btnPauseQuit', 'click', function(){ cur = null; show('ovlTitle'); refreshStatus(); });
+on('btnOverRetry', 'click', function(){
+  var inp = el('inpName');
+  if(cur && inp && inp.value.trim() && qualifies(cur.score)) addScore(inp.value.trim(), cur.score, cur.mode, cur.stageIdx);
+  if(cur) startRun(cur.mode, cur.mode === 'challenge' ? undefined : 0);
+});
+on('btnOverTitle', 'click', function(){
+  var inp = el('inpName');
+  if(cur && inp && inp.value.trim() && qualifies(cur.score)) addScore(inp.value.trim(), cur.score, cur.mode, cur.stageIdx);
+  cur = null; show('ovlTitle'); refreshStatus();
+});
+on('btnClearNext', 'click', function(){ if(cur) startStageRun(cur.stageIdx + 1); });
+on('btnClearTitle', 'click', function(){ cur = null; show('ovlTitle'); refreshStatus(); });
+on('btnWinAgain', 'click', function(){ startRun('campaign', 0); });
+on('btnWinTitle', 'click', function(){ cur = null; show('ovlTitle'); refreshStatus(); });
+
+// ---------- 启动 ----------
+refreshStatus();
+if(ctx){
+  cur = newGame({ mode:'campaign', stage:0, diff:curDiff, seed:42 });
+  cur.state = 'title';
+  draw(cur);
+  if(typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+}
+
+// ---------- 测试导出 ----------
+try{
+  window.__METALSLUG__ = {
+    W:W, H:H, DIFFS:DIFFS, DIFF_ORDER:DIFF_ORDER, WEAPONS:WEAPONS, ENEMY_DEFS:ENEMY_DEFS,
+    STAGES:STAGES, STAT_LABELS:STAT_LABELS, STAT_KEYS:STAT_KEYS,
+    newGame:newGame, startStage:startStage, step:step, shoot:shoot, throwGrenade:throwGrenade,
+    autoPlay:autoPlay, botThink:botThink, die:die, finishRun:finishRun,
+    qualifies:qualifies, addScore:addScore, resetStats:resetStats, loadMeta:loadMeta,
+    hurtEnemy:hurtEnemy, hurtBoss:hurtBoss, hurtPlayer:hurtPlayer, stageClear:stageClear,
+    SAVE:SAVE, ABOUT_TEXT:ABOUT_TEXT
+  };
+}catch(e){}
+</script>
+</body>
+</html>
