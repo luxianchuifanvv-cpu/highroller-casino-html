@@ -20,6 +20,7 @@
 | 红色警戒 | [red-alert/index.html](red-alert/index.html) | EA 2009 J2ME 中文版复刻：双战役 15 关（苏联 8 + 盟军 7），建造/征募/超级武器齐全，铁幕/超时空、三难度 |
 | 恐龙快打 | [dino-fighter/index.html](dino-fighter/index.html) | 黄帽 2011 J2ME 中文版复刻：街机横版过关 8 关（城市废墟→最终决战费森登博士）、4 名主角（穆斯塔法/杰克/汉娜/梅斯）、抓摔/勾腿/大招旋，最强模式、三难度 |
 | 涂鸦跳跃 | [doodle-jump/index.html](doodle-jump/index.html) | Mr. Goodliving 2011 J2ME 中文豪华版复刻：经典/完整/教程三模式、5 套主题（标准/圣诞/墓地/丛林/太空），弹簧/螺旋桨帽/喷气背包/直升机，怪物/UFO/黑洞，爬到 5000 米即挑战完成 |
+| 合金弹头-滴血狂花 | [metal-slug/index.html](metal-slug/index.html) | linktone 2011 J2ME 中文版复刻：横板射击闯关，女战士百合剿灭恐怖分子据点，战役 3 关（森林外围/敌军据点/首领决战）+ 无尽防线挑战模式，手枪/重机枪/散弹枪/火箭筒 + 手雷，松鼠辅助，三难度 |
 
 ## 说明
 
