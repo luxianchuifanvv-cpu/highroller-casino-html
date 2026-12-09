@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>命令与征服-红色警戒 · J2ME 复刻</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body { background:#0a0a08; color:#e8e4d8; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+body { min-height:100vh; padding:10px 6px 0;}
+.station-head { max-width:480px; margin:0 auto 10px; padding:0 4px;}
+.station-head.t { font-size:19px; font-weight:700; letter-spacing:1px; color:#e8b13c;}
+.station-head.s { font-size:12px; color:#8d8a7d; margin-top:2px;}
+.station-status { max-width:480px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#a8a294; display:flex; justify-content:space-between;}
+.phone { max-width:480px; margin:0 auto; background:linear-gradient(180deg,#1a1408,#0a0a08); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07);}
+.screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:480/640;}
+canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#101408; touch-action:none;}
+.ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; padding:12px; z-index:5; overflow:auto;}
+.ovl.on { display:flex;}
+#ovlTitle { background:radial-gradient(ellipse at 50% 28%, #3a2408 0%, #141008 58%, #050403 100%); justify-content:center;}
+#ovlTitle .logo { font-size:34px; font-weight:900; color:#f5e6c0; letter-spacing:2px; text-shadow:0 0 18px #c33, 0 3px 0 #300; line-height:1.2;}
+#ovlTitle .logo.r { color:#ff5a4a;}
+#ovlTitle .sub { margin-top:6px; color:#e8b13c; font-size:13px; letter-spacing:3px;}
+#ovlTitle .eng { margin-top:2px; color:#8d8a7d; font-size:10.5px; letter-spacing:2px;}
+.menulist { margin-top:12px; display:flex; flex-direction:column; gap:6px; width:86%;}
+.mbtn { position:relative; background:rgba(58,36,8,.92); border:1px solid #c33; color:#f5e6c0; border-radius:8px; padding:8px 12px; font-size:15px; cursor:pointer; text-align:center;}
+.mbtn:active { background:#5a3010;}
+.mbtn.dis { opacity:.38; pointer-events:none;}
+.mbtn.sel { outline:2px solid #e8b13c; background:rgba(90,48,16,.95);}
+.mbtn.r { float:right; color:#e8b13c; font-size:12.5px;}
+.mbtn.kb { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#c33; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px;}
+#ovlMenu,#ovlPause,#ovlOver,#ovlEnd,#ovlHelp,#ovlAbout,#ovlMission,#ovlBuild,#ovlRecruit,#ovlSuper { background:rgba(10,8,4,.96); justify-content:flex-start; padding-top:10px;}
+#ovlDialog { justify-content:flex-end; background:transparent; pointer-events:none;}
+.dlg { pointer-events:auto; width:96%; background:rgba(20,14,6,.95); border:1px solid #c33; border-radius:10px; padding:10px 12px; text-align:left; margin-bottom:8px;}
+.dlg .who { color:#e8b13c; font-weight:700; font-size:13px;}
+.dlg .txt { color:#f5e6c0; font-size:14px; line-height:1.6; margin-top:4px; white-space:pre-wrap;}
+.dlg .next { margin-top:8px; text-align:right; color:#8d8a7d; font-size:12px;}
+.mtitle { color:#e8b13c; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start;}
+.msub { align-self:flex-start; color:#a8a294; font-size:12px; margin-top:3px; line-height:1.5; text-align:left;}
+.mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.65; color:#f5e6c0; background:rgba(58,36,8,.9); border:1px solid #c33; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap;}
+.cardbox { background:linear-gradient(180deg,#1a1408,#0a0a08); border:2px solid #c33; border-radius:12px; padding:13px; width:94%; max-height:94%; overflow:auto; text-align:left;}
+.cardbox h3 { color:#e8b13c; font-size:16px; margin-bottom:8px; letter-spacing:1px;}
+.cardbox p,.cardbox li { font-size:13px; line-height:1.7; color:#f5e6c0;}
+.cardbox ul { padding-left:18px;}
+.rowbtns { display:flex; gap:8px; margin-top:12px;}
+.rowbtns .mbtn { flex:1; text-align:center;}
+.tabs { display:flex; gap:6px; margin-top:8px; width:100%; flex-wrap:wrap;}
+.tabs .mbtn { flex:1; padding:6px 4px; font-size:12.5px; min-width:60px;}
+.mlist { width:100%; margin-top:8px; display:flex; flex-direction:column; gap:5px; text-align:left;}
+.mcell { background:rgba(58,36,8,.9); border:1px solid #7a2a1a; border-radius:8px; padding:7px 9px; font-size:13px; color:#f5e6c0; cursor:pointer; line-height:1.45;}
+.mcell b { color:#e8b13c;}
+.mcell span { color:#a8a294; font-size:11.5px; display:block;}
+.mcell.sel { outline:2px solid #e8b13c;}
+.mcell.cur { border-color:#e8b13c;}
+.mcell.locked { opacity:.45;}
+.toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(10,8,4,.94); border:1px solid #c33; color:#f5e6c0; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis;}
+.flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4;}
+.pad { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
+.dpad { display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:4px;}
+.dbtn { background:#1a1408; color:#f5e6c0; border:1px solid #c33; border-radius:9px; padding:10px 2px; font-size:15px; text-align:center; cursor:pointer; user-select:none;}
+.dbtn:active { background:#5a3010;}
+.abtns { display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+.abtn { background:#1a1408; color:#f5e6c0; border:1px solid #c33; border-radius:9px; padding:9px 2px; font-size:13.5px; text-align:center; cursor:pointer; user-select:none;}
+.abtn:active { background:#5a3010;}
+.abtn.hot { border-color:#e8b13c; color:#e8b13c;}
+.abtn small { display:block; font-size:10px; color:#8d8a7d;}
+.kbd-hint { max-width:480px; margin:8px auto 0; padding:0 6px 12px; font-size:11.5px; line-height:1.7; color:#8d8a7d;}
+.kbd-hint b { color:#e8b13c;}
+.bigscore { font-size:30px; font-weight:900; color:#fff; margin:8px 0 2px;}
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">🚩 命令与征服-红色警戒</div><div class="s">Command &amp; Conquer: Red Alert 3 · EA 2009 J2ME 中文版 HTML 复刻 · 第 12 款</div></div>
+<div class="station-status"><span id="saveStatus">存档：读取中…</span><span id="playStatus"></span></div>
+<div class="phone">
+<div class="screen">
+<canvas id="stage" width="480" height="640"></canvas>
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast"></div>
+<div class="ovl on" id="ovlTitle">
+<div class="logo">命令与征服<br><span class="r">红色警戒</span></div>
+<div class="sub">RED ALERT · 即时战略</div>
+<div class="eng">EA 2009 J2ME · 单文件 HTML 复刻</div>
+<div class="menulist">
+<div class="mbtn" id="btnContinue">继续战役</div>
+<div class="mbtn" id="btnNew">新战役</div>
+<div class="mbtn" id="btnMissions">选择关卡</div>
+<div class="mbtn" id="btnTitleHelp">操作说明</div>
+<div class="mbtn" id="btnTitleAbout">关于 · 考古来源</div>
+</div>
+</div>
+<div class="ovl" id="ovlMenu">
+<div class="mtitle">选择战役</div>
+<div class="msub">双战役共 15 关。苏联战役：指挥红军迎战盟军；盟军战役：指挥盟军反攻苏联。按顺序解锁。</div>
+<div class="menulist" id="campaignList"></div>
+<div class="rowbtns"><div class="mbtn" id="btnMenuBack">返回</div></div>
+</div>
+<div class="ovl" id="ovlMission">
+<div class="mtitle">选择关卡</div>
+<div class="msub" id="missionCampName"></div>
+<div class="tabs" id="diffTabs"></div>
+<div class="mlist" id="missionList"></div>
+<div class="mdesc" id="missionDesc"></div>
+<div class="rowbtns"><div class="mbtn" id="btnMissionStart">出击</div><div class="mbtn" id="btnMissionBack">返回</div></div>
+</div>
+<div class="ovl" id="ovlDialog"><div class="dlg"><div class="who" id="dlgWho"></div><div class="txt" id="dlgTxt"></div><div class="next">点按继续 ▸</div></div></div>
+<div class="ovl" id="ovlBuild">
+<div class="mtitle">建造 <span class="msub">（原版 0 键）</span></div>
+<div class="msub" id="buildInfo"></div>
+<div class="mlist" id="buildList"></div>
+<div class="rowbtns"><div class="mbtn" id="btnBuildClose">关闭</div></div>
+</div>
+<div class="ovl" id="ovlRecruit">
+<div class="mtitle">征募 <span class="msub">（原版 * 键）</span></div>
+<div class="msub" id="recruitInfo"></div>
+<div class="mlist" id="recruitList"></div>
+<div class="rowbtns"><div class="mbtn" id="btnRecruitClose">关闭</div></div>
+</div>
+<div class="ovl" id="ovlSuper">
+<div class="mtitle">超级武器 <span class="msub">（原版 # 键）</span></div>
+<div class="msub" id="superInfo"></div>
+<div class="mlist" id="superList"></div>
+<div class="rowbtns"><div class="mbtn" id="btnSuperClose">关闭</div></div>
+</div>
+<div class="ovl" id="ovlPause">
+<div class="mtitle">已暂停</div>
+<div class="menulist">
+<div class="mbtn" id="btnResume">继续战斗</div>
+<div class="mbtn" id="btnPauseHelp">操作说明</div>
+<div class="mbtn" id="btnPauseAbout">关于 · 考古来源</div>
+<div class="mbtn" id="btnRestart">重打本关</div>
+<div class="mbtn" id="btnQuit">放弃，回主菜单</div>
+</div>
+</div>
+<div class="ovl" id="ovlOver">
+<div class="mtitle" style="color:#ff5a4a">任务失败</div>
+<div class="mdesc" id="overText"></div>
+<div class="rowbtns"><div class="mbtn" id="btnRetry">再打一次</div><div class="mbtn" id="btnOverMenu">主菜单</div></div>
+</div>
+<div class="ovl" id="ovlEnd">
+<div class="mtitle">任务完成！</div>
+<div class="bigscore" id="endScore">★</div>
+<div class="mdesc" id="endText"></div>
+<div class="rowbtns"><div class="mbtn" id="btnNext">下一关</div><div class="mbtn" id="btnEndMenu">主菜单</div></div>
+</div>
+<div class="ovl" id="ovlHelp"><div class="cardbox"><h3>操作说明（按原版键位）</h3>
+<p>· <b>点按地图</b>：选中自己的部队；再点地面 = 移动，点敌军/敌建筑 = 攻击。双击同类部队可全选该类（原版双击 5 键）。</p>
+<p>· <b>方向键 / 2 4 6 8</b>：移动光标；<b>5 / 确认</b>：选中光标处部队，或命令已选部队前往光标处。</p>
+<p>· <b>0 建造</b>：建兵营、战争工厂、精炼厂、电厂、防御塔、超级武器。建筑需占用空地、耗电，缺电时生产变慢。</p>
+<p>· <b>* 征募</b>：从兵营征募步兵、从战争工厂生产载具。英雄（娜塔莎/谭雅）每关限 1 名。</p>
+<p>· <b># 超级武器</b>：苏联「铁幕装置」— 己方部队 12 秒无敌；盟军「超时空传送仪」— 把已选部队传送到光标处。需先建超级武器建筑，冷却 90 秒。</p>
+<p>· <b>左软键循环小队</b>：点「小队」按钮轮换选中步兵 / 载具 / 全部。</p>
+<p>· <b>右软键 / P</b>：暂停。经济：精炼厂从矿场采金，每座每秒 +20 资金，矿采完即止。</p>
+<p>· 胜利条件看每关目标：推平敌基地 / 守住阵地 / 摧毁指定目标。指挥中心被毁即失败。</p>
+</div><div class="rowbtns"><div class="mbtn" id="btnHelpBack">返回</div></div></div>
+<div class="ovl" id="ovlAbout"><div class="cardbox"><h3>关于 · 考古来源</h3><p id="aboutText"></p></div><div class="rowbtns"><div class="mbtn" id="btnAboutBack">返回</div></div></div>
+</div>
+<div class="pad">
+<div class="dpad">
+<div class="dbtn" data-k="q">↖</div><div class="dbtn" data-k="up">↑</div><div class="dbtn" data-k="e">↗</div>
+<div class="dbtn" data-k="left">←</div><div class="dbtn" data-k="ok">5 确认</div><div class="dbtn" data-k="right">→</div>
+<div class="dbtn" data-k="z">↙</div><div class="dbtn" data-k="down">↓</div><div class="dbtn" data-k="c">↘</div>
+</div>
+<div class="abtns">
+<div class="abtn hot" id="btnBuild">建造<small>0 · 基地建设</small></div>
+<div class="abtn hot" id="btnRecruit">征募<small>* · 出兵</small></div>
+<div class="abtn" id="btnSuper">超级武器<small># · 铁幕/超时空</small></div>
+<div class="abtn" id="btnSquad">小队<small>循环选中</small></div>
+<div class="abtn" id="btnSelectAll">全选部队<small>双击5同类全选</small></div>
+<div class="abtn" id="btnPause">暂停<small>P · 右软键</small></div>
+</div>
+</div>
+</div>
+<div class="kbd-hint">键盘：<b>2/4/6/8 或方向键</b>移光标 · <b>5/回车</b>确认 · <b>0</b> 建造 · <b>*</b> 征募 · <b>#</b> 超级武器 · <b>Q</b> 循环小队 · <b>P</b> 暂停 · 自动存档，断网可玩。</div>
+<script>
+(function(){
+'use strict';
+var SAVE_KEY='ra-save-v1';
+// ---------- 工具 ----------
+function el(id){ try{ return document.getElementById(id); }catch(e){ return null; } }
+function on(id, ev, fn){ var n=el(id); if(n) n.addEventListener(ev, fn); }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function rnd(seed){ var s=seed>>>0||1; return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+function dist(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return Math.sqrt(dx*dx+dy*dy); }
+
+// ---------- 关于 ----------
+var ABOUT_TEXT='原版信息：命令与征服-红色警戒，EA 2009 年 J2ME 手机版（改编自 PC《红色警戒 3》），240x320，MIDlet 1.0.0，主类 com.ea.sdk.SDKMIDlet，发行商电子艺界；本站下的是腾讯 QQ 游戏中心中文版。jar 实证见 ARCHAEOLOGY.md：MANIFEST 验明、xjoy.txt 解出完整操作教程与首关剧情原文（“祝贺你干得不错，亲爱的哨兵同志……”）、关卡名“不幸的前哨”“卡本谷”。\n\n复刻说明：单文件 HTML，零外部引用，全部自绘；双战役 15 关按原版结构做全，建造/征募/超级武器/小队循环均按原版键位（0/*/#/左软键），英雄娜塔莎（苏联）与谭雅（盟军）登场。\n\n如实标注（补齐数值与推断，未冒充原版）：\n· 单位血量 / 伤害 / 射程 / 造价 / 生产时间、载具对建筑 1.5 倍：jar 内无此数值（类文件已混淆、数据文件 df1-df11 与语言包 t_* 为私有格式未逐字节解码），按红警 3 手游通行口径与 RTS 平衡补齐，数值表见游戏内各菜单。\n· 关卡地图与敌军布防：df 数据未解码，按战役结构与目标类型重建；除首关剧情与“不幸的前哨”“卡本谷”为 jar 原文外，其余关名与简报为复刻编写。\n· 经济与补给：精炼厂每座每秒 +20（矿场储量 10000）；指挥中心另有 +5/s 总部拨款，断矿也不至于彻底断粮；此为复刻补齐设定。\n· 原版试玩 + 短信付费解锁制（6 元，腾讯渠道）与 BT 作弊版（1234 开全关、1337 无敌）均未采用；复刻为完整免费版，无任何付费内容。\n· 原版唯一 MIDI（sound1.mid）不用，改用 WebAudio 简单音效；原图不嵌入，全部自绘。';
+
+// ---------- 常量 ----------
+var TILE=30, MAP_W=16, MAP_H=12, MAP_PX_W=480, MAP_PX_H=360, HUD_H=48, MAP_TOP=HUD_H;
+var DIFFS={
+  easy:{name:'简单', ehp:0.8, edmg:0.8, wave:0.7, pdmg:1.15, label:'敌军较弱'},
+  normal:{name:'普通', ehp:1, edmg:1, wave:1, pdmg:1, label:'原版难度'},
+  hard:{name:'困难', ehp:1.25, edmg:1.2, wave:1.25, pdmg:1, label:'敌军更强更多'}
+};
+// ---------- 单位表（数值按通行口径补，见关于页） ----------
+var UNITS={
+  // 苏联步兵
+  conscript:{name:'动员兵', fac:'soviet', kind:'inf', hp:60, dmg:8, rng:70, spd:55, int:0.8, cost:100, time:4, glyph:'兵', desc:'便宜量大，苏联人海。'},
+  flak:{name:'防空步兵', fac:'soviet', kind:'inf', hp:70, dmg:10, rng:80, spd:55, int:0.7, cost:150, time:5, aa:true, glyph:'防', desc:'对空步兵，专打飞机。'},
+  tesla:{name:'磁暴步兵', fac:'soviet', kind:'inf', hp:90, dmg:22, rng:75, spd:45, int:1.2, cost:200, time:6, vsVeh:1.5, glyph:'磁', desc:'电弧克制载具。'},
+  bear:{name:'战争熊', fac:'soviet', kind:'inf', hp:50, dmg:12, rng:45, spd:95, int:0.6, cost:100, time:4, glyph:'熊', desc:'快速侦察，撕咬步兵。'},
+  natasha:{name:'娜塔莎', fac:'soviet', kind:'hero', hp:200, dmg:60, rng:150, spd:60, int:1.5, cost:0, time:8, vsInf:2, glyph:'娜', desc:'苏联狙击英雄，超远射程。'},
+  // 苏联载具
+  sickle:{name:'镰刀机甲', fac:'soviet', kind:'veh', hp:150, dmg:12, rng:70, spd:110, int:0.5, cost:400, time:7, glyph:'镰', desc:'高速三足机甲，收割步兵。'},
+  hammer:{name:'锤头坦克', fac:'soviet', kind:'veh', hp:320, dmg:30, rng:80, spd:60, int:1.0, cost:600, time:8, glyph:'锤', desc:'苏联主力坦克。'},
+  apocalypse:{name:'天启坦克', fac:'soviet', kind:'veh', hp:900, dmg:55, rng:85, spd:35, int:1.4, cost:1400, time:16, glyph:'启', desc:'双管巨炮，陆战之王。'},
+  kirov:{name:'基洛夫空艇', fac:'soviet', kind:'air', hp:1500, dmg:80, rng:70, spd:28, int:2.0, cost:1600, time:18, air:true, glyph:'艇', desc:'空中堡垒，巨型炸弹。'},
+  // 盟军步兵
+  peacekeeper:{name:'维和步兵', fac:'allied', kind:'inf', hp:70, dmg:9, rng:70, spd:55, int:0.8, cost:100, time:4, glyph:'维', desc:'盟军标准步兵，盾牌防弹。'},
+  javelin:{name:'标枪兵', fac:'allied', kind:'inf', hp:70, dmg:26, rng:110, spd:50, int:1.6, cost:200, time:6, vsVeh:1.5, aa:true, glyph:'标', desc:'火箭筒，克载具、可对空。'},
+  dog:{name:'军犬', fac:'allied', kind:'inf', hp:45, dmg:12, rng:40, spd:100, int:0.6, cost:100, time:4, glyph:'犬', desc:'快速侦察，撕咬步兵。'},
+  spy:{name:'间谍', fac:'allied', kind:'inf', hp:60, dmg:6, rng:60, spd:75, int:0.7, cost:250, time:6, vsInf:2, glyph:'谍', desc:'伪装渗透，暗杀步兵。'},
+  tanya:{name:'谭雅', fac:'allied', kind:'hero', hp:220, dmg:45, rng:100, spd:70, int:0.9, cost:0, time:8, vsBld:3, glyph:'谭', desc:'盟军特种英雄，C4 炸建筑。'},
+  // 盟军载具
+  ifv:{name:'多功能步兵车', fac:'allied', kind:'veh', hp:180, dmg:14, rng:85, spd:105, int:0.5, cost:500, time:8, aa:true, glyph:'车', desc:'高速多用途，可对空。'},
+  guardian:{name:'守护者坦克', fac:'allied', kind:'veh', hp:340, dmg:32, rng:85, spd:60, int:1.0, cost:600, time:8, glyph:'守', desc:'盟军主力坦克。'},
+  athena:{name:'雅典娜炮', fac:'allied', kind:'veh', hp:200, dmg:70, rng:170, spd:40, int:2.5, cost:1000, time:12, glyph:'雅', desc:'超远射程重炮。'},
+  century:{name:'世纪轰炸机', fac:'allied', kind:'air', hp:1200, dmg:90, rng:80, spd:45, int:2.2, cost:1600, time:18, air:true, glyph:'轰', desc:'重型轰炸机，巨型航弹。'}
+};
+var FAC_UNITS={
+  soviet:{inf:['conscript','tesla','flak','bear'], veh:['sickle','hammer','apocalypse','kirov'], hero:'natasha'},
+  allied:{inf:['peacekeeper','javelin','dog','spy'], veh:['ifv','guardian','athena','century'], hero:'tanya'}
+};
+// ---------- 建筑表 ----------
+var BUILDINGS={
+  hub:{name:'指挥中心', hp:1500, cost:0, time:0, power:-20, w:2, h:2, glyph:'指', desc:'基地核心，被毁即失败。'},
+  barracks:{name:'兵营', hp:600, cost:500, time:8, power:-15, w:2, h:1, glyph:'营', desc:'征募步兵。'},
+  factory:{name:'战争工厂', hp:700, cost:1000, time:12, power:-25, w:2, h:2, glyph:'厂', desc:'生产载具与飞机。'},
+  refinery:{name:'矿石精炼厂', hp:800, cost:800, time:10, power:-15, w:2, h:1, glyph:'矿', desc:'每座每秒 +20 资金（矿场有矿时）。'},
+  plant:{name:'电厂', hp:400, cost:400, time:6, power:60, w:1, h:1, glyph:'电', desc:'+60 电力。'},
+  turret:{name:'防御塔', hp:500, cost:600, time:8, power:-10, w:1, h:1, glyph:'塔', desc:'自动开火，射程 110，可对空。', dmg:18, rng:110, int:0.8},
+  super:{name:'超级武器', hp:800, cost:1500, time:15, power:-30, w:2, h:1, glyph:'超', desc:'解锁超级武器（# 键）。'}
+};
+var FAC_BUILD={
+  soviet:{plant:'特斯拉反应炉', turret:'特斯拉线圈', super:'铁幕装置'},
+  allied:{plant:'盟军电厂', turret:'哨戒炮', super:'超时空传送仪'}
+};
+var SUPER={
+  soviet:{name:'铁幕装置', desc:'己方全部部队 12 秒无敌', cd:90, dur:12},
+  allied:{name:'超时空传送仪', desc:'把已选部队传送到光标处', cd:90, dur:0}
+};
+
+// ---------- 15 关（苏联 8 + 盟军 7；首关简报为 jar 原文） ----------
+function U(t,x,y){ return [t,x,y]; }
+function B(t,x,y){ return [t,x,y]; }
+var MISSIONS=[
+{id:'s1', camp:'soviet', no:1, name:'不幸的前哨', obj:'destroy',
+ brief:[{w:'娜塔莎', t:'祝贺你干得不错，亲爱的哨兵同志！同志，美军已经深入我国领土设立了一个基地。他们把它作为一个进一步攻击行动的先锋。娜塔莎，侦察必不可少——你要协助指挥官完成这个任务。'}],
+ credits:800, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7)],
+ playerUnits:[U('conscript',4,8),U('conscript',5,9),U('conscript',4,10),U('flak',5,8),U('natasha',3,8)],
+ enemyBlds:[B('barracks',12,2),B('turret',13,3)],
+ enemyUnits:[U('peacekeeper',12,4),U('peacekeeper',13,4),U('javelin',12,1),U('peacekeeper',11,3)],
+ waves:{interval:70, size:2, types:['peacekeeper','peacekeeper'], count:3},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'s2', camp:'soviet', no:2, name:'卡本谷', obj:'destroy',
+ brief:[{w:'指挥部', t:'欢迎来到卡本谷。盟军在山谷里建起了补给基地，切断它，卡本谷就是我们的。先建精炼厂攒钱，再出坦克平推过去。'}],
+ credits:1200, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('plant',4,8)],
+ playerUnits:[U('conscript',4,8),U('conscript',5,9),U('tesla',4,10),U('flak',5,8),U('natasha',3,8),U('bear',5,10)],
+ enemyBlds:[B('hub',12,1),B('barracks',11,3),B('turret',12,4)],
+ enemyUnits:[U('peacekeeper',12,5),U('peacekeeper',11,4),U('javelin',13,4),U('ifv',13,1),U('dog',11,5)],
+ waves:{interval:55, size:3, types:['peacekeeper','javelin','dog'], count:6},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'s3', camp:'soviet', no:3, name:'伏尔加河防线', obj:'defend', defendTime:150,
+ brief:[{w:'指挥部', t:'盟军主力正沿伏尔加河推进，150 秒内守住指挥中心。造防御塔，留一支机动部队，顶住三波进攻，援军随后就到。'}],
+ credits:1500, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('turret',5,7),B('turret',5,10)],
+ playerUnits:[U('conscript',4,8),U('conscript',5,9),U('tesla',4,10),U('flak',5,8),U('natasha',3,8),U('sickle',4,9)],
+ enemyBlds:[B('barracks',13,1)],
+ enemyUnits:[],
+ waves:{interval:40, size:4, types:['peacekeeper','peacekeeper','javelin','ifv'], count:5},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'s4', camp:'soviet', no:4, name:'特斯拉风暴', obj:'target', targetType:'super',
+ brief:[{w:'娜塔莎', t:'盟军在山顶架起了超时空传送仪——必须摧毁它，否则我们的部队会被从背后传送包抄。磁暴步兵克制载具，带上他们，炸掉那座建筑。'}],
+ credits:1500, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('factory',3,7)],
+ playerUnits:[U('tesla',4,8),U('tesla',5,9),U('conscript',4,10),U('hammer',5,8),U('natasha',3,8),U('hammer',4,9),U('tesla',5,10)],
+ enemyBlds:[B('hub',12,1),B('super',13,1),B('barracks',11,3),B('turret',12,4),B('turret',14,2)],
+ enemyUnits:[U('javelin',12,5),U('guardian',13,4),U('peacekeeper',11,4),U('ifv',13,3)],
+ waves:{interval:55, size:3, types:['guardian','javelin','peacekeeper'], count:6},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'s5', camp:'soviet', no:5, name:'钢铁洪流', obj:'destroy',
+ brief:[{w:'指挥部', t:'盟军装甲集群压过来了。以坦克对坦克：战争工厂全力开动，锤头坦克编队正面迎击，镰刀机甲迂回侧翼，推平他们的战争工厂。'}],
+ credits:1800, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('factory',3,7),B('plant',4,8)],
+ playerUnits:[U('hammer',4,8),U('hammer',5,9),U('sickle',4,10),U('sickle',5,8),U('tesla',4,9),U('natasha',3,8),U('hammer',4,10),U('tesla',5,10)],
+ enemyBlds:[B('hub',12,1),B('barracks',11,3),B('factory',13,1),B('turret',12,4)],
+ enemyUnits:[U('guardian',12,5),U('guardian',13,4),U('javelin',11,4),U('ifv',13,2),U('peacekeeper',12,2)],
+ waves:{interval:50, size:4, types:['guardian','ifv','javelin','peacekeeper'], count:8},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'s6', camp:'soviet', no:6, name:'基洛夫之怒', obj:'destroy',
+ brief:[{w:'指挥部', t:'基洛夫空艇已升空。盟军防空火力不弱，先用地面部队拔掉他们的防空步兵和多功能步兵车，再让空艇把炸弹扔到他们头顶上。'}],
+ credits:2000, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('factory',3,7)],
+ playerUnits:[U('kirov',6,6),U('hammer',4,8),U('conscript',5,9),U('flak',4,10),U('natasha',3,8),U('hammer',4,9),U('flak',5,10)],
+ enemyBlds:[B('hub',12,1),B('barracks',11,3),B('factory',13,1),B('turret',12,4),B('turret',14,2)],
+ enemyUnits:[U('javelin',12,5),U('javelin',13,4),U('ifv',13,2),U('guardian',11,4),U('peacekeeper',12,2)],
+ waves:{interval:50, size:4, types:['ifv','javelin','guardian','peacekeeper'], count:8},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'s7', camp:'soviet', no:7, name:'铁幕降临', obj:'destroy',
+ brief:[{w:'娜塔莎', t:'铁幕装置已经就绪。等敌军主力压上来就开启铁幕——12 秒无敌，足够天启坦克碾过他们的防线。记住，铁幕一开就不要停。'}],
+ credits:2200, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('factory',3,7),B('super',5,7),B('plant',4,8)],
+ playerUnits:[U('apocalypse',4,8),U('hammer',5,9),U('hammer',4,10),U('tesla',5,8),U('natasha',3,8),U('hammer',4,9),U('tesla',5,10)],
+ enemyBlds:[B('hub',12,1),B('barracks',11,3),B('factory',13,1),B('turret',12,4),B('turret',14,2),B('super',14,1)],
+ enemyUnits:[U('guardian',12,5),U('guardian',13,4),U('athena',11,2),U('javelin',11,4),U('ifv',13,2)],
+ waves:{interval:55, size:4, types:['guardian','guardian','javelin','ifv','peacekeeper'], count:8},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'s8', camp:'soviet', no:8, name:'决战：自由之钟', obj:'destroy',
+ brief:[{w:'指挥部', t:'最后一战。盟军总部就在自由之钟下，谭雅亲自坐镇。集中一切力量：天启开路，基洛夫临空，铁幕护航。打赢这一仗，战争就结束了。'}],
+ credits:2500, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('factory',3,7),B('super',5,7),B('plant',4,8),B('turret',5,10)],
+ playerUnits:[U('apocalypse',4,8),U('apocalypse',5,9),U('kirov',6,6),U('hammer',4,10),U('tesla',5,8),U('natasha',3,8),U('flak',5,10),U('apocalypse',4,9),U('tesla',5,10)],
+ enemyBlds:[B('hub',12,1),B('barracks',11,3),B('factory',13,1),B('turret',12,4),B('turret',14,2),B('super',14,1)],
+ enemyUnits:[U('tanya',12,5),U('guardian',13,4),U('guardian',12,2),U('athena',11,2),U('javelin',11,4),U('ifv',13,2),U('peacekeeper',12,3)],
+ waves:{interval:55, size:4, types:['guardian','guardian','javelin','ifv','athena'], count:10},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'a1', camp:'allied', no:1, name:'布莱顿海滩', obj:'destroy',
+ brief:[{w:'谭雅', t:'我们在布莱顿海滩登陆了，指挥官。苏联人在滩头修了碉堡，动员兵密密麻麻。别硬冲——标枪兵打载具，维和步兵顶前面，我来收拾硬骨头。'}],
+ credits:800, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7)],
+ playerUnits:[U('peacekeeper',4,8),U('peacekeeper',5,9),U('peacekeeper',4,10),U('javelin',5,8),U('tanya',3,8)],
+ enemyBlds:[B('barracks',12,2),B('turret',13,3)],
+ enemyUnits:[U('conscript',12,4),U('conscript',13,4),U('flak',12,1),U('conscript',11,3)],
+ waves:{interval:70, size:2, types:['conscript','conscript'], count:3},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'a2', camp:'allied', no:2, name:'戛纳突围', obj:'destroy',
+ brief:[{w:'指挥部', t:'戛纳的苏军补给基地必须拔掉。他们的锤头坦克不好惹——用标枪兵远程点名，多功能步兵车游走骚扰，守护者坦克正面顶住。'}],
+ credits:1200, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('plant',4,8)],
+ playerUnits:[U('peacekeeper',4,8),U('peacekeeper',5,9),U('javelin',4,10),U('dog',5,8),U('tanya',3,8),U('ifv',5,10)],
+ enemyBlds:[B('hub',12,1),B('barracks',11,3),B('turret',12,4)],
+ enemyUnits:[U('conscript',12,5),U('conscript',11,4),U('tesla',13,4),U('hammer',13,1),U('bear',11,5)],
+ waves:{interval:55, size:3, types:['conscript','tesla','bear'], count:6},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'a3', camp:'allied', no:3, name:'莱茵河防线', obj:'defend', defendTime:150,
+ brief:[{w:'指挥部', t:'苏军装甲师正沿莱茵河推进，150 秒内守住指挥中心。哨戒炮已经就位，雅典娜炮远程支援——让他们在河边撞得头破血流。'}],
+ credits:1500, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('turret',5,7),B('turret',5,10)],
+ playerUnits:[U('peacekeeper',4,8),U('peacekeeper',5,9),U('javelin',4,10),U('ifv',5,8),U('tanya',3,8),U('guardian',4,9)],
+ enemyBlds:[B('barracks',13,1)],
+ enemyUnits:[],
+ waves:{interval:40, size:4, types:['conscript','conscript','hammer','tesla'], count:5},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'a4', camp:'allied', no:4, name:'破晓行动', obj:'target', targetType:'super',
+ brief:[{w:'谭雅', t:'苏联人在山顶架起了铁幕装置——必须在天亮前炸掉它。间谍已经摸清了路线，带上标枪兵和守护者，C4 交给我，建筑交给你。'}],
+ credits:1500, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('factory',3,7)],
+ playerUnits:[U('javelin',4,8),U('javelin',5,9),U('peacekeeper',4,10),U('guardian',5,8),U('tanya',3,8),U('guardian',4,9),U('javelin',5,10)],
+ enemyBlds:[B('hub',12,1),B('super',13,1),B('barracks',11,3),B('turret',12,4),B('turret',14,2)],
+ enemyUnits:[U('tesla',12,5),U('hammer',13,4),U('conscript',11,4),U('sickle',13,3)],
+ waves:{interval:55, size:3, types:['hammer','tesla','conscript'], count:6},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'a5', camp:'allied', no:5, name:'钢铁十字', obj:'destroy',
+ brief:[{w:'指挥部', t:'苏军天启坦克集群压境。雅典娜炮超远射程先点名，标枪兵补刀，守护者坦克顶住正面——让他们的钢铁十字碎在我们的防线上。'}],
+ credits:1800, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('factory',3,7),B('plant',4,8)],
+ playerUnits:[U('guardian',4,8),U('guardian',5,9),U('athena',4,10),U('javelin',5,8),U('tanya',3,8),U('guardian',4,9),U('javelin',5,10)],
+ enemyBlds:[B('hub',12,1),B('barracks',11,3),B('factory',13,1),B('turret',12,4)],
+ enemyUnits:[U('apocalypse',12,5),U('hammer',13,4),U('tesla',11,4),U('sickle',13,2),U('conscript',12,2)],
+ waves:{interval:50, size:4, types:['apocalypse','hammer','tesla','conscript'], count:8},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'a6', camp:'allied', no:6, name:'超时空救援', obj:'destroy',
+ brief:[{w:'指挥部', t:'世纪轰炸机已经起飞。苏军防空火力凶猛，先用地面部队拔掉防空步兵和镰刀机甲，再让轰炸机把航弹扔到他们指挥中心头顶。'}],
+ credits:2000, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('factory',3,7)],
+ playerUnits:[U('century',6,6),U('guardian',4,8),U('peacekeeper',5,9),U('javelin',4,10),U('tanya',3,8),U('guardian',4,9),U('javelin',5,10)],
+ enemyBlds:[B('hub',12,1),B('barracks',11,3),B('factory',13,1),B('turret',12,4),B('turret',14,2)],
+ enemyUnits:[U('flak',12,5),U('flak',13,4),U('sickle',13,2),U('hammer',11,4),U('conscript',12,2)],
+ waves:{interval:50, size:4, types:['sickle','flak','hammer','conscript'], count:8},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]},
+{id:'a7', camp:'allied', no:7, name:'决战：红场', obj:'destroy',
+ brief:[{w:'谭雅', t:'最后一战，红场。娜塔莎亲自坐镇，天启坦克成群，铁幕随时会开。超时空传送仪已经充能——传送一支奇兵直捣他们后方，正面大军随后压上。打赢这一仗，战争就结束了。'}],
+ credits:2500, hero:true,
+ playerBlds:[B('hub',1,9),B('refinery',3,10),B('barracks',1,7),B('factory',3,7),B('super',5,7),B('plant',4,8),B('turret',5,10)],
+ playerUnits:[U('guardian',4,8),U('guardian',5,9),U('century',6,6),U('athena',4,10),U('javelin',5,8),U('tanya',3,8),U('ifv',5,10),U('guardian',4,9),U('javelin',5,10)],
+ enemyBlds:[B('hub',12,1),B('barracks',11,3),B('factory',13,1),B('turret',12,4),B('turret',14,2),B('super',14,1)],
+ enemyUnits:[U('natasha',12,5),U('apocalypse',13,4),U('apocalypse',12,2),U('tesla',11,2),U('tesla',11,4),U('hammer',13,2),U('conscript',12,3)],
+ waves:{interval:55, size:4, types:['apocalypse','hammer','tesla','sickle','conscript'], count:10},
+ ore:[[6,9,10000],[8,5,10000],[11,7,10000]]}
+];
+function missionById(id){ for(var i=0;i<MISSIONS.length;i++) if(MISSIONS[i].id===id) return MISSIONS[i]; return null; }
+function enemyFac(f){ return f==='soviet'?'allied':'soviet'; }
+
+// ---------- 存档 ----------
+function defaultMeta(){ return { unlocked:{soviet:1, allied:0}, done:{}, achievements:[], muted:false, difficulty:'normal', completions:0, bestTime:0 }; }
+function loadMeta(){ try{ var s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && s.unlocked) return s; }catch(e){} return defaultMeta(); }
+function storeMeta(m){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(m)); }catch(e){} }
+var META=loadMeta();
+
+// ---------- 游戏状态 ----------
+var uid=1;
+function newGame(missionId, diffName, opts){
+  opts=opts||{};
+  var m=missionById(missionId);
+  var d=DIFFS[diffName]||DIFFS.normal;
+  var g={ mission:m, diff:d, diffName:diffName, fac:m.camp, efac:enemyFac(m.camp),
+    credits:m.credits, time:0, units:[], blds:[], ore:[], sel:[], cursor:{x:120,y:MAP_TOP+300},
+    state:'brief', dlgIdx:0, kills:0, lost:0, waveIdx:0, waveTimer:m.waves?45:0, superCd:0, ironT:0,
+    prodTick:0, botT:0, botPhase:0, atkCd:0, built:0, heroAlive:m.hero, muted:META.muted, log:[] };
+  m.ore.forEach(function(o){ g.ore.push({tx:o[0], ty:o[1], amt:o[2]}); });
+  m.playerBlds.forEach(function(b){ addBld(g, b[0], g.fac, b[1], b[2], true); });
+  m.playerUnits.forEach(function(u){ addUnit(g, u[0], g.fac, u[1], u[2]); });
+  if(m.hero && !m.playerUnits.some(function(u){ return u[0]===FAC_UNITS[g.fac].hero; }))
+    addUnit(g, FAC_UNITS[g.fac].hero, g.fac, 3, 8);
+  m.enemyBlds.forEach(function(b){ addBld(g, b[0], g.efac, b[1], b[2], true); });
+  m.enemyUnits.forEach(function(u){ addUnit(g, u[0], g.efac, u[1], u[2], true); });
+  return g;
+}
+function unnest(g, u){
+  if(u.air) return;
+  var tries=0;
+  while(blockedAt(g,u.x,u.y,u)&&tries<40){
+    tries++;
+    var a=tries*2.39996, r=8+tries*3;
+    var nx=u.x+Math.cos(a)*r, ny=u.y+Math.sin(a)*r;
+    if(!blockedAt(g,nx,ny,u)){ u.x=clamp(nx,10,MAP_PX_W-10); u.y=clamp(ny,MAP_TOP+10,MAP_TOP+MAP_PX_H-10); break; }
+  }
+  u.gx=u.x; u.gy=u.y;
+}
+function addUnit(g, type, fac, tx, ty, guard){
+  var t=UNITS[type]; if(!t) return null;
+  var u={ id:uid++, type:type, fac:fac, x:(tx+0.5)*TILE, y:MAP_TOP+(ty+0.5)*TILE,
+    hp:t.hp, maxHp:t.hp, cd:0, tx:0, ty:0, hasOrder:false, atkMove:false, tgt:null,
+    guard:!!guard, gx:(tx+0.5)*TILE, gy:MAP_TOP+(ty+0.5)*TILE, air:!!t.air, dead:false };
+  // 出生点若压在建筑里（波次刷在兵营上等），就近挪到空地，免得被活埋
+  unnest(g,u);
+  g.units.push(u); return u;
+}
+function addBld(g, type, fac, tx, ty, instant){
+  var t=BUILDINGS[type]; if(!t) return null;
+  var b={ id:uid++, type:type, fac:fac, tx:tx, ty:ty, w:t.w*TILE, h:t.h*TILE,
+    x:tx*TILE, y:MAP_TOP+ty*TILE, hp:t.hp, maxHp:t.hp, cd:0, prod:null, buildT:instant?0:t.time,
+    dead:false };
+  g.blds.push(b); return b;
+}
+function bldAt(g, tx, ty, w, h){
+  for(var i=0;i<g.blds.length;i++){ var b=g.blds[i]; if(b.dead) continue;
+    if(tx < b.tx+b.w/TILE && tx+w > b.tx && ty < b.ty+b.h/TILE && ty+h > b.ty) return b; }
+  return null;
+}
+function oreAt(g, tx, ty){
+  for(var i=0;i<g.ore.length;i++){ var o=g.ore[i]; if(o.amt>0 && o.tx===tx && o.ty===ty) return o; }
+  return null;
+}
+function freeTile(g, tx, ty, w, h){
+  if(tx<0||ty<0||tx+w>MAP_W||ty+h>MAP_H) return false;
+  for(var x=tx;x<tx+w;x++) for(var y=ty;y<ty+h;y++){ if(bldAt(g,x,y,1,1)||oreAt(g,x,y)) return false; }
+  return true;
+}
+function findSpot(g, w, h){
+  var hub=null; for(var i=0;i<g.blds.length;i++) if(g.blds[i].fac===g.fac&&g.blds[i].type==='hub'&&!g.blds[i].dead) hub=g.blds[i];
+  var cx=hub?hub.tx:1, cy=hub?hub.ty:9;
+  for(var r=1;r<12;r++) for(var dy=-r;dy<=r;dy++) for(var dx=-r;dx<=r;dx++){
+    if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
+    var tx=cx+dx, ty=cy+dy; if(!freeTile(g,tx,ty,w,h)) continue;
+    // 别把站着部队的地块盖掉
+    var ok=true;
+    for(var k=0;k<g.units.length;k++){ var u=g.units[k]; if(u.dead) continue;
+      if(u.x>tx*TILE-6&&u.x<(tx+w)*TILE+6&&u.y>MAP_TOP+ty*TILE-6&&u.y<MAP_TOP+(ty+h)*TILE+6){ ok=false; break; } }
+    if(ok) return {tx:tx,ty:ty};
+  }
+  return null;
+}
+function powerState(g){
+  var prod=0, use=0;
+  g.blds.forEach(function(b){ if(b.dead||b.buildT>0) return;
+    var p=BUILDINGS[b.type].power; if(p>0) prod+=p; else use-=p; });
+  return {prod:prod, use:use, ok:prod>=use};
+}
+function canAfford(g, cost){ return g.credits>=cost; }
+function buildBuilding(g, type){
+  var t=BUILDINGS[type]; if(!t||!canAfford(g,t.cost)) return null;
+  var spot=findSpot(g, t.w, t.h); if(!spot) return null;
+  g.credits-=t.cost; var b=addBld(g, type, g.fac, spot.tx, spot.ty, false); g.built++;
+  return b;
+}
+function recruitUnit(g, type){
+  var t=UNITS[type]; if(!t||!canAfford(g,t.cost)) return false;
+  // 英雄每方同时只能有 1 名在场
+  if(t.kind==='hero'){
+    var heroAlive=g.units.some(function(u){ return u.fac===g.fac&&!u.dead&&u.type===type; });
+    if(heroAlive) return false;
+  }
+  var prodBld=null;
+  var want = (t.kind==='inf'||t.kind==='hero') ? 'barracks' : 'factory';
+  for(var i=0;i<g.blds.length;i++){ var b=g.blds[i];
+    if(b.fac===g.fac&&!b.dead&&b.type===want&&b.buildT<=0&&!b.prod){ prodBld=b; break; } }
+  if(!prodBld) return false;
+  g.credits-=t.cost; prodBld.prod={type:type, t:t.time}; return true;
+}
+function useSuper(g){
+  if(g.superCd>0) return false;
+  var has=false; for(var i=0;i<g.blds.length;i++){ var b=g.blds[i];
+    if(b.fac===g.fac&&!b.dead&&b.type==='super'&&b.buildT<=0){ has=true; break; } }
+  if(!has) return false;
+  g.superCd=SUPER[g.fac].cd;
+  if(g.fac==='soviet'){ g.ironT=SUPER.soviet.dur; }
+  else { var cx=g.cursor.x, cy=g.cursor.y;
+    g.sel.forEach(function(id){ var u=unitById(g,id); if(u&&!u.dead){ u.x=clamp(cx+(Math.random()*40-20),15,MAP_PX_W-15); u.y=clamp(cy+(Math.random()*40-20),MAP_TOP+15,MAP_TOP+MAP_PX_H-15); u.hasOrder=false; u.tgt=null; } });
+  }
+  return true;
+}
+function unitById(g,id){ for(var i=0;i<g.units.length;i++) if(g.units[i].id===id) return g.units[i]; return null; }
+function bldById(g,id){ for(var i=0;i<g.blds.length;i++) if(g.blds[i].id===id) return g.blds[i]; return null; }
+function playerHub(g){ for(var i=0;i<g.blds.length;i++){ var b=g.blds[i]; if(b.fac===g.fac&&b.type==='hub'&&!b.dead) return b; } return null; }
+function enemyHub(g){ for(var i=0;i<g.blds.length;i++){ var b=g.blds[i]; if(b.fac===g.efac&&b.type==='hub'&&!b.dead) return b; } return null; }
+function enemyBldsAlive(g){ var n=0; for(var i=0;i<g.blds.length;i++) if(g.blds[i].fac===g.efac&&!g.blds[i].dead) n++; return n; }
+function dmgMul(att, def){
+  var m=1;
+  if(att.kind==='veh' && def.isBld) m*=1.5; // 载具攻坚：对建筑 1.5 倍
+  if(att.vsVeh && def.kind==='veh') m*=att.vsVeh;
+  if(att.vsInf && def.kind==='inf') m*=att.vsInf;
+  if(att.vsBld && def.isBld) m*=att.vsBld;
+  return m;
+}
+function inRange(a, b){
+  var bx = b.x!==undefined?b.x:b.tx*TILE+b.w/2, by = b.y!==undefined?b.y:b.ty*TILE+b.h/2+MAP_TOP;
+  return dist(a.x,a.y,bx,by);
+}
+function acquireTarget(g, u, preferBld){
+  var t=UNITS[u.type], best=null, bd=1e9;
+  var aggro=t.rng+10;
+  // 集火：优先打队友已经在打的目标（集火秒人，不各打各的）
+  for(var fi=0;fi<g.units.length;fi++){ var f=g.units[fi];
+    if(f.fac!==u.fac||f.dead||!f.tgt) continue;
+    var ft=f.tgt.ref; if(!ft||ft.dead) continue;
+    if(f.tgt.kind==='unit'){
+      if(ft.air && !t.aa) continue;
+      if(dist(u.x,u.y,ft.x,ft.y)<aggro) return {kind:'unit', ref:ft};
+    } else if(preferBld){
+      if(distToBld(u,ft)<aggro) return {kind:'bld', ref:ft};
+    }
+  }
+  if(preferBld){
+    // 进攻模式：优先打建筑（拆基地），只在射程内自卫打人
+    for(var j=0;j<g.blds.length;j++){ var b=g.blds[j];
+      if(b.fac===u.fac||b.dead) continue;
+      var d2=distToBld(u,b); if(d2<aggro && d2<bd){ bd=d2; best={kind:'bld', ref:b}; }
+    }
+    if(best) return best;
+    for(var i=0;i<g.units.length;i++){ var e=g.units[i];
+      if(e.fac===u.fac||e.dead) continue;
+      if(e.air && !t.aa) continue;
+      var d=dist(u.x,u.y,e.x,e.y); if(d<t.rng && d<bd){ bd=d; best={kind:'unit', ref:e}; }
+    }
+    return best;
+  }
+  for(var i2=0;i2<g.units.length;i2++){ var e2=g.units[i2];
+    if(e2.fac===u.fac||e2.dead) continue;
+    if(e2.air && !t.aa) continue;
+    var d3=dist(u.x,u.y,e2.x,e2.y); if(d3<aggro && d3<bd){ bd=d3; best={kind:'unit', ref:e2}; }
+  }
+  for(var j2=0;j2<g.blds.length;j2++){ var b2=g.blds[j2];
+    if(b2.fac===u.fac||b2.dead) continue;
+    var d4=distToBld(u,b2); if(d4<aggro && d4<bd){ bd=d4; best={kind:'bld', ref:b2}; }
+  }
+  return best;
+}
+function blockedAt(g, x, y, self){
+  if(self.air) return false;
+  for(var i=0;i<g.blds.length;i++){ var b=g.blds[i]; if(b.dead) continue;
+    if(x>b.x-4 && x<b.x+b.w+4 && y>b.y-4 && y<b.y+b.h+4) return true; }
+  return false;
+}
+function distToBld(u, b){
+  var cx=clamp(u.x, b.x, b.x+b.w), cy=clamp(u.y, b.y, b.y+b.h);
+  return dist(u.x, u.y, cx, cy);
+}
+function moveUnit(g, u, dt){
+  var t=UNITS[u.type];
+  var dx=u.tx-u.x, dy=u.ty-u.y, d=Math.sqrt(dx*dx+dy*dy);
+  if(d<3){ u.hasOrder=false; return; }
+  var step=t.spd*dt;
+  var baseAng=Math.atan2(dy,dx);
+  var inside=blockedAt(g,u.x,u.y,u); // 若已被建筑压住，先逃出来再说
+  // 8 向贪心绕障：按与目标夹角由小到大尝试方向，贴墙滑行绕过建筑
+  var offs=[0, Math.PI/4, -Math.PI/4, Math.PI/2, -Math.PI/2, 3*Math.PI/4, -3*Math.PI/4, Math.PI];
+  for(var i=0;i<offs.length;i++){
+    var a=baseAng+offs[i];
+    var nx=u.x+Math.cos(a)*step, ny=u.y+Math.sin(a)*step;
+    if(inside||!blockedAt(g,nx,ny,u)){
+      u.x=clamp(nx,10,MAP_PX_W-10); u.y=clamp(ny,MAP_TOP+10,MAP_TOP+MAP_PX_H-10); return;
+    }
+  }
+  u.hasOrder=false;
+}
+function damageUnit(g, u, dmg){
+  if(u.fac===g.fac && g.ironT>0) return;
+  u.hp-=dmg; if(u.hp<=0){ u.dead=true; if(u.fac===g.efac) g.kills++; else g.lost++; }
+}
+function damageBld(g, b, dmg){
+  b.hp-=dmg; if(b.hp<=0){ b.dead=true; if(b.fac===g.efac) g.kills++; else g.lost++; }
+}
+function attackOnce(g, u, tgt){
+  var t=UNITS[u.type];
+  var tx, ty, d;
+  if(tgt.kind==='unit'){ tx=tgt.ref.x; ty=tgt.ref.y; d=dist(u.x,u.y,tx,ty); }
+  else { tx=clamp(u.x, tgt.ref.x, tgt.ref.x+tgt.ref.w); ty=clamp(u.y, tgt.ref.y, tgt.ref.y+tgt.ref.h); d=distToBld(u,tgt.ref); }
+  if(d>t.rng){
+    // 追击缰绳：非进攻命令的单位不追出家门 120px（贴着防御塔打，免得追进敌方守军射程白送）
+    if(!u.atkMove){
+      var hubL=playerHub(g);
+      var ax=u.guard?u.gx:(hubL?hubL.x+hubL.w/2:u.x);
+      var ay=u.guard?u.gy:(hubL?hubL.y+hubL.h/2:u.y);
+      if(dist(tx,ty,ax,ay)>120){ u.tgt=null; u.hasOrder=false; return; }
+    }
+    u.tx=tx; u.ty=ty; u.hasOrder=true; moveUnit(g,u,1/30); return; }
+  if(u.cd>0) return;
+  u.cd=t.int;
+  var mul = tgt.kind==='unit'?dmgMul(t,UNITS[tgt.ref.type]):dmgMul(t,{kind:'veh',isBld:true});
+  var dmg=t.dmg*mul*(u.fac===g.fac?g.diff.pdmg:g.diff.edmg);
+  if(tgt.kind==='unit') damageUnit(g, tgt.ref, dmg); else damageBld(g, tgt.ref, dmg);
+  g.tracers.push({x1:u.x,y1:u.y,x2:tx,y2:ty,t:0.12,fac:u.fac});
+  if(tgt.kind==='unit'&&tgt.ref.dead) u.tgt=null;
+  if(tgt.kind==='bld'&&tgt.ref.dead) u.tgt=null;
+}
+function step(g, dt){
+  if(g.state!=='play') return;
+  g.time+=dt;
+  if(g.ironT>0) g.ironT-=dt;
+  if(g.superCd>0) g.superCd-=dt;
+  if(!g.tracers) g.tracers=[];
+  for(var i=g.tracers.length-1;i>=0;i--){ g.tracers[i].t-=dt; if(g.tracers[i].t<=0) g.tracers.splice(i,1); }
+  // 经济：精炼厂采金（每座每秒 +20）；指挥中心另有 +5/s 总部拨款，断矿也不至于彻底断粮
+  var ps=powerState(g), speedMul=ps.ok?1:0.5;
+  var refs=0; g.blds.forEach(function(b){ if(b.fac===g.fac&&!b.dead&&b.type==='refinery'&&b.buildT<=0) refs++; });
+  if(playerHub(g)) g.credits+=5*dt;
+  if(refs>0){
+    var inc=20*refs*dt, got=0;
+    for(var k=0;k<g.ore.length&&got<inc;k++){ var o=g.ore[k]; if(o.amt>0){ var take=Math.min(o.amt, inc-got); o.amt-=take; got+=take; } }
+    g.credits+=got;
+  }
+  // 建造进度与生产队列
+  g.blds.forEach(function(b){
+    if(b.dead) return;
+    if(b.buildT>0){ b.buildT-=dt*speedMul; if(b.buildT<=0){ b.buildT=0; b.hp=b.maxHp; } return; }
+    if(b.prod){ b.prod.t-=dt*speedMul;
+      if(b.prod.t<=0){ var ty=b.type==='barracks'?'inf':'veh';
+        var u=addUnit(g, b.prod.type, b.fac, b.tx, b.ty+ (b.h/TILE) );
+        if(u){ u.x=clamp(b.x+b.w/2, 15, MAP_PX_W-15); u.y=clamp(b.y+b.h+18, MAP_TOP+15, MAP_TOP+MAP_PX_H-15); unnest(g,u); }
+        b.prod=null; } }
+    if(b.type==='turret'&&b.fac){
+      var td=BUILDINGS.turret;
+      if(b.cd>0) b.cd-=dt;
+      if(b.cd<=0){
+        var best=null, bd=1e9;
+        for(var j=0;j<g.units.length;j++){ var e=g.units[j];
+          if(e.fac===b.fac||e.dead) continue;
+          if(e.air && b.fac===g.fac) { /* 塔可对空 */ }
+          var d=dist(b.x+b.w/2,b.y+b.h/2,e.x,e.y);
+          if(d<td.rng&&d<bd){ bd=d; best=e; } }
+        if(best){ b.cd=td.int;
+          var dm=td.dmg*(b.fac===g.fac?g.diff.pdmg:g.diff.edmg);
+          damageUnit(g, best, dm);
+          g.tracers.push({x1:b.x+b.w/2,y1:b.y+b.h/2,x2:best.x,y2:best.y,t:0.12,fac:b.fac});
+        }
+      }
+    }
+  });
+  // 单位行动
+  g.units.forEach(function(u){
+    if(u.dead) return;
+    var t=UNITS[u.type];
+    if(u.cd>0) u.cd-=dt;
+    if(u.tgt){
+      var tr=u.tgt.ref;
+      if((u.tgt.kind==='unit'&&tr.dead)||(u.tgt.kind==='bld'&&tr.dead)){ u.tgt=null; }
+      else { attackOnce(g, u, u.tgt); return; }
+    }
+    // 进攻途中打完目标，继续向进攻集结点前进
+    if(u.atkMove && u.ax!==undefined && !u.hasOrder && (Math.abs(u.x-u.ax)>6||Math.abs(u.y-u.ay)>6)){
+      u.tx=u.ax; u.ty=u.ay; u.hasOrder=true;
+    }
+    if(u.fac===g.efac && u.guard){
+      var near=acquireTarget(g,u);
+      if(near){ u.tgt=near; attackOnce(g,u,near); return; }
+      if(dist(u.x,u.y,u.gx,u.gy)>8){ u.tx=u.gx; u.ty=u.gy; u.hasOrder=true; moveUnit(g,u,dt); }
+      return;
+    }
+    if(u.hasOrder){ moveUnit(g,u,dt);
+      if(u.atkMove){ var en=acquireTarget(g,u,true); if(en){ u.tgt=en; } }
+      return;
+    }
+    // 基地防御：敌军逼近指挥中心（200px 内）时，闲置的我军主动迎击
+    if(!u.hasOrder && u.fac===g.fac){
+      var hubD=playerHub(g);
+      if(hubD){ var threat=null, td=1e9;
+        for(var ti=0;ti<g.units.length;ti++){ var te=g.units[ti];
+          if(te.fac===g.fac||te.dead) continue;
+          var dth=dist(te.x,te.y,hubD.x+hubD.w/2,hubD.y+hubD.h/2);
+          if(dth<200&&dth<td){ td=dth; threat=te; } }
+        if(threat){ u.hasOrder=true; u.atkMove=true; u.ax=threat.x; u.ay=threat.y; u.tx=threat.x; u.ty=threat.y; }
+      }
+    }
+    var auto=acquireTarget(g,u);
+    if(auto){ u.tgt=auto; attackOnce(g,u,auto); }
+  });
+  g.units=g.units.filter(function(u){ return !u.dead; });
+  g.blds=g.blds.filter(function(b){ return !b.dead; });
+  // 敌军波次（非防守关：波次是压力不是主力，总数封顶 5 波、每波不超 3–4 人）
+  var m=g.mission;
+  var waveCap=m.obj==='defend'?99:5;
+  if(m.waves && g.waveIdx<Math.min(m.waves.count, waveCap)){
+    g.waveTimer-=dt;
+    if(g.waveTimer<=0){
+      g.waveIdx++;
+      g.waveTimer=m.waves.interval;
+      var n=Math.max(1, Math.round(m.waves.size*g.diff.wave));
+      if(m.obj!=='defend') n=Math.min(n, m.no>=6?4:3);
+      var ex=13, ey=1;
+      for(var w=0;w<n;w++){
+        var wt=m.waves.types[w%m.waves.types.length];
+        var u2=addUnit(g, wt, g.efac, ex+(w%2), ey+Math.floor(w/2));
+        if(u2){ var hub=playerHub(g);
+          if(hub){ u2.tx=hub.x+hub.w/2; u2.ty=hub.y+hub.h/2; u2.hasOrder=true; u2.atkMove=true; } }
+      }
+    }
+  }
+  // （基地警报已移除：实测它会把守军引到开阔地白白送死；波次走到指挥中心附近时，守军按自身索敌范围自然迎击即可）
+  // 胜负判定
+  var hub=playerHub(g);
+  if(!hub){ g.state='lose'; g.loseReason='指挥中心被摧毁。'; return; }
+  if(m.obj==='destroy' && enemyBldsAlive(g)===0){ g.state='win'; return; }
+  if(m.obj==='target'){
+    var left=false; for(var q=0;q<g.blds.length;q++){ var bb=g.blds[q];
+      if(bb.fac===g.efac&&bb.type===m.targetType&&!bb.dead){ left=true; break; } }
+    if(!left){ g.state='win'; return; }
+  }
+  if(m.obj==='defend' && g.time>=m.defendTime){ g.state='win'; return; }
+  var myUnits=g.units.filter(function(u){ return u.fac===g.fac; }).length;
+  var myProd=g.blds.some(function(b){ return b.fac===g.fac&&(b.type==='barracks'||b.type==='factory'); });
+  if(myUnits===0 && !myProd && g.credits<100){ g.state='lose'; g.loseReason='部队全灭，无力再战。'; }
+}
+function serialize(g){
+  return JSON.stringify({ mission:g.mission.id, diff:g.diffName, credits:Math.floor(g.credits),
+    time:Math.floor(g.time), kills:g.kills, waveIdx:g.waveIdx,
+    units:g.units.map(function(u){ return {t:u.type,f:u.fac,x:Math.round(u.x),y:Math.round(u.y),hp:Math.round(u.hp)}; }),
+    blds:g.blds.map(function(b){ return {t:b.type,f:b.fac,tx:b.tx,ty:b.ty,hp:Math.round(b.hp)}; }),
+    ore:g.ore.map(function(o){ return o.amt; }) });
+}
+function saveProgress(g){
+  try{ localStorage.setItem(SAVE_KEY+'-mid', serialize(g)); }catch(e){}
+}
+
+// ---------- 自动玩家（脚本化自玩用：真实下令、真实战斗，不跳关） ----------
+function botThink(g){
+  if(g.state!=='play') return;
+  g.botT-=1/30;
+  var fac=g.fac, m=g.mission;
+  var blds=g.blds.filter(function(b){ return b.fac===fac&&!b.dead; });
+  function has(type){ return blds.some(function(b){ return b.type===type; }); }
+  function count(type){ var n=0; blds.forEach(function(b){ if(b.type===type) n++; }); return n; }
+  if(g.botT<=0){
+    g.botT=1;
+    // 经济与基建（先塔后矿：防御塔是前期保命关键）
+    var oreLeft=g.ore.reduce(function(a,o){ return a+o.amt; },0);
+    if(m.obj!=='defend' && m.no>=3 && count('turret')<2 && g.credits>=600) buildBuilding(g,'turret');
+    else if(m.obj!=='defend' && m.no>=6 && count('turret')<3 && g.credits>=600) buildBuilding(g,'turret');
+    else if(count('refinery')<2 && oreLeft>500 && g.credits>=800) buildBuilding(g,'refinery');
+    else if(!powerState(g).ok && g.credits>=400) buildBuilding(g,'plant');
+    else if(!has('barracks') && g.credits>=500) buildBuilding(g,'barracks');
+    else if(m.no>=4 && count('barracks')<2 && g.credits>=500) buildBuilding(g,'barracks');
+    else if(m.no>=2 && !has('factory') && g.credits>=1000) buildBuilding(g,'factory');
+    else if(m.no>=4 && !has('super') && g.credits>=1500) buildBuilding(g,'super');
+    else if(m.obj==='defend' && count('turret')<3 && g.credits>=600) buildBuilding(g,'turret');
+    // 生产（部队上限 40 人，避免无意义堆兵；防御塔没凑够时先攒钱造塔，少征兵）
+    var infList=FAC_UNITS[fac].inf, vehList=FAC_UNITS[fac].veh;
+    // 载具循环：主战坦克占一半（便宜量大，攻坚主力）
+    var vehCycle=fac==='soviet'?['hammer','hammer','sickle','apocalypse','kirov']:['guardian','guardian','ifv','athena','century'];
+    var armyNow=g.units.filter(function(u){ return u.fac===fac&&!u.dead; }).length;
+    var turretTarget=m.obj==='defend'?3:(m.no>=6?3:(m.no>=3?2:0));
+    var savingForTurret=count('turret')<turretTarget&&g.credits<600;
+    blds.forEach(function(b){
+      if(b.buildT>0||b.prod) return;
+      if(armyNow>=40) return;
+      if(savingForTurret) return;
+      if(b.type==='barracks'){
+        var heroAlive=g.units.some(function(u){ return u.fac===fac&&u.type===FAC_UNITS[fac].hero; });
+        if(m.hero&&!heroAlive){ recruitUnit(g, FAC_UNITS[fac].hero); return; }
+        var t=infList[(g.recIdx=(g.recIdx||0))%infList.length]; g.recIdx=(g.recIdx||0)+1;
+        recruitUnit(g,t);
+      } else if(b.type==='factory'){
+        var vt=vehCycle[(g.vehIdx=(g.vehIdx||0))%vehCycle.length]; g.vehIdx=(g.vehIdx||0)+1;
+        recruitUnit(g,vt);
+      }
+    });
+    // 超级武器
+    if(g.superCd<=0 && has('super')){
+      if(fac==='soviet'){
+        var nearEnemy=g.units.some(function(u){ return u.fac===fac&&!u.dead&&enemyHub(g)&&dist(u.x,u.y,enemyHub(g).x+enemyHub(g).w/2,enemyHub(g).y+enemyHub(g).h/2)<260; });
+        if(nearEnemy) useSuper(g);
+      } else {
+        // 超时空：只在集结了足够进攻部队、且开局 60 秒后才传送，免得把开局小队白送进敌阵
+        var army=g.units.filter(function(u){ return u.fac===fac&&!u.dead; });
+        var eh=enemyHub(g);
+        if(army.length>=12&&eh&&g.time>60){ g.cursor={x:eh.x+eh.w/2, y:eh.y+eh.h/2}; g.sel=army.map(function(u){ return u.id; }); useSuper(g); }
+      }
+    }
+  }
+  // 进攻指挥：集结够数才出击，出击后 45 秒内不再派新兵添油（新兵留守）
+  g.botPhase-=1/30;
+  if(g.atkCd>0) g.atkCd-=1/30;
+  if(g.botPhase<=0){
+    g.botPhase=6;
+    var army=g.units.filter(function(u){ return u.fac===fac&&!u.dead; });
+    var vehN=army.filter(function(u){ return UNITS[u.type].kind!=='inf'; }).length;
+    var threshold=8+2*m.no;
+    // 老家告急（指挥中心半血以下且敌军已摸到家门口）：全军回援，20 秒内不再出击
+    var hub0=playerHub(g);
+    var underAttack=hub0&&hub0.hp<hub0.maxHp*0.5&&g.units.some(function(u){ return u.fac===g.efac&&!u.dead&&dist(u.x,u.y,hub0.x+hub0.w/2,hub0.y+hub0.h/2)<220; });
+    if(underAttack&&hub0){
+      army.forEach(function(u){ u.ax=hub0.x+hub0.w/2+(u.id%5)*16-32; u.ay=hub0.y+hub0.h/2+(u.id%3)*16-16; u.tx=u.ax; u.ty=u.ay; u.hasOrder=true; u.atkMove=true; u.tgt=null; });
+      g.atkCd=20;
+      return;
+    }
+    // 载具门槛只在能造载具时生效：工厂没了就别等坦克，步兵照样能推；240 秒后无论如何总攻
+    var hasFactory=blds.some(function(b){ return b.type==='factory'; });
+    if(m.obj!=='defend' && g.atkCd<=0 && (army.length>=threshold || g.time>180)
+       && (m.no<5 || vehN>=4 || !hasFactory || g.time>240)){
+      var dest=null;
+      if(m.obj==='target'){ for(var i=0;i<g.blds.length;i++){ var b=g.blds[i]; if(b.fac===g.efac&&b.type===m.targetType&&!b.dead){ dest=b; break; } } }
+      if(!dest) dest=enemyHub(g);
+      if(!dest){ for(var j=0;j<g.blds.length;j++){ if(g.blds[j].fac===g.efac&&!g.blds[j].dead){ dest=g.blds[j]; break; } } }
+      if(dest){ var dx=dest.x+dest.w/2, dy=dest.y+dest.h/2;
+        // 空军留守：敌方还有防空（标枪/防空步兵/多功能步兵车/防御塔）时，飞机不进场，等地面部队拔掉防空再上
+        var enemyAA=false;
+        g.units.forEach(function(e){ if(e.fac===g.efac&&!e.dead&&UNITS[e.type].aa) enemyAA=true; });
+        g.blds.forEach(function(b){ if(b.fac===g.efac&&!b.dead&&b.type==='turret') enemyAA=true; });
+        // 留一支守军看家（军队够大时才留 40%，否则全军出击——免得小部队全被扣下、谁也不去打）
+        var guardN=army.length>10?Math.min(10, Math.max(4, Math.floor(army.length*0.4))):0;
+        var sorted=army.slice().sort(function(a,b){ var hub=playerHub(g); var da=hub?dist(a.x,a.y,hub.x,hub.y):0, db=hub?dist(b.x,b.y,hub.x,hub.y):0; return da-db; });
+        var stay={}; sorted.slice(0,guardN).forEach(function(u){ stay[u.id]=true; });
+        army.forEach(function(u){ if(stay[u.id]) return;
+          if(enemyAA && UNITS[u.type].air) return; // 空军留守
+          u.ax=dx+(u.id%5)*14-28; u.ay=dy+(u.id%3)*14-14; u.tx=u.ax; u.ty=u.ay; u.hasOrder=true; u.atkMove=true; u.tgt=null; });
+        g.atkCd=30;
+      }
+    } else if(m.obj==='defend'){
+      var hub=playerHub(g);
+      if(hub){ army.forEach(function(u){ if(!u.hasOrder){ u.ax=hub.x+hub.w/2+(u.id%5)*16-32; u.ay=hub.y+hub.h/2+40; u.tx=u.ax; u.ty=u.ay; u.hasOrder=true; u.atkMove=true; } }); }
+    }
+  }
+}
+function autoPlay(g, opts){
+  opts=opts||{};
+  var maxTicks=opts.maxTicks||36000, ticks=0;
+  if(g.state==='brief') g.state='play';
+  while(g.state==='play' && ticks<maxTicks){ botThink(g); step(g,1/30); ticks++; }
+  return { ticks:ticks, state:g.state, time:Math.round(g.time), kills:g.kills, lost:g.lost,
+    credits:Math.floor(g.credits), units:g.units.filter(function(u){ return u.fac===g.fac; }).length };
+}
+function playCampaign(diffName){
+  var res=[];
+  MISSIONS.forEach(function(m){
+    var g=newGame(m.id, diffName);
+    var r=autoPlay(g, {maxTicks:54000});
+    res.push({id:m.id, name:m.name, state:r.state, ticks:r.ticks, time:r.time, kills:r.kills});
+  });
+  return res;
+}
+
+// ---------- 渲染 ----------
+var ctx=null;
+function getCtx(){ if(!ctx){ var c=el('stage'); if(c) ctx=c.getContext('2d'); } return ctx; }
+function fmtTime(t){ var m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+(s<10?'0':'')+s; }
+function objText(g){
+  var m=g.mission;
+  if(m.obj==='destroy') return '目标：摧毁敌方全部建筑（剩 '+enemyBldsAlive(g)+'）';
+  if(m.obj==='target') return '目标：摧毁敌方'+BUILDINGS[m.targetType].name;
+  return '目标：守住指挥中心 '+Math.max(0,Math.ceil(m.defendTime-g.time))+'s';
+}
+function draw(g){
+  var c=getCtx(); if(!c||!g) return;
+  c.clearRect(0,0,480,640);
+  c.fillStyle='#0c0f08'; c.fillRect(0,0,480,640);
+  // HUD
+  c.fillStyle='#141a10'; c.fillRect(0,0,480,HUD_H);
+  c.fillStyle='#e8b13c'; c.font='bold 14px sans-serif'; c.textAlign='left';
+  c.fillText('$ '+Math.floor(g.credits), 8, 19);
+  var ps=powerState(g);
+  c.fillStyle=ps.ok?'#9fd08a':'#ff5a4a';
+  c.fillText('电力 '+ps.prod+'/'+ps.use+(ps.ok?'':' 缺电!'), 110, 19);
+  c.fillStyle='#e8e4d8'; c.font='12px sans-serif';
+  c.fillText('⏱ '+fmtTime(g.time)+'  击杀 '+g.kills, 250, 19);
+  c.fillStyle='#e8b13c';
+  c.fillText((g.mission.camp==='soviet'?'苏联':'盟军')+' · 第'+g.mission.no+'关 '+g.mission.name+'  '+objText(g), 8, 39);
+  // 地图底
+  for(var ty=0;ty<MAP_H;ty++) for(var tx=0;tx<MAP_W;tx++){
+    c.fillStyle=(tx+ty)%2?'#1a2410':'#16200d';
+    c.fillRect(tx*TILE, MAP_TOP+ty*TILE, TILE, TILE);
+  }
+  c.strokeStyle='rgba(255,255,255,0.04)';
+  for(var gx=0;gx<=MAP_W;gx++){ c.beginPath(); c.moveTo(gx*TILE,MAP_TOP); c.lineTo(gx*TILE,MAP_TOP+MAP_PX_H); c.stroke(); }
+  for(var gy=0;gy<=MAP_H;gy++){ c.beginPath(); c.moveTo(0,MAP_TOP+gy*TILE); c.lineTo(MAP_PX_W,MAP_TOP+gy*TILE); c.stroke(); }
+  // 矿场
+  g.ore.forEach(function(o){
+    if(o.amt<=0) return;
+    var cx=o.tx*TILE+15, cy=MAP_TOP+o.ty*TILE+15;
+    c.fillStyle='#8a6d1f'; c.beginPath(); c.arc(cx,cy,12,0,7); c.fill();
+    c.fillStyle='#ffd94a';
+    for(var i=0;i<5;i++){ c.beginPath(); c.arc(cx-6+(i%3)*6, cy-5+Math.floor(i/3)*9, 2.4, 0, 7); c.fill(); }
+  });
+  // 建筑
+  g.blds.forEach(function(b){
+    var t=BUILDINGS[b.type];
+    var col=b.fac==='soviet'?'#8a2a20':(b.fac==='allied'?'#1d4f8a':'#555');
+    c.fillStyle=col; c.fillRect(b.x+1,b.y+1,b.w-2,b.h-2);
+    c.strokeStyle=b.fac===g.fac?'#e8b13c':'#ff5a4a'; c.lineWidth=1;
+    c.strokeRect(b.x+1,b.y+1,b.w-2,b.h-2);
+    c.fillStyle='#f5e6c0'; c.font='bold 13px sans-serif'; c.textAlign='center';
+    c.fillText(t.glyph, b.x+b.w/2, b.y+b.h/2+5);
+    c.fillStyle='rgba(0,0,0,0.6)'; c.fillRect(b.x, b.y-6, b.w, 4);
+    c.fillStyle=b.hp/b.maxHp>0.4?'#7fd07f':'#ff5a4a';
+    c.fillRect(b.x, b.y-6, b.w*b.hp/b.maxHp, 4);
+    if(b.buildT>0){ c.fillStyle='#e8b13c'; c.font='10px sans-serif'; c.fillText('建造中', b.x+b.w/2, b.y+b.h+10); }
+    else if(b.prod){ c.fillStyle='#9fd0ff'; c.font='10px sans-serif'; c.fillText(UNITS[b.prod.type].name+' '+Math.ceil(b.prod.t)+'s', b.x+b.w/2, b.y+b.h+10); }
+  });
+  // 弹道
+  (g.tracers||[]).forEach(function(tr){
+    c.strokeStyle=tr.fac===g.fac?'rgba(255,220,120,0.9)':'rgba(255,90,70,0.9)';
+    c.lineWidth=1.5; c.beginPath(); c.moveTo(tr.x1,tr.y1); c.lineTo(tr.x2,tr.y2); c.stroke();
+  });
+  // 单位
+  g.units.forEach(function(u){
+    var t=UNITS[u.type];
+    var col=u.fac==='soviet'?'#c0392b':'#2f7bff';
+    var r=t.kind==='air'?13:(t.kind==='veh'?11:8);
+    if(t.air){ c.fillStyle='rgba(0,0,0,0.4)'; c.beginPath(); c.ellipse(u.x+4,u.y+8,r,4,0,0,7); c.fill(); }
+    c.fillStyle=col; c.beginPath(); c.arc(u.x,u.y,r,0,7); c.fill();
+    c.strokeStyle=g.sel.indexOf(u.id)>=0?'#ffd94a':(u.fac===g.fac?'#e8e4d8':'#222');
+    c.lineWidth=g.sel.indexOf(u.id)>=0?2.5:1;
+    c.beginPath(); c.arc(u.x,u.y,r,0,7); c.stroke();
+    if(t.kind==='hero'){ c.strokeStyle='#ffd94a'; c.lineWidth=1.5; c.beginPath(); c.arc(u.x,u.y,r+3,0,7); c.stroke(); }
+    c.fillStyle='#fff'; c.font='bold '+(r>10?12:10)+'px sans-serif'; c.textAlign='center';
+    c.fillText(t.glyph, u.x, u.y+4);
+    if(u.hp<u.maxHp){ c.fillStyle='rgba(0,0,0,0.6)'; c.fillRect(u.x-r, u.y-r-6, r*2, 3);
+      c.fillStyle='#7fd07f'; c.fillRect(u.x-r, u.y-r-6, r*2*u.hp/u.maxHp, 3); }
+  });
+  // 光标
+  if(g.state==='play'){
+    c.strokeStyle='#ffd94a'; c.lineWidth=1.5;
+    var cx=g.cursor.x, cy=g.cursor.y;
+    c.beginPath(); c.moveTo(cx-10,cy); c.lineTo(cx+10,cy); c.moveTo(cx,cy-10); c.lineTo(cx,cy+10); c.stroke();
+    c.strokeRect(cx-13,cy-13,26,26);
+  }
+  if(g.ironT>0){ c.strokeStyle='rgba(255,217,74,0.8)'; c.lineWidth=3; c.strokeRect(2,MAP_TOP+2,MAP_PX_W-4,MAP_PX_H-4);
+    c.fillStyle='#ffd94a'; c.font='bold 13px sans-serif'; c.textAlign='center';
+    c.fillText('铁幕生效 '+Math.ceil(g.ironT)+'s', 240, MAP_TOP+22); }
+  if(g.state==='brief'){ c.fillStyle='rgba(0,0,0,0.45)'; c.fillRect(0,MAP_TOP,MAP_PX_W,MAP_PX_H); }
+  c.textAlign='left';
+}
+// ---------- 音效 ----------
+var AC=null;
+function beep(f,d,type,vol){
+  if(META.muted) return;
+  try{
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    var o=AC.createOscillator(), gn=AC.createGain();
+    o.type=type||'square'; o.frequency.value=f;
+    gn.gain.value=vol||0.05; o.connect(gn); gn.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime+(d||0.08));
+  }catch(e){}
+}
+// ---------- 界面 ----------
+var G=null, PAUSED=false, SEL_MISSION=null, SEL_CAMP='soviet';
+function show(id){
+  var ovs=document.querySelectorAll('.ovl');
+  for(var i=0;i<ovs.length;i++) ovs[i].classList.remove('on');
+  if(id){ var n=el(id); if(n) n.classList.add('on'); }
+}
+function toast(msg){
+  var t=el('toast'); if(!t) return;
+  t.textContent=msg; t.style.display='block';
+  setTimeout(function(){ t.style.display='none'; }, 2200);
+}
+function refreshStatus(){
+  var s=el('saveStatus'); if(!s) return;
+  var su=0, al=0;
+  MISSIONS.forEach(function(m){ if(META.done[m.id]){ if(m.camp==='soviet') su++; else al++; } });
+  s.textContent='存档：苏联 '+su+'/8 · 盟军 '+al+'/7 · 通关 '+META.completions+' 次';
+  var p=el('playStatus'); if(p) p.textContent=G?('第'+G.mission.no+'关 '+G.mission.name):'';
+}
+function refreshCampaigns(){
+  var box=el('campaignList'); if(!box) return; box.innerHTML='';
+  [['soviet','苏联战役','指挥红军，迎战盟军，8 关'],['allied','盟军战役','指挥盟军，反攻苏联，7 关']].forEach(function(cp){
+    var done=0; MISSIONS.forEach(function(m){ if(m.camp===cp[0]&&META.done[m.id]) done++; });
+    var d=document.createElement('div'); d.className='mbtn';
+    d.innerHTML='<span class="kb">'+cp[0]==='soviet'?'苏':'盟'+'</span>'+cp[1]+' <span class="r">'+done+'/'+(cp[0]==='soviet'?8:7)+' 关</span>';
+    d.onclick=function(){ SEL_CAMP=cp[0]; openMissions(); };
+    box.appendChild(d);
+  });
+}
+function openMissions(){
+  show('ovlMission');
+  el('missionCampName').textContent=SEL_CAMP==='soviet'?'苏联战役（8 关）':'盟军战役（7 关）';
+  var tabs=el('diffTabs'); tabs.innerHTML='';
+  Object.keys(DIFFS).forEach(function(k){
+    var b=document.createElement('div'); b.className='mbtn'+(META.difficulty===k?' sel':'');
+    b.textContent=DIFFS[k].name+' · '+DIFFS[k].label;
+    b.onclick=function(){ META.difficulty=k; storeMeta(META); openMissions(); };
+    tabs.appendChild(b);
+  });
+  var list=el('missionList'); list.innerHTML='';
+  var ms=MISSIONS.filter(function(m){ return m.camp===SEL_CAMP; });
+  ms.forEach(function(m){
+    var unlocked=m.no<=META.unlocked[SEL_CAMP];
+    var d=document.createElement('div');
+    d.className='mcell'+(SEL_MISSION===m.id?' sel':'')+(!unlocked?' locked':'');
+    d.innerHTML='<b>第'+m.no+'关 '+m.name+'</b><span>'+(m.obj==='destroy'?'摧毁敌方全部建筑':m.obj==='target'?'摧毁敌方'+BUILDINGS[m.targetType].name:'守住指挥中心 '+m.defendTime+' 秒')+(META.done[m.id]?' · ★已通关':'')+(unlocked?'':' · 未解锁')+'</span>';
+    d.onclick=function(){ if(!unlocked){ toast('先通关前一关解锁'); return; } SEL_MISSION=m.id; openMissions(); };
+    list.appendChild(d);
+  });
+  var m=SEL_MISSION?missionById(SEL_MISSION):ms[0];
+  if(m){ SEL_MISSION=m.id;
+    el('missionDesc').textContent='第'+m.no+'关 '+m.name+'\n'+m.brief.map(function(b){ return b.w+'：'+b.t; }).join('\n'); }
+}
+function openBuild(){
+  if(!G||G.state!=='play') return;
+  show('ovlBuild');
+  var ps=powerState(G);
+  el('buildInfo').textContent='资金 $'+Math.floor(G.credits)+' · 电力 '+ps.prod+'/'+ps.use+(ps.ok?'':'（缺电，生产减半）');
+  var list=el('buildList'); list.innerHTML='';
+  ['barracks','factory','refinery','plant','turret','super'].forEach(function(k){
+    var t=BUILDINGS[k];
+    var name=t.name;
+    if(k==='plant') name=FAC_BUILD[G.fac].plant;
+    if(k==='turret') name=FAC_BUILD[G.fac].turret;
+    if(k==='super') name=FAC_BUILD[G.fac].super;
+    var d=document.createElement('div'); d.className='mcell';
+    d.innerHTML='<b>'+name+'</b><span>$'+t.cost+' · '+(t.power>0?'+'+t.power+' 电':'耗电 '+(-t.power))+' · '+t.time+'s · '+t.desc+'</span>';
+    d.onclick=function(){
+      var b=buildBuilding(G,k);
+      if(b){ beep(660,0.08); toast(name+'开工'); openBuild(); }
+      else toast('造不了：资金不足或没空地');
+    };
+    list.appendChild(d);
+  });
+}
+function openRecruit(){
+  if(!G||G.state!=='play') return;
+  show('ovlRecruit');
+  el('recruitInfo').textContent='资金 $'+Math.floor(G.credits)+' · 步兵从兵营出，载具从战争工厂出';
+  var list=el('recruitList'); list.innerHTML='';
+  var fac=G.fac;
+  FAC_UNITS[fac].inf.concat(FAC_UNITS[fac].veh).concat([FAC_UNITS[fac].hero]).forEach(function(k){
+    var t=UNITS[k];
+    var d=document.createElement('div'); d.className='mcell';
+    d.innerHTML='<b>'+t.name+(t.kind==='hero'?'（英雄，每关 1 名）':'')+'</b><span>$'+t.cost+' · '+t.time+'s · 血 '+t.hp+' · 攻 '+t.dmg+' · 射程 '+t.rng+' · '+t.desc+'</span>';
+    d.onclick=function(){
+      if(recruitUnit(G,k)){ beep(520,0.08); toast(t.name+'开始生产'); openRecruit(); }
+      else toast('征募失败：资金不足或缺少对应建筑/生产线正忙');
+    };
+    list.appendChild(d);
+  });
+}
+function openSuper(){
+  if(!G||G.state!=='play') return;
+  show('ovlSuper');
+  var s=SUPER[G.fac];
+  var has=G.blds.some(function(b){ return b.fac===G.fac&&b.type==='super'&&!b.dead&&b.buildT<=0; });
+  el('superInfo').textContent=s.name+'：'+s.desc+' · 冷却 '+s.cd+' 秒'+(has?(G.superCd>0?' · 冷却中 '+Math.ceil(G.superCd)+'s':' · 就绪'):' · 需先建造'+FAC_BUILD[G.fac].super);
+  var list=el('superList'); list.innerHTML='';
+  var d=document.createElement('div'); d.className='mcell'+((!has||G.superCd>0)?' locked':'');
+  d.innerHTML='<b>'+s.name+'</b><span>'+s.desc+'</span>';
+  d.onclick=function(){ if(useSuper(G)){ beep(880,0.15); toast(s.name+'已发动！'); show(null); } else toast('超级武器未就绪'); };
+  list.appendChild(d);
+}
+function startMission(id){
+  var m=missionById(id); if(!m) return;
+  G=newGame(id, META.difficulty);
+  SEL_MISSION=id;
+  show('ovlDialog');
+  G.dlgIdx=0;
+  showDialogLine();
+  refreshStatus();
+}
+function showDialogLine(){
+  var m=G.mission;
+  if(G.dlgIdx>=m.brief.length){ G.state='play'; show(null); return; }
+  var line=m.brief[G.dlgIdx];
+  el('dlgWho').textContent=line.w+' · 第'+m.no+'关 '+m.name;
+  el('dlgTxt').textContent=line.t;
+  show('ovlDialog');
+}
+function endMission(win){
+  if(!G) return;
+  var m=G.mission;
+  if(win){
+    META.done[m.id]=1; META.completions++;
+    var next=MISSIONS.filter(function(x){ return x.camp===m.camp&&x.no===m.no+1; })[0];
+    if(next) META.unlocked[m.camp]=Math.max(META.unlocked[m.camp], next.no);
+    if(m.camp==='soviet'&&m.no===8) META.unlocked.allied=Math.max(META.unlocked.allied,1);
+    if(m.hero && G.units.some(function(u){ return u.fac===G.fac&&u.type===FAC_UNITS[G.fac].hero; })) addAch('hero-alive');
+    if(G.lost===0) addAch('no-loss');
+    if(G.diffName==='hard') addAch('hard-win');
+    if(MISSIONS.filter(function(x){ return x.camp==='soviet'&&META.done[x.id]; }).length===8) addAch('campaign-soviet');
+    if(MISSIONS.filter(function(x){ return x.camp==='allied'&&META.done[x.id]; }).length===7) addAch('campaign-allied');
+    if(Object.keys(META.done).length>=15) addAch('all-15');
+    if(!META.bestTime||G.time<META.bestTime) META.bestTime=Math.round(G.time);
+    storeMeta(META);
+    try{ localStorage.removeItem(SAVE_KEY+'-mid'); }catch(e){}
+    el('endScore').textContent='★ ★ ★';
+    el('endText').textContent='第'+m.no+'关 '+m.name+' 完成！用时 '+fmtTime(G.time)+' · 击杀 '+G.kills+' · 损失 '+G.lost+'。'+(next?'下一关已解锁。':'本战役已打通！');
+    el('btnNext').style.display=next?'':'none';
+    show('ovlEnd');
+    beep(880,0.2,'sine',0.08); setTimeout(function(){ beep(1174,0.25,'sine',0.08); },180);
+  } else {
+    el('overText').textContent=(G.loseReason||'任务失败。')+'第'+m.no+'关 '+m.name+'，用时 '+fmtTime(G.time)+' · 击杀 '+G.kills+'。调整打法再试一次。';
+    show('ovlOver');
+    beep(220,0.3,'sawtooth',0.06);
+  }
+  refreshStatus();
+}
+function addAch(a){ if(META.achievements.indexOf(a)<0) META.achievements.push(a); }
+function cycleSquad(){
+  if(!G||G.state!=='play') return;
+  var fac=G.fac;
+  var inf=G.units.filter(function(u){ return u.fac===fac&&!u.dead&&u.type&&UNITS[u.type].kind==='inf'; });
+  var veh=G.units.filter(function(u){ return u.fac===fac&&!u.dead&&UNITS[u.type].kind!=='inf'; });
+  var all=G.units.filter(function(u){ return u.fac===fac&&!u.dead; });
+  var cur=G.sel.length;
+  var target;
+  if(cur===0||G.sel.length===all.length) target=inf;
+  else if(G.sel.length===inf.length&&inf.length>0) target=veh;
+  else target=all;
+  G.sel=target.map(function(u){ return u.id; });
+  toast('已选 '+G.sel.length+' 个单位');
+}
+function canvasPos(e){
+  var c=el('stage'); var r=c.getBoundingClientRect();
+  var cx=(e.touches?e.touches[0].clientX:e.clientX), cy=(e.touches?e.touches[0].clientY:e.clientY);
+  return { x:(cx-r.left)*480/r.width, y:(cy-r.top)*640/r.height };
+}
+var lastTap={t:0,type:null};
+function canvasTap(pos){
+  if(!G||G.state!=='play'||PAUSED) return;
+  var x=pos.x, y=pos.y;
+  if(y<MAP_TOP||y>MAP_TOP+MAP_PX_H) return;
+  G.cursor={x:x,y:y};
+  // 选中己方单位
+  var hit=null;
+  for(var i=0;i<G.units.length;i++){ var u=G.units[i];
+    if(u.fac===G.fac&&!u.dead&&dist(x,y,u.x,u.y)<16){ hit=u; break; } }
+  if(hit){
+    var now=Date.now();
+    if(now-lastTap.t<450&&lastTap.type===hit.type){
+      G.sel=G.units.filter(function(u){ return u.fac===G.fac&&!u.dead&&u.type===hit.type; }).map(function(u){ return u.id; });
+      toast('全选'+UNITS[hit.type].name+' ×'+G.sel.length);
+    } else G.sel=[hit.id];
+    lastTap={t:now,type:hit.type};
+    return;
+  }
+  // 攻击敌方
+  var et=null;
+  for(var j=0;j<G.units.length;j++){ var e=G.units[j];
+    if(e.fac!==G.fac&&!e.dead&&dist(x,y,e.x,e.y)<16){ et={kind:'unit',ref:e}; break; } }
+  if(!et){ for(var k=0;k<G.blds.length;k++){ var b=G.blds[k];
+    if(b.fac!==G.fac&&!b.dead&&x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h){ et={kind:'bld',ref:b}; break; } } }
+  if(et&&G.sel.length){
+    G.sel.forEach(function(id){ var u=unitById(G,id); if(u&&!u.dead){ u.tgt=et; u.hasOrder=false; } });
+    beep(700,0.05); return;
+  }
+  // 移动
+  if(G.sel.length){
+    G.sel.forEach(function(id){ var u=unitById(G,id); if(u&&!u.dead){ u.ax=x+(u.id%5)*10-20; u.ay=y+(u.id%3)*10-10; u.tx=u.ax; u.ty=u.ay; u.hasOrder=true; u.atkMove=true; u.tgt=null; } });
+  }
+}
+function moveCursor(dx,dy){
+  if(!G) return;
+  G.cursor.x=clamp(G.cursor.x+dx,10,MAP_PX_W-10);
+  G.cursor.y=clamp(G.cursor.y+dy,MAP_TOP+10,MAP_TOP+MAP_PX_H-10);
+}
+function confirmCursor(){
+  if(!G||G.state!=='play') return;
+  canvasTap({x:G.cursor.x,y:G.cursor.y});
+}
+function keyDown(e){
+  var k=e.key;
+  if(k==='p'||k==='P'||k==='Escape'){ togglePause(); return; }
+  if(!G||G.state!=='play') return;
+  if(k==='ArrowUp'||k==='2') moveCursor(0,-30);
+  else if(k==='ArrowDown'||k==='8') moveCursor(0,30);
+  else if(k==='ArrowLeft'||k==='4') moveCursor(-30,0);
+  else if(k==='ArrowRight'||k==='6') moveCursor(30,0);
+  else if(k==='5'||k==='Enter') confirmCursor();
+  else if(k==='0') openBuild();
+  else if(k==='*') openRecruit();
+  else if(k==='#') openSuper();
+  else if(k==='q'||k==='Q') cycleSquad();
+}
+function togglePause(){
+  if(!G||G.state!=='play') return;
+  PAUSED=!PAUSED;
+  if(PAUSED) show('ovlPause'); else show(null);
+}
+function initUI(){
+  on('btnContinue','click',function(){
+    var mid=null; try{ mid=JSON.parse(localStorage.getItem(SAVE_KEY+'-mid')); }catch(e){}
+    if(mid&&mid.mission){ startMission(mid.mission); toast('已恢复中断的战斗'); }
+    else { SEL_CAMP='soviet'; openMissions(); }
+  });
+  on('btnNew','click',function(){ META=Object.assign(defaultMeta(),{difficulty:META.difficulty,muted:META.muted}); storeMeta(META); refreshCampaigns(); show('ovlMenu'); });
+  on('btnMissions','click',function(){ refreshCampaigns(); show('ovlMenu'); });
+  on('btnTitleHelp','click',function(){ show('ovlHelp'); });
+  on('btnTitleAbout','click',function(){ el('aboutText').textContent=ABOUT_TEXT; show('ovlAbout'); });
+  on('btnMenuBack','click',function(){ show('ovlTitle'); });
+  on('btnMissionBack','click',function(){ show('ovlMenu'); });
+  on('btnMissionStart','click',function(){ if(SEL_MISSION) startMission(SEL_MISSION); });
+  on('ovlDialog','click',function(){ if(!G) return; G.dlgIdx++; showDialogLine(); });
+  on('btnBuildClose','click',function(){ show(null); });
+  on('btnRecruitClose','click',function(){ show(null); });
+  on('btnSuperClose','click',function(){ show(null); });
+  on('btnResume','click',function(){ togglePause(); });
+  on('btnPauseHelp','click',function(){ show('ovlHelp'); });
+  on('btnPauseAbout','click',function(){ el('aboutText').textContent=ABOUT_TEXT; show('ovlAbout'); });
+  on('btnRestart','click',function(){ PAUSED=false; startMission(G.mission.id); });
+  on('btnQuit','click',function(){ PAUSED=false; G=null; show('ovlTitle'); refreshStatus(); });
+  on('btnRetry','click',function(){ startMission(G.mission.id); });
+  on('btnOverMenu','click',function(){ G=null; show('ovlTitle'); refreshStatus(); });
+  on('btnNext','click',function(){
+    var next=MISSIONS.filter(function(x){ return x.camp===G.mission.camp&&x.no===G.mission.no+1; })[0];
+    if(next){ SEL_CAMP=next.camp; startMission(next.id); } else show('ovlTitle');
+  });
+  on('btnEndMenu','click',function(){ G=null; show('ovlTitle'); refreshStatus(); });
+  on('btnHelpBack','click',function(){ show(G?'ovlPause':'ovlTitle'); });
+  on('btnAboutBack','click',function(){ show(G?'ovlPause':'ovlTitle'); });
+  on('btnBuild','click',openBuild);
+  on('btnRecruit','click',openRecruit);
+  on('btnSuper','click',openSuper);
+  on('btnSquad','click',cycleSquad);
+  on('btnSelectAll','click',function(){
+    if(!G||G.state!=='play') return;
+    G.sel=G.units.filter(function(u){ return u.fac===G.fac&&!u.dead; }).map(function(u){ return u.id; });
+    toast('已选全部部队 ×'+G.sel.length);
+  });
+  on('btnPause','click',togglePause);
+  var c=el('stage');
+  if(c){
+    c.addEventListener('click',function(e){ canvasTap(canvasPos(e)); });
+    c.addEventListener('touchstart',function(e){ e.preventDefault(); canvasTap(canvasPos(e)); },{passive:false});
+  }
+  document.querySelectorAll('.dbtn').forEach(function(b){
+    b.addEventListener('click',function(){
+      var k=b.getAttribute('data-k');
+      if(k==='up') moveCursor(0,-30); else if(k==='down') moveCursor(0,30);
+      else if(k==='left') moveCursor(-30,0); else if(k==='right') moveCursor(30,0);
+      else if(k==='q') moveCursor(-30,-30); else if(k==='e') moveCursor(30,-30);
+      else if(k==='z') moveCursor(-30,30); else if(k==='c') moveCursor(30,30);
+      else if(k==='ok') confirmCursor();
+    });
+  });
+  try{ document.addEventListener('keydown', keyDown); }catch(e){}
+  refreshStatus();
+  refreshCampaigns();
+  show('ovlTitle');
+}
+// ---------- 主循环 ----------
+var lastT=0, saveT=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(!G) return;
+  var dt=Math.min(0.05, (ts-lastT)/1000 || 1/30); lastT=ts;
+  if(G.state==='play'&&!PAUSED){
+    step(G,dt);
+    saveT+=dt; if(saveT>10){ saveT=0; saveProgress(G); }
+    if(G.state==='win'){ endMission(true); }
+    else if(G.state==='lose'){ endMission(false); }
+  }
+  draw(G);
+}
+var HAS_UI=false;
+try{ HAS_UI=!!el('stage'); }catch(e){}
+if(HAS_UI){ initUI(); requestAnimationFrame(loop); }
+var RA={ UNITS:UNITS, BUILDINGS:BUILDINGS, MISSIONS:MISSIONS, DIFFS:DIFFS, SUPER:SUPER,
+  newGame:newGame, autoPlay:autoPlay, playCampaign:playCampaign, step:step, botThink:botThink,
+  buildBuilding:buildBuilding, recruitUnit:recruitUnit, useSuper:useSuper, serialize:serialize,
+  ABOUT_TEXT:ABOUT_TEXT, SAVE_KEY:SAVE_KEY, loadMeta:loadMeta, defaultMeta:defaultMeta,
+  missionById:missionById, FAC_UNITS:FAC_UNITS };
+try{ window.RA=RA; }catch(e){}
+})();
+</script>
+</body>
+</html>
