@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>罪恶都市3 · 雄霸迈阿密 HTML复刻</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0d1b24;color:#f5ecd7;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+#wrap{max-width:560px;margin:0 auto;padding:8px}
+h1{font-size:20px;text-align:center;margin:6px 0;color:#ffd166;letter-spacing:2px}
+#hud{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:12px;margin:4px 0}
+.chip{background:#17303f;border:1px solid #2e5a73;border-radius:12px;padding:2px 9px}
+#cv{display:block;width:100%;aspect-ratio:4/3;background:#123;border:2px solid #2e5a73;border-radius:8px;touch-action:none}
+#msg{min-height:44px;background:#17303f;border:1px solid #2e5a73;border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.5;margin:6px 0}
+#btns{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0;justify-content:center}
+button{background:#1d4a63;color:#ffe9b8;border:1px solid #4a90b8;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
+button:active{background:#2a6a8f}button:disabled{opacity:.4}
+#pad{display:grid;grid-template-columns:repeat(3,64px);gap:5px;justify-content:center;margin:6px 0}
+#pad button{padding:13px 0;font-size:18px}
+#about{display:none;background:#17303f;border:1px solid #2e5a73;border-radius:8px;padding:10px;font-size:12.5px;line-height:1.65;white-space:pre-wrap}
+.small{font-size:11px;color:#9fc3d9;text-align:center;line-height:1.7}
+</style></head><body><div id="wrap">
+<h1>🌆 罪恶都市3 · 雄霸迈阿密</h1>
+<div id="hud"></div>
+<canvas id="cv" width="560" height="420"></canvas>
+<div id="msg">Johnny 来到迈阿密，要救出被绑架的弟弟 Joey。点「剧情任务」开工，或先自由漫游熟悉城市。</div>
+<div id="btns"></div>
+<div id="pad">
+<button data-d="7">↖</button><button data-d="8">▲</button><button data-d="9">↗</button>
+<button data-d="4">◀</button><button data-d="5">●</button><button data-d="6">▶</button>
+<button data-d="1">↙</button><button data-d="2">▼</button><button data-d="3">↘</button>
+</div>
+<div class="small">数字键 1–9 八向移动（5 开火/出拳）· 0 上下车/互动 · # 换武器 · * 扔手雷 · 方向键/WASD 移动 · 自动存档</div>
+<div id="about"></div>
+</div>
+<script>
+'use strict';
+/* ===== 数据（jar 语言包 T 实证：五区/任务标题/人物/商店/糖果） ===== */
+const DISTRICTS=[
+ {id:'downtown',name:'市中心 DOWNTOWN',x:16,y:12,w:18,h:14,color:'#8a7a5c'},
+ {id:'beach',name:'迈阿密海滩 MIAMI BEACH',x:36,y:4,w:12,h:14,color:'#d9c08a'},
+ {id:'bay',name:'迈阿密湾 MIAMI BAY',x:34,y:22,w:14,h:14,color:'#3a7ca5'},
+ {id:'south',name:'迈阿密南 MIAMI SOUTH',x:4,y:24,w:18,h:12,color:'#7a9a6a'},
+ {id:'north',name:'迈阿密北 MIAMI NORTH',x:4,y:2,w:18,h:12,color:'#9a8ab0'}];
+const WEAPONS=[
+ {id:'fist',name:'拳头',dmg:12,range:1,ammo:Infinity,price:0},
+ {id:'handgun',name:'手枪 HANDGUN',dmg:22,range:6,ammo:60,price:300},
+ {id:'double',name:'双持 DOUBLE',dmg:34,range:6,ammo:80,price:900},
+ {id:'shotgun',name:'霰弹枪',dmg:48,range:4,ammo:30,price:1400},
+ {id:'sniper',name:'狙击枪 SNIPER',dmg:90,range:12,ammo:15,price:2200},
+ {id:'rocket',name:'火箭筒 ROCKET',dmg:120,range:9,ammo:8,price:3500}];
+const CANDIES=[
+ {name:'CANDY FLIPS',base:40,desc:'They turn you upside down!'},
+ {name:'CHERRY TOP',base:65,desc:'The taste of dreams!'},
+ {name:'VANILLA ROCK',base:90,desc:'Like a piece of heaven.'},
+ {name:'HARD CANDY',base:130,desc:"Always a hero's favorite."},
+ {name:'HONEY OIL',base:190,desc:'Sweeter than chocolate!'},
+ {name:'CACTUS STICKS',base:270,desc:"Perfect for a lil' break."},
+ {name:'KAVIAR',base:420,desc:'Pricey and delicious!'},
+ {name:'SECRET MIX',base:600,desc:'限量货，价差最大'}];
+const PEOPLE=['JOHNNY','BETTY','ROSCOE','VEGA','ALBERT','LORCA','HERMAN KAYE','MOISHE','JOEY','BOLANO','HANDSOME HANK','L.C.','ENRICO','JONES','KINGPIN','TIA CARLA','B-BOY','ANGELITA','TINY PIN'];
+/* type: goto drive kill collect escape race photo snipe deliver boss steal */
+const MISSIONS=[
+ [1,0,'A FEW DAYS EARLIER...','几天前：跟箭头下船','goto','bay',3,200],
+ [1,1,'MIAMI BOUND!','偷辆车去 Betty 家','steal','beach',1,300],
+ [1,2,'CANDY COME BACK NOW!','去杂货店拿回糖果，教训打手','kill','downtown',3,400],
+ [1,3,'ROOF RIDERS!','爬上货箱拿到货物送达','collect','bay',3,450],
+ [1,4,'HOT BOOGIE!','去公园见 Roscoe，再闯仓库','kill','downtown',4,500],
+ [1,5,'HEARSE HEIST!','偷灵车，甩掉警察','escape','south',3,600],
+ [1,6,'SWEET CANDIES!','做笔糖果生意：买货送到 Betty 公寓','deliver','beach',1,500],
+ [1,7,'FIREFIGHT ON THE WATERFRONT','抢水上摩托，清掉码头守卫','kill','bay',5,700],
+ [1,8,'CHASED BY CHUPACABRA!','去武器店，再去码头迎战','boss','bay',1,800],
+ [1,9,'RIDE JOHNNY, RIDE!','狙击帮派分子','snipe','north',4,800],
+ [1,10,'MIAMI MOTOR MELTDOWN!','街头竞速，跑完检查点','race','downtown',5,900],
+ [1,11,'BIG BAD BIKE BATTLE!','截下目标车辆','drive','south',4,900],
+ [1,12,'STRIKE THE POSE!','悄悄跟踪并拍照','photo','beach',3,800],
+ [1,13,'HONOR AMONG THIEVES!','潜入据点偷听','goto','north',4,900],
+ [1,14,'GET BACK!','最快速度赶到接头点','race','beach',5,1000],
+ [1,15,'WHEN THE CHIPS ARE DOWN!','小心开车送货，别撞坏','deliver','south',1,1000],
+ [1,16,'LIKE I NEED A HOLE IN THE HEAD!','清掉围堵的警察','kill','downtown',5,1200],
+ [1,17,'WHEELING AND DEALING!','糖果买卖赚够钱见 Betty','collect','north',4,1200],
+ [2,1,'BOP-A-BETTY!','甩掉警察，降低通缉','escape','beach',4,1200],
+ [2,2,"EVERYTHING'S AT STEAK!","吓唬 Lorca 交出证据",'boss','downtown',1,1300],
+ [2,3,'REAP WHAT YOU SOW!','摧毁敌方直升机护卫队','kill','bay',6,1400],
+ [2,4,'GRENADE!','用手雷清场','kill','south',5,1400],
+ [2,5,'MAN OVERBOARD!','为 Kaye 抢回货物','collect','bay',4,1500],
+ [2,6,'CHOP CHOP CHOPPERS!','拿到火箭筒制造混乱','kill','north',6,1600],
+ [2,7,'WORTH A THOUSAND WORDS!','拍下混混们的照片','photo','south',3,1500],
+ [2,8,'STEALING SOFTWARE!','凑钱买软件送回 Betty 处','deliver','downtown',1,1600],
+ [2,9,'SWING BLUES!','找到 Jean-Charles 的夜总会','drive','beach',4,1600],
+ [2,10,'HANG TOUGH!','杀上停机坪救 Joey','kill','north',7,2000],
+ [3,1,'THE KING OF L.A. IS COMING!','和 L.C. 突围','escape','downtown',4,2000],
+ [3,1,'POWERFUL WEAPON!','削弱 Roscoe 的势力','kill','south',6,2100],
+ [3,2,'BEAT UP BEES!','给 Roscoe 送份“大礼”','deliver','south',1,2100],
+ [3,3,'SECRET REVENGE!','痛揍 Roscoe','boss','south',1,2400],
+ [3,4,'A LITTLE PRESENT!','把警察引到 Roscoe 的废车场','escape','north',5,2400],
+ [3,5,'HOUSE CLEANING!','清掉 Kaye 别墅外的帮众','kill','beach',7,2600],
+ [3,6,'TO END HERMAN KAYE!','偷 Kaye 的车，了结 Herman Kaye','boss','beach',1,3000],
+ [4,1,'THE ROAD TO HELL!','回别墅找 Betty，清掉敌人','kill','beach',7,3000],
+ [4,2,'A LITTLE ROUGH!','甩掉警察，通缉降到安全','escape','downtown',5,3000],
+ [4,3,'REVENGE RAMPAGE!',"削弱 Vega 的势力",'kill','north',8,3400],
+ [4,4,'TELL ME WHERE!','逼问陶器匠 Vega 的下落','goto','south',4,3200],
+ [4,5,'KILL VEGA!','潜入酒店，杀 Vega，甩掉警察','boss','downtown',1,5000],
+ [4,6,'PARTY TIME!','抢加长车送 Jones 上水上摩托，派对收官','drive','bay',5,4000]
+].map(a=>({ch:a[0],no:a[1],title:a[2],cn:a[3],type:a[4],district:a[5],need:a[6],reward:a[7]}));
+const CHALLENGES=[];
+for(const d of DISTRICTS)for(let i=1;i<=3;i++)
+ CHALLENGES.push({kind:'elim',district:d.id,title:d.name.split(' ')[0]+'-Elimination '+i,need:3+i*2,reward:600*i});
+for(const d of DISTRICTS.slice(0,4))for(let i=1;i<=3;i++)
+ CHALLENGES.push({kind:'race',district:d.id,title:d.name.split(' ')[0]+'-Car Race '+i,need:5,reward:700*i});
+for(let i=1;i<=5;i++)
+ CHALLENGES.push({kind:'water',district:'bay',title:'Race on water-'+i,need:5,reward:800*i});
+const ABOUT_TEXT=[
+'《罪恶都市3-雄霸迈阿密》Gangstar: Miami Vindication HTML 复刻',
+'原版：Gameloft 2010 年 Java 手机动作冒险，MIDlet-Name「GangStar: Miami Vindication」，版本 1.0.1，240x320，英文。原包 762,976 B，来自 Java 游戏小站 /1819.html（普通版，BT 版未用）。',
+'jar 实证：47 个文件、10 个 class、语言包 T 98,051 B；主菜单 INSTANT PLAY / Continue / NEW GAME / CHALLENGES；五区 DOWNTOWN、MIAMI BEACH、MIAMI BAY、MIAMI SOUTH、MIAMI NORTH；雷达图例含 Garage/Heliport/Shops/Cops；秘密物品、直升机只能停 helipad。',
+'剧情任务标题与顺序按语言包 T：第 1 章 Mission 0–17、第 2 章 1–10、第 3 章（含 POWERFUL WEAPON! 等）、第 4 章 1–6，共 41 个；站点介绍称 5 章 75+ 任务（含挑战）。挑战含每区 Elimination 1–3 共 15 个、Car Race、Race on water 1–5。',
+'人物按 T 名单：JOHNNY、BETTY、ROSCOE、VEGA、ALBERT、LORCA、HERMAN KAYE、MOISHE、JOEY 等。商店：CANDY SHOP / MOVIE SHOP / CAR DEALERSHIP / WEAPON SHOP，卖车与维修；糖果 8 种原名（CANDY FLIPS、CHERRY TOP、VANILLA ROCK、HARD CANDY、HONEY OIL、CACTUS STICKS、KAVIAR 等）低买高卖。',
+'操作按 HELP 原文：数字键八向移动、0 上下车、5 开火/出拳、# 换武器（车内换电台）、* 扔手雷、双击闪避。',
+'武器数值、价格、任务奖励、敌人血量 jar 未明文给出，按通行口径补齐，不冒充原版；霰弹枪与第 8 种糖果 SECRET MIX 为通行口径补齐。原版贴图与音频不搬运，画面音效全部自绘合成。',
+'通关后可继续自由漫游守地盘——与原版终局文案一致。'].join('\n');
+/* ===== 城市 ===== */
+const W=48,H=36;
+function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function tileAt(x,y){
+ if(x<0||y<0||x>=W||y>=H)return '#';
+ if(x>=44||y>=33)return '~';                 // 东/南海湾水域
+ if(x%6===0||y%6===0)return '.';             // 道路
+ if((x%6===3)&&(y%6===3))return 'B';         // 建筑
+ return ',';
+}
+function passable(x,y,veh){
+ const t=tileAt(x,y);
+ if(t==='#'||t==='B')return false;
+ if(t==='~')return veh==='jetski'||veh==='heli';
+ if(veh==='jetski')return false;
+ return true;
+}
+function districtAt(x,y){
+ let best=DISTRICTS[0],bd=1e9;
+ for(const d of DISTRICTS){const cx=d.x+d.w/2,cy=d.y+d.h/2,dd=(x-cx)**2+(y-cy)**2;
+  if(dd<bd){bd=dd;best=d}}
+ return best;
+}
+const SHOPS=[
+ {kind:'weapon',name:'武器店 WEAPON SHOP',x:18,y:12,icon:'🔫'},
+ {kind:'candy',name:'糖果店 CANDY SHOP',x:30,y:12,icon:'🍬'},
+ {kind:'car',name:'车行 CAR DEALERSHIP',x:12,y:24,icon:'🚗'},
+ {kind:'movie',name:'电影店 MOVIE SHOP',x:24,y:6,icon:'🎬'},
+ {kind:'garage',name:'车库 GARAGE',x:6,y:18,icon:'🔧'},
+ {kind:'helipad',name:'停机坪 HELIPORT',x:42,y:6,icon:'🚁'}];
+function newGame(seed){
+ const R=rng(seed||20261211);
+ const vehicles=[];
+ const vtypes=[['car','轿车','🚗'],['car','轿车','🚙'],['motor','摩托','🏍️'],['car','灵车','⚰️'],
+  ['car','加长车','🚘'],['jetski','水上摩托','🛥️'],['heli','直升机','🚁'],['motor','摩托','🏍️']];
+ const vpos=[[13,13],[25,7],[7,25],[19,25],[31,19],[45,20],[42,6],[37,13]];
+ vtypes.forEach((v,i)=>vehicles.push({type:v[0],name:v[1],icon:v[2],x:vpos[i][0],y:vpos[i][1],hp:100}));
+ const secrets=[];for(let i=0;i<20;i++){let x,y;do{x=1+Math.floor(R()*42);y=1+Math.floor(R()*31)}while(!passable(x,y,null));
+  secrets.push({x,y,taken:false})}
+ return{seed:seed||20261211,x:40,y:28,hp:100,maxhp:100,armor:0,money:800,wanted:0,
+  weapon:1,owned:[true,true,false,false,false,false],ammo:[Infinity,60,0,0,0,0],grenades:3,
+  candy:CANDIES.map(()=>0),candyPrice:CANDIES.map(c=>c.base),movie:0,movieIncome:0,
+  missionIdx:0,challengeIdx:0,mode:'free',objective:null,enemies:[],cops:[],items:[],
+  vehicles,veh:-1,secrets,secretsFound:0,kills:0,steps:0,state:'play',msg:'',radio:1,
+  doneMissions:0,doneChallenges:0,wins:0,turn:0};
+}
+function dist(a,b){return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)}
+function spotIn(districtId,R,veh){
+ if(veh==='jetski')return{x:44+Math.floor(R()*3),y:8+Math.floor(R()*24)};
+ const d=DISTRICTS.find(z=>z.id===districtId)||DISTRICTS[0];
+ for(let i=0;i<200;i++){const x=d.x+Math.floor(R()*(d.w)),y=d.y+Math.floor(R()*(d.h));
+  if(passable(x,y,veh||null)&&tileAt(x,y)!=='~')return{x,y}}
+ return{x:d.x+1,y:d.y+1};
+}
+function spawnEnemies(g,n,hpMul,bossName){
+ g.enemies=[];
+ for(let i=0;i<n;i++){const s=spotIn(g.objective?g.objective.district:'downtown',rng(g.seed+g.turn*131+i*17+ (g.missionIdx+1)*1009));
+  g.enemies.push({x:s.x,y:s.y,hp:Math.round((bossName?260:55)*hpMul),maxhp:Math.round((bossName?260:55)*hpMul),
+   name:bossName||'帮派分子',boss:!!bossName})}
+}
+function startMission(g,idx){
+ if(idx>=MISSIONS.length){g.mode='free';g.objective=null;g.state='win';g.wins++;
+  g.msg='🏆 Thanks for completing Gangstar: Miami Vindication! 迈阿密是你的了，继续自由漫游守地盘。';return{ok:true,win:true}}
+ const m=MISSIONS[idx];g.missionIdx=idx;g.mode='mission';g.state='play';
+ const R=rng(g.seed+idx*7919);
+ const target=spotIn(m.district,R);
+ g.objective={...m,target,progress:0,phase:0,checkpoints:[],timeLeft:0};
+ if(m.type==='kill'||m.type==='snipe')spawnEnemies(g,m.need,1+m.ch*0.25);
+ else if(m.type==='boss')spawnEnemies(g,1,1,m.title.includes('VEGA')?'VEGA':m.title.includes('KAYE')?'HERMAN KAYE':m.title.includes('ROSCOE')?'ROSCOE':m.title.includes('LORCA')?'LORCA':'强敌');
+ else g.enemies=[];
+ if(m.type==='snipe'&&!g.owned[4]){g.owned[4]=true;g.ammo[4]+=15}
+ if(m.type==='collect'){g.items=[];for(let i=0;i<m.need;i++){const s=spotIn(m.district,rng(g.seed+idx*31+i));g.items.push({x:s.x,y:s.y,taken:false})}}
+ if(m.type==='race'||m.type==='drive'){g.objective.checkpoints=[];
+  for(let i=0;i<m.need;i++)g.objective.checkpoints.push(spotIn(m.district,rng(g.seed+idx*57+i*3)));
+  g.objective.timeLeft=260}
+ if(m.type==='escape'){g.wanted=Math.max(g.wanted,Math.min(5,2+m.ch));
+  g.objective.target={x:SHOPS[4].x,y:SHOPS[4].y}}
+ if(m.type==='steal'){const v=g.vehicles.find(v=>v.type==='car');g.objective.target={x:v.x,y:v.y}}
+ g.msg='第'+m.ch+'章 Mission '+m.no+'《'+m.title+'》'+m.cn;
+ return{ok:true};
+}
+function startChallenge(g,idx){
+ const c=CHALLENGES[idx%CHALLENGES.length];g.challengeIdx=idx;g.mode='challenge';g.state='play';
+ const R=rng(g.seed+999+idx*613);
+ g.objective={...c,type:c.kind==='elim'?'kill':'race',target:spotIn(c.district,R),progress:0,phase:0,
+  checkpoints:[],timeLeft:300,title:c.title,cn:c.kind==='elim'?'消灭全部敌人':'跑完检查点',reward:c.reward,need:c.need};
+ if(c.kind==='elim')spawnEnemies(g,c.need,1.2);else{for(let i=0;i<c.need;i++)
+  g.objective.checkpoints.push(spotIn(c.district,rng(g.seed+idx*41+i),c.kind==='water'?'jetski':null))}
+ g.msg='挑战《'+c.title+'》'+g.objective.cn;
+ return{ok:true};
+}
+function completeObjective(g){
+ const o=g.objective;if(!o)return;
+ g.money+=o.reward;g.hp=Math.min(g.maxhp,g.hp+30);
+ if(g.movie>0){g.money+=g.movieIncome;g.msg='电影收入 +$'+g.movieIncome+'。'}
+ // 糖果价格波动
+ const R=rng(g.seed+g.turn*7+o.reward);
+ g.candyPrice=CANDIES.map(c=>Math.max(10,Math.round(c.base*(0.6+R()*1.1))));
+ if(g.mode==='mission'){g.doneMissions++;const next=g.missionIdx+1;
+  g.msg='✅ 任务完成 +$'+o.reward+'！'+g.msg;
+  if(next>=MISSIONS.length){g.objective=null;g.mode='free';g.state='win';g.wins++;
+   g.msg='🏆 41 个剧情任务全部完成 +$'+o.reward+'！Thanks for completing Gangstar: Miami Vindication! 你是迈阿密之王，继续自由漫游。'}
+  else startMission(g,next);
+ }else if(g.mode==='challenge'){g.doneChallenges++;g.objective=null;g.mode='free';
+  g.msg='✅ 挑战完成 +$'+o.reward+'！'}
+ g.wanted=Math.max(0,g.wanted-1);
+}
+function checkObjective(g){
+ const o=g.objective;if(!o||g.state!=='play')return;
+ if((o.type==='kill'||o.type==='snipe'||o.type==='boss')&&g.enemies.length===0)completeObjective(g);
+ else if(o.type==='collect'&&g.items.every(i=>i.taken))completeObjective(g);
+ else if(o.type==='goto'&&dist(g,o.target)<=1){o.progress++;if(o.progress>=o.need)completeObjective(g);
+  else{o.target=spotIn(o.district,rng(g.seed+g.turn*3+o.progress));g.msg='到达一处接头点（'+o.progress+'/'+o.need+'），去下一处。'}}
+ else if(o.type==='escape'&&dist(g,o.target)<=1){g.wanted=0;g.cops=[];completeObjective(g)}
+ else if(o.type==='deliver'&&o.phase===1&&dist(g,o.target)<=1)completeObjective(g);
+ else if(o.type==='steal'&&o.phase===1&&dist(g,o.target)<=2)completeObjective(g);
+}
+function hurt(g,dmg){
+ if(g.armor>0){const absorbed=Math.min(g.armor,Math.ceil(dmg/2));g.armor-=absorbed;dmg-=absorbed}
+ g.hp-=dmg;
+ if(g.hp<=0){g.hp=50;g.money=Math.max(0,g.money-300);g.wanted=0;g.cops=[];g.veh=-1;
+  g.x=18;g.y=18;g.msg='💀 你被打倒送医，医药费 $300，在市中心醒来。任务继续。'}
+}
+function tickWorld(g){
+ g.turn++;
+ // 敌人追击射击
+ for(const e of g.enemies){const d=dist(g,e);
+  if(d<=5&&g.turn%2===0)hurt(g,e.boss?7:4);
+  else if(d>1){const dx=Math.sign(g.x-e.x),dy=Math.sign(g.y-e.y);
+   if(Math.abs(g.x-e.x)>=Math.abs(g.y-e.y)&&passable(e.x+dx,e.y,null))e.x+=dx;
+   else if(passable(e.x,e.y+dy,null))e.y+=dy}}
+ // 警察
+ if(g.wanted>0&&g.cops.length<g.wanted&&g.turn%6===0)
+  g.cops.push({x:Math.max(1,g.x-8),y:Math.max(1,g.y-8),hp:80});
+ if(g.wanted===0)g.cops=[];
+ for(const c of g.cops){const d=dist(g,c);
+  if(d<=1){if(g.turn%3===0)hurt(g,5)}
+  else{const dx=Math.sign(g.x-c.x),dy=Math.sign(g.y-c.y);
+   if(passable(c.x+dx,c.y,null))c.x+=dx;else if(passable(c.x,c.y+dy,null))c.y+=dy}}
+ if(g.objective&&(g.objective.type==='race'||g.objective.type==='drive')){
+  g.objective.timeLeft--;if(g.objective.timeLeft<=0){g.objective.timeLeft=260;g.objective.progress=0;
+   g.msg='⏱ 超时，竞速重跑检查点。'}}
+}
+function move(g,dx,dy){
+ if(g.state==='win'&&g.mode!=='free')return{ok:false};
+ const veh=g.veh>=0?g.vehicles[g.veh]:null;
+ const steps=veh?(veh.type==='heli'?3:2):1;
+ let moved=false;
+ for(let s=0;s<steps;s++){const nx=g.x+dx,ny=g.y+dy;
+  if(!passable(nx,ny,veh?veh.type:null))break;
+  g.x=nx;g.y=ny;moved=true;
+  if(veh){veh.x=g.x;veh.y=g.y;
+   for(const e of g.enemies)if(e.x===g.x&&e.y===g.y){e.hp-=60;g.wanted=Math.min(5,g.wanted+1)}}
+  g.enemies=g.enemies.filter(e=>{if(e.hp<=0){g.kills++;g.money+=50;return false}return true});
+  for(const sc of g.secrets)if(!sc.taken&&sc.x===g.x&&sc.y===g.y){sc.taken=true;g.secretsFound++;g.money+=500;
+   g.msg='⭐ 找到秘密物品 SECRET ITEM +$500（'+g.secretsFound+'/20）'}
+  for(const it of g.items)if(!it.taken&&dist(g,it)<=1){it.taken=true;g.msg='📦 拿到货物（'+g.items.filter(i=>i.taken).length+'/'+g.items.length+'）'}
+  const oo=g.objective;
+  if(oo&&(oo.type==='race'||oo.type==='drive')&&oo.checkpoints[oo.progress]&&dist(g,oo.checkpoints[oo.progress])<=1){
+   oo.progress++;g.msg='🏁 检查点 '+oo.progress+'/'+oo.need;
+   if(oo.progress>=oo.need)completeObjective(g)}
+  if(g.objective&&g.objective.target&&dist(g,g.objective.target)<=1)break;
+ }
+ if(!moved)return{ok:false,why:'blocked'};
+ g.steps++;
+ for(const s of g.secrets)if(!s.taken&&s.x===g.x&&s.y===g.y){s.taken=true;g.secretsFound++;g.money+=500;
+  g.msg='⭐ 找到秘密物品 SECRET ITEM +$500（'+g.secretsFound+'/20）'}
+ for(const it of g.items)if(!it.taken&&dist(g,it)<=0){it.taken=true;g.msg='📦 拿到货物（'+g.items.filter(i=>i.taken).length+'/'+g.items.length+'）'}
+ const o=g.objective;
+ if(o&&(o.type==='race'||o.type==='drive')&&o.checkpoints.length){
+  const cp=o.checkpoints[o.progress];
+  if(cp&&dist(g,cp)<=1){o.progress++;g.msg='🏁 检查点 '+o.progress+'/'+o.need;
+   if(o.progress>=o.need)completeObjective(g)}}
+ if(o&&o.type==='deliver'&&o.phase===0&&dist(g,o.target)<=1){o.phase=1;
+  o.target=spotIn(o.district==='beach'?'downtown':'beach',rng(g.seed+g.turn));
+  g.msg='📦 已取货，送到标记点。'}
+ if(o&&o.type==='steal'&&o.phase===0&&g.veh>=0){o.phase=1;
+  o.target=spotIn('beach',rng(g.seed+g.turn));g.msg='🚗 车到手，开去 Betty 家标记点。'}
+ tickWorld(g);checkObjective(g);
+ return{ok:true,x:g.x,y:g.y};
+}
+function shoot(g){
+ const w=WEAPONS[g.weapon];
+ if(g.veh>=0){g.msg='车内按 5 是鸣笛/射击（电台 '+g.radio+' 台），下车再打。';return{ok:true,drive:true}}
+ if(w.ammo!==Infinity&&g.ammo[g.weapon]<=0){g.msg=w.name+' 没子弹了，去武器店补。';return{ok:false,why:'ammo'}}
+ let best=null,bd=1e9;
+ for(const e of g.enemies){const d=dist(g,e);if(d<=w.range&&d<bd){bd=d;best=e}}
+ const o=g.objective;
+ if(!best&&o&&o.type==='photo'&&dist(g,o.target)<=6){o.progress++;g.msg='📸 拍到一张（'+o.progress+'/'+o.need+'）';
+  if(o.progress>=o.need)completeObjective(g);else o.target=spotIn(o.district,rng(g.seed+g.turn+o.progress));
+  tickWorld(g);return{ok:true,photo:true}}
+ if(!best){g.msg='附近没有敌人。';return{ok:false,why:'no-target'}}
+ if(w.ammo!==Infinity)g.ammo[g.weapon]--;
+ const targets=g.weapon===2?g.enemies.filter(e=>dist(g,e)<=w.range).slice(0,2):[best];
+ for(const e of targets)e.hp-=w.dmg;
+ g.enemies=g.enemies.filter(e=>{if(e.hp<=0){g.kills++;g.money+=e.boss?500:80;
+  g.msg='💥 干掉 '+e.name+'！';return false}return true});
+ if(g.weapon>0)g.wanted=Math.min(5,g.wanted+(g.turn%5===0?1:0));
+ tickWorld(g);checkObjective(g);
+ return{ok:true,hit:true,left:g.enemies.length};
+}
+function throwGrenade(g){
+ if(g.grenades<=0)return{ok:false,why:'none'};
+ g.grenades--;let hit=0;
+ for(const e of g.enemies)if(dist(g,e)<=4){e.hp-=70;hit++}
+ g.enemies=g.enemies.filter(e=>{if(e.hp<=0){g.kills++;g.money+=80;return false}return true});
+ g.msg='💣 手雷爆炸，波及 '+hit+' 人。';tickWorld(g);checkObjective(g);
+ return{ok:true,hit};
+}
+function interact(g){
+ if(g.veh>=0){const v=g.vehicles[g.veh];g.veh=-1;g.msg='下了'+v.name+'。';return{ok:true,exit:true}}
+ let bi=-1,bd=1e9;
+ g.vehicles.forEach((v,i)=>{const d=dist(g,v);if(d<bd){bd=d;bi=i}});
+ if(bi>=0&&bd<=1){g.veh=bi;g.x=g.vehicles[bi].x;g.y=g.vehicles[bi].y;
+  g.wanted=Math.min(5,g.wanted+ (g.vehicles[bi].type==='car'?0:0));
+  g.msg='上了'+g.vehicles[bi].name+'，方向键驾驶，0 下车。';
+  const o=g.objective;
+  if(o&&o.type==='steal'&&o.phase===0){o.phase=1;o.target=spotIn('beach',rng(g.seed+g.turn));
+   g.msg='🚗 车到手，开去 Betty 家标记点。'}
+  return{ok:true,enter:g.vehicles[bi].name}}
+ const shop=SHOPS.find(s=>dist(g,s)<=1);
+ if(shop)return{ok:true,shop:shop.kind};
+ return{ok:false,why:'nothing'};
+}
+function switchWeapon(g){
+ for(let i=1;i<=WEAPONS.length;i++){const n=(g.weapon+i)%WEAPONS.length;
+  if(g.owned[n]){g.weapon=n;g.msg='武器：'+WEAPONS[n].name;return{ok:true,weapon:WEAPONS[n].name}}}
+ return{ok:false};
+}
+function buyWeapon(g,idx){
+ const w=WEAPONS[idx];if(!w)return{ok:false};
+ if(g.owned[idx]){const cost=Math.round(w.price*0.3);if(g.money<cost)return{ok:false,why:'money'};
+  g.money-=cost;g.ammo[idx]+=w.ammo;g.msg=w.name+' 弹药补满。';return{ok:true,ammo:true}}
+ if(g.money<w.price)return{ok:false,why:'money'};
+ g.money-=w.price;g.owned[idx]=true;g.ammo[idx]=w.ammo;g.weapon=idx;
+ g.msg='买下 '+w.name+'。';return{ok:true};
+}
+function buyService(g,kind){
+ if(kind==='heal'){if(g.money<200)return{ok:false,why:'money'};g.money-=200;g.hp=g.maxhp;g.msg='生命回满。'}
+ else if(kind==='armor'){if(g.money<400)return{ok:false,why:'money'};g.money-=400;g.armor=100;g.msg='防弹衣穿上。'}
+ else if(kind==='grenade'){if(g.money<150)return{ok:false,why:'money'};g.money-=150;g.grenades+=3;g.msg='手雷 +3。'}
+ else if(kind==='repair'){if(g.veh<0)return{ok:false,why:'noveh'};if(g.money<250)return{ok:false,why:'money'};
+  g.money-=250;g.vehicles[g.veh].hp=100;g.wanted=0;g.cops=[];g.msg='车修好，通缉也甩掉了。'}
+ else if(kind==='sellveh'){if(g.veh<0)return{ok:false,why:'noveh'};g.money+=800;
+  g.vehicles.splice(g.veh,1);g.veh=-1;g.msg='卖车 +$800。'}
+ else if(kind==='movie'){const cost=2000+g.movie*1500;if(g.money<cost)return{ok:false,why:'money'};
+  g.money-=cost;g.movie++;g.movieIncome=300*g.movie;g.msg='买下电影并推广，每完成一任务收入 $'+g.movieIncome+'。'}
+ else return{ok:false};
+ return{ok:true};
+}
+function tradeCandy(g,idx,buy){
+ const price=g.candyPrice[idx];
+ if(buy){if(g.money<price)return{ok:false,why:'money'};g.money-=price;g.candy[idx]++}
+ else{if(g.candy[idx]<=0)return{ok:false,why:'none'};g.candy[idx]--;g.money+=price}
+ g.msg=(buy?'买入 ':'卖出 ')+CANDIES[idx].name+' $'+price;
+ return{ok:true,price};
+}
+/* ===== 自动玩家（自玩验证用，真实寻路+射击） ===== */
+function bfsPath(g,tx,ty){
+ const veh=g.veh>=0?g.vehicles[g.veh].type:null;
+ const key=(x,y)=>x+','+y,prev=new Map(),q=[[g.x,g.y]];prev.set(key(g.x,g.y),null);
+ while(q.length){const[x,y]=q.shift();
+  if(Math.abs(x-tx)+Math.abs(y-ty)<=1){const path=[];let cur=[x,y];
+   while(cur&&!(cur[0]===g.x&&cur[1]===g.y)){path.unshift(cur);cur=prev.get(key(cur[0],cur[1]))}
+   return path}
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const nx=x+dx,ny=y+dy,k=key(nx,ny);
+   if(prev.has(k)||!passable(nx,ny,veh))continue;
+   prev.set(k,[x,y]);q.push([nx,ny])}}
+ return null;
+}
+function botStep(g){
+ const o=g.objective;
+ if(g.hp<35&&g.money>=200){/* 就近回血靠任务奖励，这里硬撑 */}
+ if(g.enemies.length){
+  if(g.veh>=0){interact(g);return}
+  const w=WEAPONS[g.weapon];
+  const near=g.enemies.some(e=>dist(g,e)<=w.range);
+  if(near&&(w.ammo===Infinity||g.ammo[g.weapon]>0)){shoot(g);return}
+  if(w.ammo!==Infinity&&g.ammo[g.weapon]<=0){g.weapon=0;shoot(g);return}
+  const e=g.enemies[0],p=bfsPath(g,e.x,e.y);
+  if(p&&p.length){move(g,Math.sign(p[0][0]-g.x),Math.sign(p[0][1]-g.y));return}
+  shoot(g);return;
+ }
+ if(!o)return;
+ let target=o.target;
+ if(o.type==='collect'){const it=g.items.find(i=>!i.taken);if(it)target=it}
+ if((o.type==='race'||o.type==='drive')&&o.checkpoints[o.progress])target=o.checkpoints[o.progress];
+ if(o.type==='steal'&&o.phase===0&&g.veh<0){
+  const v=g.vehicles.find(v=>v.type==='car');
+  if(dist(g,v)<=1){interact(g);return}target=v;
+ }else if((o.type==='race'||o.type==='drive'||o.type==='steal'||o.type==='escape')&&g.veh<0){
+  const v=g.vehicles.filter(v=>v.type==='car'||v.type==='motor')
+   .sort((a,b)=>dist(g,a)-dist(g,b))[0];
+  if(v&&dist(g,v)<=1){interact(g);return}
+  if(v&&dist(g,v)<=6)target=v;
+ }
+ if(o.type==='photo'&&dist(g,o.target)<=6){if(g.veh>=0){interact(g);return}shoot(g);return}
+ const p=bfsPath(g,target.x,target.y);
+ if(p&&p.length){move(g,Math.sign(p[0][0]-g.x),Math.sign(p[0][1]-g.y));return}
+ if(dist(g,target)<=2){move(g,Math.sign(target.x-g.x),Math.sign(target.y-g.y));return}
+}
+function botPlay(g,maxSteps){
+ let n=0;
+ while(n<maxSteps&&g.state!=='win'){botStep(g);n++;
+  if(g.mode==='free'&&g.state!=='win')break}
+ return{steps:n,state:g.state,doneMissions:g.doneMissions};
+}
+const __GANGSTAR__={DISTRICTS,WEAPONS,CANDIES,PEOPLE,MISSIONS,CHALLENGES,SHOPS,ABOUT_TEXT,
+ tileAt,passable,districtAt,newGame,startMission,startChallenge,move,shoot,throwGrenade,
+ interact,switchWeapon,buyWeapon,buyService,tradeCandy,botStep,botPlay,bfsPath,dist};
+if(typeof window!=='undefined')window.__GANGSTAR__=__GANGSTAR__;
+if(typeof module!=='undefined')module.exports=__GANGSTAR__;
+/* ===== UI ===== */
+const SAVE_KEY='gangstar3-save-v1',META_KEY='gangstar3-meta-v1';
+let G=null,audioCtx=null;
+function beep(f,d){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+ const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.frequency.value=f;
+ gn.gain.value=.06;o.connect(gn);gn.connect(audioCtx.destination);o.start();
+ gn.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(d||.12));o.stop(audioCtx.currentTime+(d||.12))}catch(e){}}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G))}catch(e){}}
+function load(){try{const g=JSON.parse(localStorage.getItem(SAVE_KEY));
+ if(g&&g.vehicles)return g}catch(e){}return null}
+function el(id){return document.getElementById(id)}
+function render(){
+ if(!G||!el('hud'))return;
+ const d=districtAt(G.x,G.y),w=WEAPONS[G.weapon];
+ el('hud').innerHTML=
+  '<span class="chip">❤️ '+Math.max(0,Math.round(G.hp))+(G.armor?' 🛡️'+G.armor:'')+'</span>'+
+  '<span class="chip">💵 $'+G.money+'</span>'+
+  '<span class="chip">'+'⭐'.repeat(G.wanted)+'☆'.repeat(5-G.wanted)+'</span>'+
+  '<span class="chip">'+w.name+' '+(w.ammo===Infinity?'∞':G.ammo[G.weapon])+' 💣'+G.grenades+'</span>'+
+  '<span class="chip">📍 '+d.name+'</span>'+
+  '<span class="chip">任务 '+G.doneMissions+'/41 挑战 '+G.doneChallenges+' ⭐秘密 '+G.secretsFound+'/20</span>';
+ el('msg').textContent=G.msg||'';
+ const cv=el('cv');if(!cv||!cv.getContext)return;
+ const ctx=cv.getContext('2d'),S=14,vw=40,vh=30;
+ const ox=Math.max(0,Math.min(W-vw,G.x-20)),oy=Math.max(0,Math.min(H-vh,G.y-15));
+ for(let y=0;y<vh;y++)for(let x=0;x<vw;x++){const wx=x+ox,wy=y+oy,t=tileAt(wx,wy);
+  ctx.fillStyle=t==='~'?'#2a6a9a':t==='B'?'#5a4a6a':t==='.'?'#3a3a42':districtAt(wx,wy).color;
+  ctx.fillRect(x*S,y*S,S,S);
+  if(t==='.') {ctx.fillStyle='#e8d98a';ctx.fillRect(x*S+6,y*S+6,2,2)}}
+ ctx.font='12px sans-serif';ctx.textAlign='center';
+ const draw=(x,y,txt)=>{if(x>=ox&&x<ox+vw&&y>=oy&&y<oy+vh)ctx.fillText(txt,(x-ox)*S+7,(y-oy)*S+11)};
+ for(const s of SHOPS)draw(s.x,s.y,s.icon);
+ for(const s of G.secrets)if(!s.taken)draw(s.x,s.y,'⭐');
+ for(const it of G.items)if(!it.taken)draw(it.x,it.y,'📦');
+ for(const v of G.vehicles)draw(v.x,v.y,v.icon);
+ for(const e of G.enemies)draw(e.x,e.y,e.boss?'👑':'😠');
+ for(const c of G.cops)draw(c.x,c.y,'👮');
+ const o=G.objective;
+ if(o){let t=o.target;
+  if((o.type==='race'||o.type==='drive')&&o.checkpoints[o.progress])t=o.checkpoints[o.progress];
+  if(o.type==='collect'){const it=G.items.find(i=>!i.taken);if(it)t=it}
+  if(t){ctx.strokeStyle='#ff3355';ctx.lineWidth=2;
+   ctx.strokeRect((t.x-ox)*S+1,(t.y-oy)*S+1,S-2,S-2);draw(t.x,t.y-1,'🎯')}}
+ draw(G.x,G.y,G.veh>=0?'🕶️':'🚶');
+}
+function buttons(list){
+ const b=el('btns');if(!b)return;b.innerHTML='';
+ for(const[label,fn]of list){const btn=document.createElement('button');
+  btn.textContent=label;btn.onclick=()=>{fn();save();render()};b.appendChild(btn)}
+}
+function mainButtons(){
+ buttons([
+  ['🎬 剧情任务',()=>{if(G.mode!=='mission')startMission(G,G.doneMissions);beep(660)}],
+  ['🏆 挑战',()=>{startChallenge(G,G.doneChallenges);beep(740)}],
+  ['🔫 开火(5)',()=>{shoot(G);beep(220,.08)}],
+  ['🚗 上/下车(0)',()=>{const r=interact(G);if(r.shop)shopButtons(r.shop);beep(440)}],
+  ['🔀 换武器(#)',()=>switchWeapon(G)],
+  ['💣 手雷(*)',()=>{throwGrenade(G);beep(120,.2)}],
+  ['🏪 商店',()=>shopButtons(null)],
+  ['ℹ️ 关于',()=>{const a=el('about');a.style.display=a.style.display==='block'?'none':'block';
+    a.textContent=ABOUT_TEXT}],
+  ['🆕 新游戏',()=>{G=newGame(Date.now()%100000);G.msg='新游戏：Johnny 抵达迈阿密。点「剧情任务」开始。';mainButtons()}]
+ ]);
+}
+function shopButtons(kind){
+ const list=[];
+ if(!kind||kind==='weapon'){WEAPONS.forEach((w,i)=>{if(i>0)list.push(
+   [(G.owned[i]?'补弹 ':'买 ')+w.name+' $'+(G.owned[i]?Math.round(w.price*.3):w.price),()=>buyWeapon(G,i)])});
+  list.push(['❤️ 治疗 $200',()=>buyService(G,'heal')],['🛡️ 防弹衣 $400',()=>buyService(G,'armor')],
+   ['💣 手雷x3 $150',()=>buyService(G,'grenade')]);}
+ if(!kind||kind==='candy')CANDIES.forEach((c,i)=>list.push(
+   ['🍬 '+c.name+' 价$'+G.candyPrice[i]+' 持'+G.candy[i]+' 买',()=>tradeCandy(G,i,true)],
+   ['卖 '+c.name,()=>tradeCandy(G,i,false)]));
+ if(!kind||kind==='car'||kind==='garage')list.push(
+   ['🔧 修车甩通缉 $250',()=>buyService(G,'repair')],['💵 卖车 +$800',()=>buyService(G,'sellveh')]);
+ if(!kind||kind==='movie')list.push(['🎬 买电影推广 $'+(2000+G.movie*1500),()=>buyService(G,'movie')]);
+ list.push(['↩ 返回',()=>mainButtons()]);
+ buttons(list);
+}
+function dirMove(d){
+ const map={'8':[0,-1],'2':[0,1],'4':[-1,0],'6':[1,0],'7':[-1,-1],'9':[1,-1],'1':[-1,1],'3':[1,1]};
+ if(d==='5'){shoot(G);beep(220,.08)}
+ else if(map[d])move(G,map[d][0],map[d][1]);
+ save();render();
+}
+if(typeof document!=='undefined'&&el('cv')){
+ G=load()||newGame(20261211);
+ if(!G.msg)G.msg='Johnny 来到迈阿密，要救出被绑架的弟弟 Joey。点「剧情任务」开工。';
+ mainButtons();render();
+ document.querySelectorAll('#pad button').forEach(b=>b.onclick=()=>dirMove(b.dataset.d));
+ document.addEventListener('keydown',e=>{
+  const k=e.key;
+  if('123456789'.includes(k))dirMove(k);
+  else if(k==='0'){const r=interact(G);if(r.shop)shopButtons(r.shop);save();render()}
+  else if(k==='#'){switchWeapon(G);save();render()}
+  else if(k==='*'){throwGrenade(G);save();render()}
+  else if(k==='ArrowUp'||k==='w')dirMove('8');
+  else if(k==='ArrowDown'||k==='s')dirMove('2');
+  else if(k==='ArrowLeft'||k==='a')dirMove('4');
+  else if(k==='ArrowRight'||k==='d')dirMove('6');
+ });
+}
+</script></body></html>
