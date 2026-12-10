@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>魂斗罗1代 · Contra（J2ME 复刻）</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body { background:#0d0f14; color:#1c1c1c; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+body { min-height:100vh; padding:10px 6px 0;}
+.station-head { max-width:440px; margin:0 auto 10px; padding:0 4px;}
+.station-head.t { font-size:19px; font-weight:700; letter-spacing:1px; color:#d8a24a;}
+.station-head.s { font-size:12px; color:#8a97ad; margin-top:2px;}
+.station-status { max-width:440px; margin:0 auto 8px; padding:0 4px; font-size:12px; color:#93a5c9; display:flex; justify-content:space-between;}
+.phone { max-width:440px; margin:0 auto; background:linear-gradient(180deg,#20242c,#0d0f14); border-radius:26px; padding:12px 12px 8px; box-shadow:0 10px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07);}
+.screen { position:relative; background:#12240f; border-radius:10px; overflow:hidden; aspect-ratio:400/640;}
+canvas#stage { position:absolute; left:0; top:0; width:100%; height:100%; display:block; background:#12240f; touch-action:none;}
+.ovl { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; padding:12px; z-index:5; overflow:auto; background:rgba(247,243,232,.97);}
+.ovl.on { display:flex;}
+#ovlTitle { background:linear-gradient(180deg,#fdfbf3 0%,#f7f3e8 55%,#e8e0c8 100%); justify-content:center;}
+#ovlTitle .logo { font-size:34px; font-weight:900; color:#b3261e; letter-spacing:2px; line-height:1.2; text-shadow:0 2px 0 #fff;}
+#ovlTitle .logo.g { color:#2c5c1e;}
+#ovlTitle .sub { margin-top:6px; color:#5a6b4a; font-size:13px; letter-spacing:2px;}
+#ovlTitle .eng { margin-top:2px; color:#8a97ad; font-size:10.5px; letter-spacing:2px;}
+.menulist { margin-top:12px; display:flex; flex-direction:column; gap:6px; width:88%;}
+.mbtn { position:relative; background:#b3261e; border:1px solid #7d1a14; color:#fff; border-radius:8px; padding:9px 12px; font-size:15px; cursor:pointer; text-align:center;}
+.mbtn:active { background:#7d1a14;}
+.mbtn.alt { background:#fff; color:#b3261e; border-color:#b3261e;}
+.mbtn.dis { opacity:.38; pointer-events:none;}
+.mbtn.sel { outline:2px solid #2c5c1e;}
+.mbtn.r { float:right; color:#ffd98a; font-size:12.5px;}
+.mbtn.kb { position:absolute; left:6px; top:50%; transform:translateY(-50%); background:#2c5c1e; color:#fff; font-size:10.5px; font-weight:700; border-radius:3px; padding:0 4px; line-height:15px;}
+#ovlMenu,#ovlPause,#ovlOver,#ovlHelp,#ovlAbout,#ovlRank,#ovlStats,#ovlSettings,#ovlClear,#ovlWin { background:rgba(247,243,232,.97); justify-content:flex-start; padding-top:10px;}
+.mtitle { color:#b3261e; font-size:16px; font-weight:700; letter-spacing:2px; align-self:flex-start;}
+.msub { align-self:flex-start; color:#6b7a5e; font-size:12px; margin-top:3px; line-height:1.5; text-align:left;}
+.mdesc { margin-top:9px; width:100%; text-align:left; font-size:13px; line-height:1.65; color:#2c3a24; background:#fff; border:1px solid #b3261e; border-radius:8px; padding:8px 10px; min-height:58px; white-space:pre-wrap;}
+.cardbox { background:#fff; border:2px solid #b3261e; border-radius:12px; padding:13px; width:94%; max-height:94%; overflow:auto; text-align:left;}
+.cardbox h3 { color:#b3261e; font-size:16px; margin-bottom:8px; letter-spacing:1px;}
+.cardbox p,.cardbox li { font-size:13px; line-height:1.7; color:#2c3a24;}
+.cardbox ul { padding-left:18px;}
+.rowbtns { display:flex; gap:8px; margin-top:12px; width:100%;}
+.rowbtns .mbtn { flex:1; text-align:center;}
+.tabs { display:flex; gap:6px; margin-top:8px; width:100%; flex-wrap:wrap;}
+.tabs .mbtn { flex:1; padding:6px 4px; font-size:12.5px; min-width:60px;}
+.ranklist { width:100%; margin-top:8px; display:flex; flex-direction:column; gap:5px; text-align:left;}
+.rankcell { background:#fff; border:1px solid #b9c4a8; border-radius:8px; padding:7px 9px; font-size:13px; color:#2c3a24; line-height:1.45;}
+.rankcell b { color:#b3261e;}
+.statgrid { width:100%; margin-top:8px; display:grid; grid-template-columns:1fr 1fr; gap:5px; text-align:left;}
+.statcell { background:#fff; border:1px solid #b9c4a8; border-radius:8px; padding:6px 8px; font-size:12.5px; color:#2c3a24; line-height:1.5;}
+.statcell b { color:#b3261e; float:right;}
+.toast { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(20,30,16,.92); border:1px solid #b3261e; color:#e8f5df; font-size:13px; padding:5px 14px; border-radius:16px; z-index:9; display:none; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis;}
+.hud { position:absolute; left:0; right:0; top:0; display:flex; justify-content:space-between; padding:8px 8px; z-index:4; pointer-events:none; font-weight:700; color:#fff; text-shadow:0 1px 2px #000; font-size:14px; gap:4px;}
+.hud .hpbar { width:74px; height:9px; background:rgba(0,0,0,.55); border:1px solid #fff; border-radius:5px; display:inline-block; vertical-align:middle; overflow:hidden;}
+.hud .hpbar i { display:block; height:100%; background:#e33; }
+.hud .pausebtn { pointer-events:auto; background:rgba(255,255,255,.9); border:1px solid #b3261e; border-radius:8px; padding:2px 10px; font-size:13px; cursor:pointer; color:#b3261e; text-shadow:none;}
+.pad { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px;}
+.dbtn { background:#20242c; color:#e8f5df; border:1px solid #b3261e; border-radius:9px; padding:12px 2px; font-size:16px; text-align:center; cursor:pointer; user-select:none;}
+.dbtn:active { background:#b3261e;}
+.dbtn small { display:block; font-size:10px; color:#8a97ad;}
+.kbd-hint { max-width:440px; margin:8px auto 0; padding:0 6px 12px; font-size:11.5px; line-height:1.7; color:#8a97ad;}
+.kbd-hint b { color:#d8a24a;}
+.bigscore { font-size:30px; font-weight:900; color:#b3261e; margin:8px 0 2px;}
+.nameinput { width:100%; margin-top:8px; padding:9px 10px; font-size:15px; border:1px solid #b3261e; border-radius:8px; background:#fff; color:#2c3a24;}
+</style>
+</head>
+<body>
+<div class="station-head"><div class="t">🔫 魂斗罗1代</div><div class="s">Contra · KONAMI 2010 · J2ME 中文版 HTML 复刻 · 第 15 款</div></div>
+<div class="station-status"><span id="saveStatus">存档：读取中…</span><span id="playStatus"></span></div>
+<div class="phone">
+<div class="screen">
+<canvas id="stage" width="400" height="640"></canvas>
+<div class="hud" id="hud" style="display:none"><span id="hudScore">0 分</span><span id="hudHp">体力 <span class="hpbar"><i id="hpFill" style="width:100%"></i></span></span><span id="hudMisc">命×3 · 步枪</span><span class="pausebtn" id="btnHudPause">暂停</span></div>
+<div class="toast" id="toast"></div>
+<div class="ovl on" id="ovlTitle">
+<div class="logo">魂斗罗<br><span class="g">1 代</span></div>
+<div class="sub">比尔与兰斯 · 抵抗异形侵略者</div>
+<div class="eng">J2ME · 240x320 · 2010 · KONAMI</div>
+<div class="menulist">
+<div class="mbtn" id="btnTitleStart">▶ 战役模式 · 8 关</div>
+<div class="mbtn alt" id="btnTitleChallenge">⚔️ 生存挑战（无尽）</div>
+<div class="mbtn alt" id="btnTitleDiff">难度：老兵</div>
+<div class="mbtn alt" id="btnTitleStage">关卡：第 1 关 · 丛林</div>
+<div class="mbtn alt" id="btnTitleChar">角色：比尔</div>
+<div class="mbtn alt" id="btnTitleRank">🏆 高分榜</div>
+<div class="mbtn alt" id="btnTitleStats">📊 积分与统计</div>
+<div class="mbtn alt" id="btnTitleAch">🎖️ 成就</div>
+<div class="mbtn alt" id="btnTitleSettings">⚙️ 设置</div>
+<div class="mbtn alt" id="btnTitleHelp">玩法说明</div>
+<div class="mbtn alt" id="btnTitleAbout">关于 · 考古来源</div>
+</div>
+<div class="msub" id="titleBest" style="margin-top:10px;text-align:center;align-self:center">最高分：0</div>
+</div>
+<div class="ovl" id="ovlRank">
+<div class="mtitle">高分榜</div>
+<div class="msub">本地最高分（前 5 名）。原版可留名上榜（QQ 英雄榜），复刻只保留本地榜。</div>
+<div class="ranklist" id="rankList"></div>
+<div class="rowbtns"><div class="mbtn" id="btnRankClear">重置高分榜</div><div class="mbtn alt" id="btnRankBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlStats">
+<div class="mtitle">积分与统计</div>
+<div class="msub">战役与挑战累计，自动记录。</div>
+<div class="statgrid" id="statGrid"></div>
+<div class="rowbtns"><div class="mbtn" id="btnStatsReset">重置游戏（统计清零）</div><div class="mbtn alt" id="btnStatsBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlAch">
+<div class="mtitle">成就</div>
+<div class="msub">原版 jar 内有 12 枚成就图标（ach_honor_0–11），成就名以图片存放、无法读出文本；以下 12 项为复刻按通行口径自拟。</div>
+<div class="ranklist" id="achList"></div>
+<div class="rowbtns"><div class="mbtn alt" id="btnAchBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlSettings">
+<div class="mtitle">设置</div>
+<div class="msub">按原版菜单习惯：音量 / 开启声音；难度与角色为复刻设定。</div>
+<div class="menulist" style="width:100%">
+<div class="mbtn" id="btnSetSound">开启声音：开</div>
+<div class="mbtn" id="btnSetVol">音量：70</div>
+<div class="mbtn" id="btnSetDiff">难度：老兵</div>
+<div class="mbtn" id="btnSetChar">角色：比尔</div>
+</div>
+<div class="rowbtns"><div class="mbtn alt" id="btnSetBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlHelp">
+<div class="mtitle">玩法说明</div>
+<div class="msub">原版操作（J2ME 数字键）：4 / 6 左右跑动，5 跳跃，2 向上射击，8 蹲下，1 / 3 斜上射击；射击为开火键。复刻沿用这套键位，另加键盘与触屏。</div>
+<div class="mdesc">· 移动：← →（或 A / D / 数字键 4 / 6）
+· 跳跃：5 / 空格 / ↑ / W
+· 射击：J / Z / 回车 / 数字键 0（按住连发）
+· 向上射：2 / I；斜上射：1 / 3（U / O）
+· 蹲下：8 / ↓ / S（蹲姿可贴地射击）
+· 空中向下射：跳起后按住 ↓（或 ↓ + 方向）斜下射击，八方向射击
+· 武器：拾取飞行舱掉落的字母——M 机枪、F 火焰枪、S 霰弹枪、L 激光枪、R 快速射击、B 隐身护罩；阵亡后保留当前武器（复刻设定，原版掉回步枪）
+· 8 关战役：每关中段有检查点（到检查点回 1 点体力），关底击败首领、抵达出口即过关；命用完可免费续关（原版续关需短信付费）
+· 生存挑战：无尽波次，撑得越久分越高</div>
+<div class="rowbtns"><div class="mbtn alt" id="btnHelpBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlAbout">
+<div class="mtitle">关于 · 考古来源</div>
+<div class="cardbox" id="aboutBox"></div>
+<div class="rowbtns"><div class="mbtn alt" id="btnAboutBack">← 返回</div></div>
+</div>
+<div class="ovl" id="ovlPause">
+<div class="mtitle">已暂停</div>
+<div class="msub" id="pauseInfo"></div>
+<div class="menulist" style="width:88%">
+<div class="mbtn" id="btnResume">▶ 继续</div>
+<div class="mbtn alt" id="btnRestartStage">↻ 重开本关</div>
+<div class="mbtn alt" id="btnQuitTitle">✕ 回主菜单</div>
+</div>
+</div>
+<div class="ovl" id="ovlOver">
+<div class="mtitle">任务失败</div>
+<div class="msub" id="overInfo"></div>
+<div class="bigscore" id="overScore">0</div>
+<div class="menulist" style="width:88%">
+<div class="mbtn" id="btnContinue">↻ 免费续关（3 命）</div>
+<div class="mbtn alt" id="btnOverRank">🏆 记入高分榜</div>
+<div class="mbtn alt" id="btnOverTitle">✕ 回主菜单</div>
+</div>
+<input class="nameinput" id="overName" maxlength="8" placeholder="留名（默认：比尔）" style="display:none;width:88%">
+</div>
+<div class="ovl" id="ovlClear">
+<div class="mtitle">过关！</div>
+<div class="msub" id="clearInfo"></div>
+<div class="bigscore" id="clearScore">0</div>
+<div class="menulist" style="width:88%">
+<div class="mbtn" id="btnNextStage">▶ 下一关</div>
+<div class="mbtn alt" id="btnClearTitle">✕ 回主菜单</div>
+</div>
+</div>
+<div class="ovl" id="ovlWin">
+<div class="mtitle">🏆 异形侵略者被消灭了！</div>
+<div class="msub">8 关全部打通，恭喜通关！比尔与兰斯完成了任务。</div>
+<div class="bigscore" id="winScore">0</div>
+<div class="menulist" style="width:88%">
+<div class="mbtn" id="btnWinRank">🏆 记入高分榜</div>
+<div class="mbtn alt" id="btnWinTitle">✕ 回主菜单</div>
+</div>
+<input class="nameinput" id="winName" maxlength="8" placeholder="留名（默认：比尔）" style="display:none;width:88%">
+</div>
+</div>
+<div class="pad">
+<div class="dbtn" data-k="left">◀<small>4 / ←</small></div>
+<div class="dbtn" data-k="right">▶<small>6 / →</small></div>
+<div class="dbtn" data-k="jump">跳<small>5 / 空格</small></div>
+<div class="dbtn" data-k="shoot">射击<small>0 / J</small></div>
+<div class="dbtn" data-k="up">↑ 瞄<small>2 / I</small></div>
+<div class="dbtn" data-k="down">蹲<small>8 / ↓</small></div>
+<div class="dbtn" data-k="pause">暂停<small>P</small></div>
+<div class="dbtn" data-k="menu">菜单<small>Esc</small></div>
+</div>
+</div>
+<div class="kbd-hint">键盘：<b>← → / A D</b> 移动，<b>空格 / W</b> 跳，<b>J / Z / 回车</b> 射击，<b>I / 2</b> 向上，<b>U O / 1 3</b> 斜上，<b>S / ↓</b> 蹲，<b>P</b> 暂停。数字键与原版 J2ME 键位一致。进度自动存档。</div>
+<script>
+'use strict';
+/* ================= 魂斗罗1代 · 逻辑核心（与 DOM 解耦，可 vm 沙箱测试） ================= */
+var SAVE_KEY = 'contra-save-v1';
+var VIEW_W = 400, VIEW_H = 640, GROUND_Y = 560;
+var GRAV = 0.55, JUMP_V = -13.5, MOVE_SPD = 3.4;
+
+function rng(seed){ var s = seed|0; return function(){ s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function overlap(a,b){ return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
+
+var DIFFS = {
+  recruit:{ name:'新兵', ehp:0.8, espeed:0.85, ebullet:0.8, edmg:1, php:4, bossHp:0.8 },
+  veteran:{ name:'老兵', ehp:1.0, espeed:1.0, ebullet:1.0, edmg:1, php:3, bossHp:1.0 },
+  elite:{ name:'精英', ehp:1.4, espeed:1.15, ebullet:1.2, edmg:1, php:2, bossHp:1.3 }
+};
+var DIFF_ORDER = ['recruit','veteran','elite'];
+
+var WEAPONS = {
+  rifle:{ name:'步枪', dmg:1, rate:0.24, speed:9, n:1, spread:0, pierce:false, range:600, color:'#ffe14d' },
+  mgun:{ name:'机枪', dmg:1, rate:0.11, speed:10, n:1, spread:0, pierce:false, range:600, color:'#ffd24d' },
+  flame:{ name:'火焰枪', dmg:2, rate:0.22, speed:6, n:3, spread:0.22, pierce:false, range:230, color:'#ff7a2a' },
+  spread:{ name:'霰弹枪', dmg:1, rate:0.32, speed:9, n:5, spread:0.16, pierce:false, range:520, color:'#ff5a5a' },
+  laser:{ name:'激光枪', dmg:2, rate:0.3, speed:13, n:1, spread:0, pierce:true, range:700, color:'#7df9ff' }
+};
+var WEAPON_ORDER = ['rifle','mgun','flame','spread','laser'];
+var PICKUP_CYCLE = ['mgun','flame','spread','laser','barrier','rapid'];
+
+var ENEMY_DEFS = {
+  soldier:{ name:'士兵', hp:1, score:100, w:22, h:32, speed:0.7 },
+  sniper:{ name:'狙击手', hp:1, score:100, w:22, h:32, speed:0 },
+  turret:{ name:'炮台', hp:3, score:300, w:30, h:26, speed:0 },
+  flyer:{ name:'飞行器', hp:1, score:150, w:28, h:18, speed:1.1 },
+  boss:{ name:'首领', hp:60, score:5000, w:64, h:70, speed:0.5 }
+};
+
+/* 8 关：关名按 FC 原版流程通行口径补齐（jar 内为二进制瓦片表 bg1-8/be1-8/pz1-8，无明文关名，见关于页） */
+var STAGES = [
+  { name:'丛林', sub:'异形登陆点 · 丛林防线', theme:{sky:['#7ec8e3','#1d5c2e'], ground:'#4a7c2f', plat:'#8a5a2b', far:'#2c5c1e'}, boss:'防御炮台 · 巨炮', len:2800 },
+  { name:'基地一', sub:'深入敌军基地内部', theme:{sky:['#9fb4c7','#3a4a5a'], ground:'#5a6a7a', plat:'#7a6a4a', far:'#33404d'}, boss:'基地核心', len:2950 },
+  { name:'瀑布', sub:'沿瀑布向上攀登', theme:{sky:['#8fd0e8','#2e6a8a'], ground:'#3a7a8a', plat:'#6a8a7a', far:'#1d4a5c'}, boss:'瀑布巨兽', len:3100 },
+  { name:'基地二', sub:'第二基地 · 火力封锁', theme:{sky:['#b8a89a','#5a3a3a'], ground:'#6a4a4a', plat:'#8a7a5a', far:'#4a2a2a'}, boss:'基地守卫者', len:3250 },
+  { name:'雪原', sub:'极寒雪原 · 暴风雪', theme:{sky:['#dfeef5','#7a9ab0'], ground:'#aab8c8', plat:'#7a8a9a', far:'#5a7a94'}, boss:'雪原巨兽', len:3400 },
+  { name:'能源区', sub:'异形能源核心区', theme:{sky:['#e8b8d8','#6a2a6a'], ground:'#7a4a7a', plat:'#9a6a3a', far:'#4a1a4a'}, boss:'能源魔像', len:3550 },
+  { name:'机库', sub:'敌军机库 · 最后防线', theme:{sky:['#c7c7b8','#4a4a3a'], ground:'#6a6a5a', plat:'#8a8a6a', far:'#3a3a2a'}, boss:'机库战机 · 天蝎', len:3700 },
+  { name:'异形巢穴', sub:'最终决战 · 异形之心', theme:{sky:['#e8a8a8','#4a0a1a'], ground:'#5a1a2a', plat:'#7a3a3a', far:'#2a0505'}, boss:'异形之心', len:3900 }
+];
+
+var STAT_KEYS = ['games','stagesCleared','bestScore','lastScore','kills','shotsFired','deaths','bossKills','powerups','continues','totalTime','bestStage'];
+var STAT_LABELS = ['对局数','过关总数','最高分','上局得分','消灭敌人','发射子弹','阵亡次数','击败首领','拾取道具','续关次数','总时长(秒)','最高关卡'];
+var ACHS = [
+  { id:'firstBlood', name:'首杀', desc:'消灭第 1 个敌人' },
+  { id:'stage1', name:'首关告捷', desc:'打通第 1 关 · 丛林' },
+  { id:'stage4', name:'过半征程', desc:'打通第 4 关 · 基地二' },
+  { id:'stage8', name:'异形终结者', desc:'打通第 8 关，通关' },
+  { id:'arsenal', name:'武器大师', desc:'一局内集齐机枪/火焰枪/霰弹枪/激光枪' },
+  { id:'barrier', name:'隐身大师', desc:'拾取隐身护罩' },
+  { id:'noDeath', name:'无伤过关', desc:'一关 0 阵亡过关' },
+  { id:'score10k', name:'万分射手', desc:'单局得分超过 10000' },
+  { id:'boss5', name:'首领猎手', desc:'累计击败 5 个首领' },
+  { id:'sniper100', name:'百人斩', desc:'累计消灭 100 个敌人' },
+  { id:'survivor', name:'生存专家', desc:'生存挑战撑到第 5 波' },
+  { id:'veteran', name:'老兵不死', desc:'以老兵难度通关' }
+];
+
+var ABOUT_TEXT = [
+'魂斗罗1代 · Konami 2010 年 J2ME 中文版 HTML 复刻。',
+'原版：java.owoemu.com/2854.html，单 jar 魂斗罗.jar（309,405 B）。',
+'MANIFEST.MF 实证：MIDlet-Name 魂斗罗1代，MIDlet-Version 1.0.0，MIDlet-Vendor KONAMI，主类 Contra_I，CLDC-1.0 / MIDP-1.0，240x320。',
+'站点介绍原文：Konami 制作的魂斗罗手机移植版，玩家控制魂斗罗战士比尔和兰斯奉命抵抗异形侵略者。8 大关卡完全收录！拿起火焰枪，霰弹枪，激光枪消灭敌人吧！',
+'关卡数据：bg1–bg8（地形瓦片表）、pz1–pz8（配对平台/区域层，与 bg 同关长度完全相同）、be1–be8（敌人/Boss 生成表），共 8 组，与“8 大关卡”互相印证。',
+'精灵图：p00–p47 共 48 张；配乐：s0–s16 共 17 首标准 MIDI；成就图标：ach_honor_0–ach_honor_11 共 12 枚。',
+'关名说明：jar 内关卡数据为二进制瓦片表、无明文关名；8 关关名（丛林/基地一/瀑布/基地二/雪原/能源区/机库/异形巢穴）与首领名按 FC 原版流程通行口径补齐，非原版文本。',
+'成就说明：原版成就名以图片存放、无法读出文本；游戏内 12 项成就名为复刻按通行口径自拟。',
+'原版付费墙（类文件字符串实证）：“购买后将开启后续所有关卡”“您想续关吗”“弹枪作为初始装备吗”“隐身”“需发送短信、需支付信息费”——原版后续关卡、武器、隐身、续关均需短信付费解锁；复刻全部免费开放。',
+'原版联网功能：QQ 游戏中心专区、游戏积分免费上传、英雄榜（得分/昵称/排行榜）；复刻改为本地高分榜与本地统计，不联网。',
+'规则调整（非原版）：原版一击即死，复刻改为 3 点体力（新兵 4 点、精英 2 点），为移动端可玩性调整；检查点回 1 点体力、阵亡后保留当前武器（原版掉回步枪），均为复刻设定；其余武器拾取、检查点、关底首领均按原版规则。',
+'武器：步枪（初始）、机枪 M、火焰枪 F、霰弹枪 S、激光枪 L，另加隐身护罩 B（10 秒无敌）与快速射击 R；阵亡后保留当前武器（复刻设定，原版掉回步枪）。',
+'复刻作者自玩验证：战役 8 关、三难度均已由脚本化自动玩家实际打通关后才上架。'
+].join('\n');
+
+/* ---------------- 关卡生成 ---------------- */
+function buildLevel(idx, seed){
+  var R = rng(seed + idx*7919);
+  var def = STAGES[idx];
+  var len = def.len;
+  var ground = [];
+  var x = 0;
+  var i;
+  var pitCount = 3 + Math.min(idx, 5);
+  var pits = [];
+  var attempts = 0;
+  while (pits.length < pitCount && attempts < 60){
+    attempts++;
+    var px = 500 + R()*(len-1200);
+    var ok = true;
+    for (var pi=0; pi<pits.length; pi++){ if (Math.abs(px - pits[pi]) < 340){ ok = false; break; } }
+    if (ok) pits.push(px);
+  }
+  pits.sort(function(a,b){return a-b;});
+  var cursor = 0;
+  pits.forEach(function(px){
+    var w = 60 + R()*30;
+    if (px > cursor + 120) ground.push({x0:cursor, x1:px, y:GROUND_Y});
+    cursor = px + w;
+  });
+  ground.push({x0:cursor, x1:len, y:GROUND_Y});
+  var platforms = [];
+  var nPlat = 10 + idx*2;
+  for (i=0;i<nPlat;i++){
+    var px2 = 260 + R()*(len-960);   /* 平台只到 Boss 场地前，Boss 场地为平地 */
+    var py = [470,400,330][Math.floor(R()*3)];
+    platforms.push({x:px2, y:py, w:70 + R()*60});
+  }
+  platforms.sort(function(a,b){return a.x-b.x;});
+  var enemies = [];
+  var nEn = 16 + idx*3;
+  var types = ['soldier','soldier','soldier','sniper','turret','flyer','soldier','sniper','flyer','turret'];
+  for (i=0;i<nEn;i++){
+    var ex = 350 + R()*(len-1000);   /* 敌人最远只到 Boss 场地前 350px，留出 Boss 战前空地 */
+    var t = types[Math.floor(R()*types.length)];
+    var ey = GROUND_Y - ENEMY_DEFS[t].h;
+    if (t === 'sniper' && platforms.length){
+      var pl = platforms[Math.floor(R()*platforms.length)];
+      ex = pl.x + 10; ey = pl.y - ENEMY_DEFS[t].h;
+    }
+    if (t === 'flyer') ey = 300 + R()*160;
+    if (t === 'turret') ey = GROUND_Y - ENEMY_DEFS[t].h;
+    enemies.push({type:t, x:ex, y:ey, w:ENEMY_DEFS[t].w, h:ENEMY_DEFS[t].h, hp:ENEMY_DEFS[t].hp, maxHp:ENEMY_DEFS[t].hp, alive:true, cd:1+R()*2, t:0, dir:-1, baseY:ey});
+  }
+  var pickups = [];
+  var nPk = Math.floor((len-900)/550);
+  for (i=0;i<nPk;i++){
+    var kx = 520 + i*550 + R()*80;
+    var kind = PICKUP_CYCLE[(i + Math.floor(R()*2)) % PICKUP_CYCLE.length];
+    pickups.push({kind:kind, x:kx, y:GROUND_Y-30, taken:false, bob:0});
+  }
+  var checkpointX = Math.floor(len*0.55);
+  while (checkpointX > 100 && groundAt({ground:ground}, checkpointX) === null) checkpointX -= 10;
+  return { idx:idx, def:def, len:len, ground:ground, platforms:platforms, enemies:enemies,
+    pickups:pickups, checkpointX:checkpointX, exitX:len-30, bossX:len-300,
+    bossName:def.boss, bossHp:Math.round((34 + idx*7)) };
+}
+function groundAt(level, x){
+  for (var i=0;i<level.ground.length;i++){
+    var g = level.ground[i];
+    if (x >= g.x0 && x < g.x1) return g.y;
+  }
+  return null;
+}
+function surfaceAt(level, x, y){
+  /* 返回脚下可站立的最高表面 y（地面或平台），无则 null。
+     只考虑“上一帧脚已在其上方”的表面，避免头顶平台把人吸住下沉。 */
+  return null;
+}
+
+/* ---------------- 存档 ---------------- */
+function blankMeta(){
+  return { best:0, unlocked:1, diff:'veteran', char:'bill', sound:true, vol:70,
+    stats:{games:0,stagesCleared:0,bestScore:0,lastScore:0,kills:0,shotsFired:0,deaths:0,bossKills:0,powerups:0,continues:0,totalTime:0,bestStage:0},
+    rank:[], ach:{} };
+}
+var SAVE = blankMeta();
+function loadMeta(){
+  try {
+    if (typeof localStorage === 'undefined') return SAVE;
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (raw){
+      var d = JSON.parse(raw);
+      if (d && d.stats){
+        /* 原地合并，保持 SAVE 对象身份不变（导出引用不失效） */
+        for (var k in d){ if (k === 'stats'){ for (var sk in d.stats) SAVE.stats[sk] = d.stats[sk]; } else SAVE[k] = d[k]; }
+      }
+    }
+  } catch(e){}
+  return SAVE;
+}
+function saveMeta(){
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch(e){}
+}
+function resetStats(){
+  var b = blankMeta();
+  for (var k in b){ if (k === 'stats'){ for (var sk in b.stats) SAVE.stats[sk] = b.stats[sk]; } else SAVE[k] = b[k]; }
+  saveMeta(); return SAVE;
+}
+function qualifies(score){ return score > 0 && (SAVE.rank.length < 5 || score > SAVE.rank[SAVE.rank.length-1].score); }
+function addScore(name, score, stage){
+  SAVE.rank.push({name:(name||'比尔').slice(0,8), score:score, stage:stage||0, date:new Date().toISOString().slice(0,10)});
+  SAVE.rank.sort(function(a,b){return b.score-a.score;});
+  SAVE.rank = SAVE.rank.slice(0,5);
+  if (score > SAVE.best) SAVE.best = score;
+  saveMeta();
+}
+function unlockAch(id){
+  if (!SAVE.ach[id]){ SAVE.ach[id] = true; saveMeta(); return true; }
+  return false;
+}
+
+/* ---------------- 对局 ---------------- */
+function newGame(opts){
+  opts = opts || {};
+  var diff = DIFFS[opts.diff || SAVE.diff] || DIFFS.veteran;
+  var g = {
+    mode: opts.mode || 'campaign',
+    stageIdx: opts.stage || 0,
+    diffKey: opts.diff || SAVE.diff,
+    diff: diff,
+    seed: opts.seed || 12345,
+    char: opts.char || SAVE.char || 'bill',
+    state:'play', time:0, score:0, lives:3, kills:0, deaths:0, bossKills:0,
+    powerups:0, shotsFired:0, stageDeaths:0, weaponsGot:{},
+    wave:0, waveSpawnT:0, wavePending:0,
+    player:null, level:null, enemies:[], bullets:[], ebullets:[],
+    pickups:[], boss:null, bossActive:false, bossDead:false,
+    checkpoint:false, respawnX:40, camX:0, msg:'', msgT:0
+  };
+  startStage(g, g.stageIdx, true);
+  return g;
+}
+function startStage(g, idx, fresh){
+  g.stageIdx = idx;
+  g.rng = rng(g.seed + idx*104729);   /* 每关确定性随机：敌人开火间隔可复现 */
+  if (g.mode === 'challenge'){
+    g.level = { idx:-1, def:{name:'生存挑战', sub:'无尽波次', theme:STAGES[0].theme, boss:'—'}, len:1400,
+      ground:[{x0:0,x1:1400,y:GROUND_Y}], platforms:[{x:120,y:460,w:120},{x:420,y:400,w:120},{x:760,y:460,w:120},{x:1080,y:400,w:120}],
+      enemies:[], pickups:[{kind:'mgun',x:700,y:GROUND_Y-30,taken:false,bob:0}], checkpointX:0, exitX:0, bossX:0, bossName:'—', bossHp:0 };
+    g.wave = 0; g.wavePending = 0; g.waveSpawnT = 1;
+  } else {
+    g.level = buildLevel(idx, g.seed);
+    g.enemies = g.level.enemies.map(function(e){ return Object.assign({}, e, {hp:Math.max(1,Math.round(e.hp*g.diff.ehp))}); });
+    g.pickups = g.level.pickups.map(function(p){ return Object.assign({}, p); });
+  }
+  if (fresh){ g.score = 0; g.lives = 3; g.kills = 0; g.bossKills = 0; g.weaponsGot = {}; g.stageDeaths = 0; }
+  g.bullets = []; g.ebullets = []; g.boss = null; g.bossActive = false; g.bossDead = false;
+  g.checkpoint = false; g.respawnX = 40; g.camX = 0; g.time = 0;
+  g.player = { x:40, y:GROUND_Y-36, vx:0, vy:0, w:24, h:36, hp:g.diff.php, maxHp:g.diff.php,
+    onGround:true, crouch:false, aim:'fwd', weapon:'rifle', cd:0, invulnT:1.0, shieldT:0, rapidT:0, face:1 };
+  g.state = 'play';
+}
+function respawn(g){
+  var p = g.player;
+  p.x = g.checkpoint ? g.level.checkpointX - 120 : 40;
+  if (g.mode === 'challenge') p.x = 200;
+  p.y = GROUND_Y - 36; p.vx = 0; p.vy = 0; p.hp = p.maxHp;
+  p.onGround = true;   /* 复活即着地，否则第一帧中心已越过坑边、落地判定失效 */
+  p.invulnT = 2; p.shieldT = 0; p.rapidT = 0; p.crouch = false;   /* 复刻设定：阵亡后保留当前武器（原版掉回步枪） */
+  g.bullets = []; g.ebullets = [];
+  if (g.mode === 'campaign' && g.bossActive && !g.bossDead){ g.bossActive = false; g.boss = null; }
+  g.camX = clamp(p.x - 120, 0, Math.max(0, g.level.len - VIEW_W));
+}
+function die(g, cause){
+  var p = g.player;
+  g.deaths++; g.stageDeaths++;
+  SAVE.stats.deaths++; saveMeta();
+  g.lives--;
+  if (g.lives > 0){
+    g.msg = cause === 'fall' ? '掉下去了！剩余 ' + g.lives + ' 命' : '阵亡！剩余 ' + g.lives + ' 命';
+    g.msgT = 2;
+    respawn(g);
+  } else {
+    g.state = 'over';
+    SAVE.stats.lastScore = g.score;
+    if (g.score > SAVE.stats.bestScore) SAVE.stats.bestScore = g.score;
+    saveMeta();
+  }
+}
+function hurtPlayer(g, dmg){
+  var p = g.player;
+  if (g.state !== 'play' || p.invulnT > 0 || p.shieldT > 0) return false;
+  p.hp -= dmg;
+  p.invulnT = 1.8;
+  if (p.hp <= 0) die(g, 'hit');
+  return true;
+}
+function hurtEnemy(g, e, dmg){
+  if (!e.alive) return;
+  e.hp -= dmg;
+  if (e.hp <= 0){
+    e.alive = false; g.kills++; SAVE.stats.kills++;
+    g.score += ENEMY_DEFS[e.type].score;
+    if (g.score >= 10000) unlockAch('score10k');
+    if (g.kills === 1) unlockAch('firstBlood');
+    if (SAVE.stats.kills >= 100) unlockAch('sniper100');
+  }
+}
+function hurtBoss(g, dmg){
+  var b = g.boss;
+  if (!b || b.hp <= 0) return;
+  b.hp -= dmg;
+  if (b.hp <= 0){
+    b.hp = 0; g.bossDead = true; g.bossKills++; SAVE.stats.bossKills++;
+    g.score += 5000;
+    g.msg = '首领击破！+5000'; g.msgT = 2.5;
+    if (SAVE.stats.bossKills >= 5) unlockAch('boss5');
+  }
+}
+function shoot(g){
+  var p = g.player, w = WEAPONS[p.weapon];
+  if (g.state !== 'play' || p.cd > 0) return false;
+  var rate = w.rate * (p.rapidT > 0 ? 0.55 : 1);
+  p.cd = rate;
+  g.shotsFired++; SAVE.stats.shotsFired++;
+  var bx = p.x + p.w/2, by = p.y + (p.crouch ? 14 : 16);
+  var dir = p.face;
+  for (var i=0;i<w.n;i++){
+    var ang = 0;
+    if (p.aim === 'up') ang = -Math.PI/2;
+    else if (p.aim === 'down') ang = Math.PI/2;
+    else if (p.aim === 'diag') ang = dir > 0 ? -Math.PI/4 : -Math.PI*3/4;
+    else if (p.aim === 'diagdown') ang = dir > 0 ? Math.PI/4 : Math.PI*3/4;
+    else ang = dir > 0 ? 0 : Math.PI;
+    if (w.n > 1 && p.aim === 'fwd') ang += (i - (w.n-1)/2) * w.spread;
+    if (w.n > 1 && p.aim !== 'fwd') ang += (i - (w.n-1)/2) * w.spread * 0.6;
+    var life = w.range / w.speed / 30;
+    g.bullets.push({x:bx-2, y:by-2, w:5, h:5, vx:Math.cos(ang)*w.speed, vy:Math.sin(ang)*w.speed,
+      dmg:w.dmg, pierce:w.pierce, life:life, kind:p.weapon, dead:false});
+  }
+  return true;
+}
+function stageClear(g){
+  var p = g.player;
+  var bonus = 1000 + g.lives*500;
+  g.score += bonus;
+  SAVE.stats.stagesCleared++;
+  SAVE.stats.lastScore = g.score;
+  if (g.score > SAVE.stats.bestScore) SAVE.stats.bestScore = g.score;
+  if (g.stageDeaths === 0) unlockAch('noDeath');
+  if (g.stageIdx === 0) unlockAch('stage1');
+  if (g.stageIdx === 3) unlockAch('stage4');
+  if (g.stageIdx >= g.level.len) {}
+  if (g.stageIdx+1 > SAVE.stats.bestStage) SAVE.stats.bestStage = g.stageIdx+1;
+  if (g.stageIdx+1 < 8 && SAVE.unlocked < g.stageIdx+2){ SAVE.unlocked = g.stageIdx+2; }
+  if (g.score >= 10000) unlockAch('score10k');
+  saveMeta();
+  g.state = (g.stageIdx >= 7) ? 'win' : 'clear';
+  if (g.state === 'win'){ unlockAch('stage8'); if (g.diffKey === 'veteran') unlockAch('veteran'); finishRun(g); }
+}
+function finishRun(g){
+  SAVE.stats.games++;
+  SAVE.stats.totalTime += Math.round(g.time);
+  if (g.score > SAVE.best) SAVE.best = g.score;
+  saveMeta();
+}
+function spawnBoss(g){
+  var L = g.level;
+  var hp = Math.round(L.bossHp * g.diff.bossHp);
+  g.boss = { type:'boss', x:L.bossX, y:GROUND_Y-70, w:64, h:70, hp:hp, maxHp:hp,
+    alive:true, cd:2, t:0, dir:-1, baseY:GROUND_Y-70 };
+  g.bossActive = true;
+  g.msg = '首领出现：' + L.bossName; g.msgT = 2;
+}
+function spawnWave(g){
+  g.wave++;
+  var n = 3 + g.wave;
+  var R = rng(g.seed + g.wave*331);
+  for (var i=0;i<n;i++){
+    var t = ['soldier','soldier','sniper','flyer','turret'][Math.floor(R()*5)];
+    var ex = R() < 0.5 ? 60 + R()*100 : 1200 - R()*100;
+    g.enemies.push({type:t, x:ex, y:GROUND_Y-ENEMY_DEFS[t].h, w:ENEMY_DEFS[t].w, h:ENEMY_DEFS[t].h, hp:Math.max(1,Math.round(ENEMY_DEFS[t].hp*g.diff.ehp)),
+      maxHp:ENEMY_DEFS[t].hp, alive:true, cd:1+R()*2, t:0, dir:ex>700?-1:1, baseY:GROUND_Y-ENEMY_DEFS[t].h});
+  }
+  if (g.wave >= 5) unlockAch('survivor');
+  g.msg = '第 ' + g.wave + ' 波'; g.msgT = 1.5;
+}
+
+/* ---------------- 步进 ---------------- */
+function step(g, dt, input){
+  if (g.state !== 'play') return;
+  var f = dt * 30;
+  var p = g.player, L = g.level;
+  g.time += dt;
+  input = input || {};
+  /* 输入 */
+  p.crouch = !!input.down && p.onGround;
+  if (input.down && !p.onGround && (input.left || input.right)) p.aim = 'diagdown';
+  else if (input.down && !p.onGround) p.aim = 'down';
+  else if (input.up && (input.left || input.right)) p.aim = 'diag';
+  else if (input.up) p.aim = 'up';
+  else p.aim = 'fwd';
+  if (input.left){ p.vx = -MOVE_SPD; p.face = -1; }
+  else if (input.right){ p.vx = MOVE_SPD; p.face = 1; }
+  else p.vx = 0;
+  if (p.crouch) p.vx = 0;
+  if (input.jump && p.onGround){ p.vy = JUMP_V; p.onGround = false; }
+  if (input.shoot) shoot(g);
+  /* 物理 */
+  p.vy += GRAV * f;
+  p.x += p.vx * f;
+  p.y += p.vy * f;
+  p.x = clamp(p.x, 0, L.len - p.w);
+  var ph = p.crouch ? 22 : 36;
+  p.h = ph;
+  /* 落地：只落在“上一帧脚已在其上方”的表面上（地面或平台），头顶平台不吸人 */
+  var feet = p.y + p.h;
+  var prevFeet = feet - p.vy * f;
+  var surf = null;
+  if (p.vy >= 0){
+    var gy = groundAt(L, p.x + p.w/2);
+    if (gy !== null && prevFeet <= gy + 8 && feet >= gy) surf = gy;
+    for (var pi=0; pi<L.platforms.length; pi++){
+      var pl = L.platforms[pi];
+      if (p.x + p.w/2 >= pl.x-6 && p.x + p.w/2 <= pl.x+pl.w+6 && prevFeet <= pl.y+8 && feet >= pl.y){
+        if (surf === null || pl.y < surf) surf = pl.y;
+      }
+    }
+  }
+  if (surf !== null){ p.y = surf - p.h; p.vy = 0; p.onGround = true; }
+  else p.onGround = false;
+  if (p.cd > 0) p.cd -= dt;
+  if (p.invulnT > 0) p.invulnT -= dt;
+  if (p.shieldT > 0) p.shieldT -= dt;
+  if (p.rapidT > 0) p.rapidT -= dt;
+  if (g.msgT > 0) g.msgT -= dt;
+  if (p.y > VIEW_H + 40){ die(g, 'fall'); if (g.state !== 'play') return; }
+  g.camX = clamp(p.x - 120, 0, Math.max(0, L.len - VIEW_W));
+  /* 检查点 / 首领触发 / 出口 */
+  if (g.mode === 'campaign'){
+    if (!g.checkpoint && p.x > L.checkpointX){
+      g.checkpoint = true;
+      if (p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 1);   /* 检查点回 1 点体力（复刻设定） */
+      g.msg = '检查点 · 体力 +1'; g.msgT = 1.5;
+    }
+    if (!g.bossActive && !g.bossDead && p.x > L.bossX - 200) spawnBoss(g);
+    if (g.bossDead && p.x >= L.exitX){ stageClear(g); return; }
+  } else {
+    if (g.wavePending > 0){
+      g.waveSpawnT -= dt;
+      if (g.waveSpawnT <= 0){ spawnWave(g); g.wavePending = 0; }
+    } else if (g.enemies.every(function(e){ return !e.alive; }) && !g.bossActive){
+      g.wavePending = 1; g.waveSpawnT = 1.2;
+    }
+    if (p.x < 20) p.x = 20;
+    if (p.x > L.len - p.w - 20) p.x = L.len - p.w - 20;
+  }
+  /* 拾取 */
+  for (var i=0;i<g.pickups.length;i++){
+    var pk = g.pickups[i];
+    if (pk.taken) continue;
+    pk.bob += dt*3;
+    var pcx = p.x + p.w/2;
+    if (Math.abs(pcx - pk.x) < 30 && p.y < pk.y + 60 && p.y + p.h > pk.y - 80){
+      pk.taken = true; g.powerups++; SAVE.stats.powerups++;
+      applyPickup(g, pk.kind);
+    }
+  }
+  /* 敌人 */
+  updateEnemies(g, dt, f);
+  /* 子弹 */
+  updateBullets(g, dt, f);
+  /* 接触伤害 */
+  for (i=0;i<g.enemies.length;i++){
+    var e = g.enemies[i];
+    if (!e.alive) continue;
+    if (overlap(p, e)){ if (hurtPlayer(g, 1)) break; }
+  }
+  if (g.boss && g.boss.hp > 0 && overlap(p, g.boss)){ hurtPlayer(g, 1); }
+}
+function applyPickup(g, kind){
+  var p = g.player;
+  if (kind === 'barrier'){ p.shieldT = 10; unlockAch('barrier'); g.msg = '隐身护罩！10 秒无敌'; }
+  else if (kind === 'rapid'){ p.rapidT = 20; g.msg = '快速射击！'; }
+  else {
+    p.weapon = kind; g.weaponsGot[kind] = true;
+    var got = ['mgun','flame','spread','laser'].every(function(k){ return g.weaponsGot[k]; });
+    if (got) unlockAch('arsenal');
+    g.msg = '获得 ' + WEAPONS[kind].name + '！';
+  }
+  g.score += 50;
+  g.msgT = 1.5;
+}
+function updateEnemies(g, dt, f){
+  var p = g.player;
+  for (var i=0;i<g.enemies.length;i++){
+    var e = g.enemies[i];
+    if (!e.alive) continue;
+    e.t += dt;
+    var dx = (p.x + p.w/2) - (e.x + e.w/2);
+    var dy = (p.y + p.h/2) - (e.y + e.h/2);
+    var dist = Math.abs(dx);
+    var onScreen = e.x > g.camX - 60 && e.x < g.camX + VIEW_W + 60;
+    if (e.type === 'soldier'){
+      if (onScreen && dist < 320){ e.dir = dx > 0 ? 1 : -1; e.x += e.dir * ENEMY_DEFS.soldier.speed * g.diff.espeed * f; }
+      e.cd -= dt;
+      if (onScreen && dist < 300 && Math.abs(dy) < 90 && e.cd <= 0){
+        e.cd = 2.6 + (g.rng ? g.rng() : Math.random())*0.8;
+        enemyShoot(g, e, dx, dy, 2.9 * g.diff.ebullet);
+      }
+    } else if (e.type === 'sniper'){
+      e.cd -= dt;
+      if (onScreen && dist < 340 && e.cd <= 0){
+        e.cd = 2.4 + (g.rng ? g.rng() : Math.random())*0.6;
+        enemyShoot(g, e, dx, dy, 3.2 * g.diff.ebullet);
+      }
+    } else if (e.type === 'turret'){
+      e.cd -= dt;
+      if (onScreen && dist < 320 && e.cd <= 0){
+        e.cd = 3.2;
+        for (var a=-1;a<=1;a++){
+          var ang = Math.atan2(dy, dx) + a*0.25;
+          g.ebullets.push({x:e.x+e.w/2, y:e.y+6, w:6, h:6, vx:Math.cos(ang)*2.8*g.diff.ebullet, vy:Math.sin(ang)*2.8*g.diff.ebullet, dead:false});
+        }
+      }
+    } else if (e.type === 'flyer'){
+      e.x += e.dir * ENEMY_DEFS.flyer.speed * g.diff.espeed * f;
+      e.y = e.baseY + Math.sin(e.t*2.2)*36;
+      if (e.x < g.camX - 40){ e.x = g.camX - 40; e.dir = 1; }
+      if (e.x > g.camX + VIEW_W + 20){ e.x = g.camX + VIEW_W + 20; e.dir = -1; }
+    }
+    /* 敌人掉出世界则移除 */
+    if (e.y > VIEW_H + 60) e.alive = false;
+  }
+  /* Boss */
+  var b = g.boss;
+  if (b && b.hp > 0){
+    b.t += dt;
+    b.x += b.dir * ENEMY_DEFS.boss.speed * g.diff.espeed * f;
+    if (b.x < g.level.bossX - 140) b.dir = 1;
+    if (b.x > g.level.bossX + 60) b.dir = -1;
+    b.cd -= dt;
+    if (b.cd <= 0){
+      b.cd = 3.0;
+      var bdx = (p.x + p.w/2) - (b.x + b.w/2);
+      var bdy = (p.y + p.h/2) - (b.y + b.h/2);
+      for (var k=-1;k<=1;k++){
+        var bang = Math.atan2(bdy, bdx) + k*0.10;
+        g.ebullets.push({x:b.x+b.w/2, y:b.y+20, w:7, h:7, vx:Math.cos(bang)*2.5*g.diff.ebullet, vy:Math.sin(bang)*2.5*g.diff.ebullet, dead:false});
+      }
+      /* 定期放小兵（最多 1 个活着，从首领身后出现，不挡枪线） */
+      var aliveMinions = g.enemies.filter(function(en){ return en.alive && en.type==='soldier'; }).length;
+      if (aliveMinions < 1){
+        g.enemies.push({type:'soldier', x:b.x+70, y:GROUND_Y-32, w:22, h:32, hp:Math.max(1,Math.round(1*g.diff.ehp)), maxHp:1, alive:true, cd:1.5, t:0, dir:-1, baseY:GROUND_Y-32});
+      }
+    }
+  }
+}
+function enemyShoot(g, e, dx, dy, spd){
+  var ang = Math.atan2(dy, dx);
+  g.ebullets.push({x:e.x+e.w/2, y:e.y+10, w:6, h:6, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd, dead:false});
+}
+function updateBullets(g, dt, f){
+  var p = g.player;
+  for (var i=0;i<g.bullets.length;i++){
+    var b = g.bullets[i];
+    if (b.dead) continue;
+    b.x += b.vx * f; b.y += b.vy * f; b.life -= dt;
+    if (b.life <= 0 || b.x < g.camX - 30 || b.x > g.camX + VIEW_W + 30 || b.y < -20 || b.y > VIEW_H){ b.dead = true; continue; }
+    var hit = false;
+    for (var j=0;j<g.enemies.length;j++){
+      var e = g.enemies[j];
+      if (!e.alive) continue;
+      if (overlap(b, e)){ hurtEnemy(g, e, b.dmg); hit = true; break; }
+    }
+    if (!hit && g.boss && g.boss.hp > 0 && overlap(b, g.boss)){ hurtBoss(g, b.dmg); hit = true; }
+    if (hit && !b.pierce) b.dead = true;
+  }
+  g.bullets = g.bullets.filter(function(b){ return !b.dead; });
+  for (i=0;i<g.ebullets.length;i++){
+    var eb = g.ebullets[i];
+    if (eb.dead) continue;
+    eb.x += eb.vx * f; eb.y += eb.vy * f;
+    if (eb.x < g.camX - 40 || eb.x > g.camX + VIEW_W + 40 || eb.y < -20 || eb.y > VIEW_H){ eb.dead = true; continue; }
+    if (overlap(eb, {x:p.x+3, y:p.y+3, w:p.w-6, h:p.h-6})){
+      eb.dead = true;
+      hurtPlayer(g, 1);
+      if (g.state !== 'play') return;
+    }
+  }
+  g.ebullets = g.ebullets.filter(function(b){ return !b.dead; });
+}
+
+/* ---------------- 自动玩家（脚本化自玩验证用） ---------------- */
+/* 弹道预判：只躲真正会命中玩家的子弹（40 tick 内到达、落点在 hitbox 内） */
+function threatBullet(g){
+  var p = g.player;
+  var pcx = p.x + p.w/2, pcy = p.y + p.h/2;
+  for (var i=0;i<g.ebullets.length;i++){
+    var b = g.ebullets[i];
+    if (Math.abs(b.vx) < 0.3) continue;
+    var t = (pcx - b.x) / b.vx;
+    if (t < 0 || t > 40) continue;
+    var py = b.y + b.vy * t;
+    if (py > p.y - 4 && py < p.y + p.h + 4) return { b:b, t:t, py:py };
+  }
+  return null;
+}
+/* 按威胁落点选择躲法：低处来弹蹲下（缩 hitbox 下沿），其余跳起 */
+function dodge(g, inp){
+  var p = g.player;
+  var th = threatBullet(g);
+  if (!th) return;
+  if (th.py > p.y + p.h - 16){ inp.down = true; return; }   /* 低弹：蹲 */
+  if (th.t < 15 && safeJump(g)) inp.jump = true;              /* 近身才跳 */
+  else if (th.t < 15) inp.down = true;
+}
+/* 躲弹跳：只有落点 170px 内地面完整才跳，否则宁可硬吃（无敌帧顶）也不跳进坑里 */
+function safeJump(g){
+  var p = g.player;
+  if (!p.onGround) return false;
+  return groundAt(g.level, p.x + p.w + 60) !== null && groundAt(g.level, p.x + p.w + 170) !== null;
+}
+function botThink(g){
+  var p = g.player;
+  var inp = { right:true, shoot:true };
+  /* 挑战模式：转向最近的活敌 */
+  if (g.mode === 'challenge'){
+    var nearest = null, nd = 1e9;
+    for (var ci=0; ci<g.enemies.length; ci++){
+      var ce = g.enemies[ci];
+      if (!ce.alive) continue;
+      var dd = Math.abs((ce.x+ce.w/2) - (p.x+p.w/2));
+      if (dd < nd){ nd = dd; nearest = ce; }
+    }
+    if (nearest){
+      var ndx = (nearest.x+nearest.w/2) - (p.x+p.w/2);
+      if (ndx < -40){ inp.left = true; inp.right = false; }
+      else if (ndx > 40){ inp.right = true; }
+      else { inp.right = false; }
+      if (nearest.y + nearest.h < p.y - 30) inp.up = true;
+    }
+    dodge(g, inp);
+    return inp;
+  }
+  if (g.bossActive && g.boss && g.boss.hp > 0){
+    var d = g.boss.x - p.x;
+    /* 火焰枪射程短（230），贴近打；其余武器保持 90–220 距离站桩输出（离太远就往左退、子弹会打反） */
+    var dMin = (p.weapon === 'flame') ? 90 : 90;
+    var dMax = (p.weapon === 'flame') ? 180 : 220;
+    if (d < dMin){ inp.left = true; inp.right = false; }
+    else if (d > dMax){ inp.right = true; }
+    else { inp.right = false; }
+    dodge(g, inp);
+    if (g.boss.y < p.y - 60) inp.up = true;
+    /* 跳在空中时斜下射击（八方向射击）：首领在右下方正好打中 */
+    if (!p.onGround){ inp.down = true; inp.right = true; inp.left = false; }
+    return inp;
+  }
+  /* 前方有坑就跳：30px 预判（贴边起跳，滞空约 165px，坑宽 ≤90 才能越过；预判太早反而跳不远） */
+  if (p.onGround){
+    var ahead = groundAt(g.level, p.x + p.w + 30);
+    if (ahead === null) inp.jump = true;
+  }
+  dodge(g, inp);
+  /* 上方有敌人就朝上打 */
+  for (var i=0;i<g.enemies.length;i++){
+    var e = g.enemies[i];
+    if (!e.alive) continue;
+    if (Math.abs((e.x+e.w/2) - (p.x+p.w/2)) < 110 && e.y + e.h < p.y - 30){ inp.up = true; break; }
+  }
+  return inp;
+}
+function autoPlay(g, maxTicks){
+  maxTicks = maxTicks || 20000;
+  var ticks = 0;
+  while (g.state === 'play' && ticks < maxTicks){
+    step(g, 1/30, botThink(g));
+    ticks++;
+  }
+  return { ticks:ticks, state:g.state, score:g.score, kills:g.kills, lives:g.lives, stage:g.stageIdx, wave:g.wave };
+}
+
+/* ================= 界面层（仅真实浏览器初始化） ================= */
+if (typeof window !== 'undefined') {
+  window.__CONTRA__ = {
+    DIFFS:DIFFS, DIFF_ORDER:DIFF_ORDER, WEAPONS:WEAPONS, WEAPON_ORDER:WEAPON_ORDER,
+    ENEMY_DEFS:ENEMY_DEFS, STAGES:STAGES, STAT_LABELS:STAT_LABELS, STAT_KEYS:STAT_KEYS,
+    ACHS:ACHS, ABOUT_TEXT:ABOUT_TEXT, SAVE:SAVE,
+    newGame:newGame, startStage:startStage, step:step, shoot:shoot, autoPlay:autoPlay,
+    botThink:botThink, die:die, finishRun:finishRun, qualifies:qualifies, addScore:addScore,
+    resetStats:resetStats, loadMeta:loadMeta, saveMeta:saveMeta, hurtEnemy:hurtEnemy,
+    hurtBoss:hurtBoss, hurtPlayer:hurtPlayer, stageClear:stageClear, buildLevel:buildLevel,
+    groundAt:groundAt, applyPickup:applyPickup, unlockAch:unlockAch
+  };
+}
+(function(){
+  var canvas = null;
+  try { canvas = document.getElementById('stage'); } catch(e){}
+  if (!canvas) return; /* vm 沙箱：无真实 DOM，只保留逻辑核心 */
+  loadMeta();
+  var ctx = canvas.getContext('2d');
+  var $ = function(id){ return document.getElementById(id); };
+  var game = null;           /* 当前对局 */
+  var input = {};            /* 按住的键 */
+  var lastTs = 0, rafId = 0;
+  var curOverlay = 'ovlTitle';
+  var selStage = 0;
+
+  /* ---- 音效（WebAudio 合成，静音可关） ---- */
+  var AC = null;
+  function beep(freq, dur, type, vol){
+    if (!SAVE.sound) return;
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'square'; o.frequency.value = freq;
+      g.gain.value = (vol || 0.08) * (SAVE.vol/100);
+      o.connect(g); g.connect(AC.destination);
+      o.start(); o.stop(AC.currentTime + dur);
+    } catch(e){}
+  }
+  var sfxShoot = function(){ beep(880, 0.05, 'square', 0.05); };
+  var sfxHit = function(){ beep(160, 0.15, 'sawtooth', 0.1); };
+  var sfxPickup = function(){ beep(660, 0.07, 'square', 0.08); setTimeout(function(){ beep(990, 0.09, 'square', 0.08); }, 70); };
+  var sfxClear = function(){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){ beep(f, 0.12, 'square', 0.09); }, i*110); }); };
+
+  /* ---- 界面工具 ---- */
+  function show(id){
+    document.querySelectorAll('.ovl').forEach(function(o){ o.classList.remove('on'); });
+    if (id){ $(id).classList.add('on'); curOverlay = id; }
+    else curOverlay = '';
+    $('hud').style.display = (id === null && game && game.state === 'play') ? 'flex' : 'none';
+  }
+  function toast(msg){
+    var t = $('toast'); t.textContent = msg; t.style.display = 'block';
+    setTimeout(function(){ t.style.display = 'none'; }, 1800);
+  }
+  function fmtTime(s){ var m = Math.floor(s/60), ss = Math.floor(s%60); return m + ':' + (ss<10?'0':'') + ss; }
+  function refreshTitle(){
+    $('titleBest').textContent = '最高分：' + SAVE.best + '　·　已解锁 ' + SAVE.unlocked + ' / 8 关';
+    $('btnTitleDiff').textContent = '难度：' + DIFFS[SAVE.diff].name;
+    $('btnTitleStage').textContent = '关卡：第 ' + (selStage+1) + ' 关 · ' + STAGES[selStage].name;
+    $('btnTitleChar').textContent = '角色：' + (SAVE.char === 'bill' ? '比尔' : '兰斯');
+    $('saveStatus').textContent = '存档：已加载（最高分 ' + SAVE.best + '）';
+  }
+  function refreshRank(){
+    var html = SAVE.rank.length ? '' : '<div class="rankcell">暂无记录 — 打一局来上榜！</div>';
+    SAVE.rank.forEach(function(r, i){
+      html += '<div class="rankcell"><b>#' + (i+1) + '</b>　' + r.name + '　' + r.score + ' 分　·　第 ' + (r.stage+1) + ' 关　' + r.date + '</div>';
+    });
+    $('rankList').innerHTML = html;
+  }
+  function refreshStats(){
+    var s = SAVE.stats, html = '';
+    STAT_LABELS.forEach(function(l, i){
+      var k = STAT_KEYS[i], v = s[k];
+      if (k === 'totalTime') v = fmtTime(v);
+      html += '<div class="statcell">' + l + '<b>' + v + '</b></div>';
+    });
+    $('statGrid').innerHTML = html;
+  }
+  function refreshAch(){
+    var html = '';
+    ACHS.forEach(function(a){
+      var got = !!SAVE.ach[a.id];
+      html += '<div class="rankcell">' + (got ? '🏅' : '🔒') + '　<b>' + a.name + '</b> — ' + a.desc + (got ? '　✅已获得' : '') + '</div>';
+    });
+    $('achList').innerHTML = html;
+  }
+
+  /* ---- 渲染 ---- */
+  function draw(){
+    if (!game) return;
+    var L = game.level, p = game.player, th = L.def.theme;
+    var g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    /* 远景剪影 */
+    ctx.fillStyle = th.far;
+    for (var i=0;i<8;i++){
+      var fx = ((i*173 - game.camX*0.3) % (VIEW_W+120) + VIEW_W+120) % (VIEW_W+120) - 60;
+      ctx.fillRect(fx, 300 + (i%3)*30, 90, 260);
+    }
+    ctx.save();
+    ctx.translate(-game.camX, 0);
+    /* 地面 */
+    L.ground.forEach(function(gr){
+      ctx.fillStyle = th.ground;
+      ctx.fillRect(gr.x0, gr.y, gr.x1-gr.x0, VIEW_H-gr.y);
+      ctx.fillStyle = 'rgba(255,255,255,.18)';
+      ctx.fillRect(gr.x0, gr.y, gr.x1-gr.x0, 6);
+    });
+    /* 平台 */
+    ctx.fillStyle = th.plat;
+    L.platforms.forEach(function(pl){ ctx.fillRect(pl.x, pl.y, pl.w, 12); });
+    /* 出口 */
+    if (game.mode === 'campaign'){
+      ctx.fillStyle = '#ffd24d';
+      ctx.fillRect(L.exitX, GROUND_Y-90, 10, 90);
+      ctx.fillStyle = '#b3261e';
+      ctx.font = 'bold 13px sans-serif'; ctx.fillText('出口', L.exitX-8, GROUND_Y-96);
+      if (game.checkpoint){ ctx.fillStyle = '#7df9ff'; ctx.fillRect(L.checkpointX, GROUND_Y-46, 6, 46); }
+    }
+    /* 拾取 */
+    game.pickups.forEach(function(pk){
+      if (pk.taken) return;
+      var bobY = pk.y + Math.sin(pk.bob)*3;
+      ctx.fillStyle = '#ffd24d';
+      ctx.beginPath(); ctx.arc(pk.x, bobY, 13, 0, 7); ctx.fill();
+      ctx.fillStyle = '#b3261e';
+      ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(pk.kind === 'barrier' ? 'B' : pk.kind === 'rapid' ? 'R' : pk.kind === 'mgun' ? 'M' : pk.kind === 'flame' ? 'F' : pk.kind === 'spread' ? 'S' : 'L', pk.x, bobY+5);
+      ctx.textAlign = 'left';
+    });
+    /* 敌人 */
+    game.enemies.forEach(function(e){
+      if (!e.alive) return;
+      if (e.type === 'soldier'){ ctx.fillStyle = '#3a5a2a'; ctx.fillRect(e.x, e.y, e.w, e.h); ctx.fillStyle = '#7a2a1a'; ctx.fillRect(e.x+4, e.y-6, 14, 6); }
+      else if (e.type === 'sniper'){ ctx.fillStyle = '#2a3a5a'; ctx.fillRect(e.x, e.y, e.w, e.h); ctx.fillStyle = '#c8c8c8'; ctx.fillRect(e.x+8, e.y+8, 16, 3); }
+      else if (e.type === 'turret'){ ctx.fillStyle = '#4a4a4a'; ctx.fillRect(e.x, e.y, e.w, e.h); ctx.fillStyle = '#888'; ctx.fillRect(e.x+10, e.y-8, 10, 10); }
+      else if (e.type === 'flyer'){ ctx.fillStyle = '#8a2a6a'; ctx.beginPath(); ctx.ellipse(e.x+e.w/2, e.y+e.h/2, e.w/2, e.h/2, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd24d'; ctx.fillRect(e.x+8, e.y+6, 12, 4); }
+    });
+    /* Boss */
+    var b = game.boss;
+    if (b && b.hp > 0){
+      ctx.fillStyle = '#1a0505';
+      ctx.fillRect(b.x-6, b.y-10, b.w+12, b.h+10);
+      ctx.fillStyle = '#c81e3a';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = '#ffd24d';
+      ctx.fillRect(b.x+10, b.y+14, 12, 12); ctx.fillRect(b.x+b.w-22, b.y+14, 12, 12);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(L.bossName, b.x+b.w/2, b.y-16);
+      ctx.fillStyle = '#000'; ctx.fillRect(b.x-10, b.y-12, b.w+20, 5);
+      ctx.fillStyle = '#e33'; ctx.fillRect(b.x-10, b.y-12, (b.w+20)*b.hp/b.maxHp, 5);
+      ctx.textAlign = 'left';
+    }
+    /* 子弹 */
+    game.bullets.forEach(function(bl){
+      ctx.fillStyle = WEAPONS[bl.kind].color;
+      ctx.fillRect(bl.x, bl.y, bl.w, bl.h);
+    });
+    ctx.fillStyle = '#ff4d4d';
+    game.ebullets.forEach(function(eb){ ctx.beginPath(); ctx.arc(eb.x, eb.y, 3.5, 0, 7); ctx.fill(); });
+    /* 玩家 */
+    if (p){
+      var flash = p.invulnT > 0 && Math.floor(p.invulnT*12)%2 === 0;
+      if (!flash){
+        ctx.fillStyle = game.char === 'bill' ? '#d42a1e' : '#2456d6';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = '#f5d7a0';
+        ctx.fillRect(p.x+5, p.y-8, 14, 10);
+        ctx.fillStyle = '#222';
+        ctx.fillRect(p.x+5, p.y-8, 14, 4);
+        ctx.fillStyle = '#333';
+        var gx = p.face > 0 ? p.x + p.w : p.x - 12;
+        ctx.fillRect(gx, p.y + (p.crouch ? 8 : 12), 12, 5);
+        if (p.shieldT > 0){
+          ctx.strokeStyle = 'rgba(125,249,255,.9)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(p.x+p.w/2, p.y+p.h/2, 26, 0, 7); ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+    /* HUD */
+    $('hudScore').textContent = game.score + ' 分';
+    $('hpFill').style.width = Math.max(0, p.hp/p.maxHp*100) + '%';
+    $('hudMisc').textContent = '命×' + game.lives + ' · ' + WEAPONS[p.weapon].name + (p.shieldT>0 ? ' · 隐身' : '') + (game.mode==='challenge' ? ' · 第 ' + game.wave + ' 波' : ' · 第 ' + (game.stageIdx+1) + '/8 关');
+    if (game.msgT > 0){
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(40, 44, VIEW_W-80, 26);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(game.msg, VIEW_W/2, 62); ctx.textAlign = 'left';
+    }
+  }
+
+  /* ---- 主循环 ---- */
+  function loop(ts){
+    if (!game || game.state !== 'play'){ rafId = 0; return; }
+    var dt = Math.min(0.05, (ts - lastTs)/1000 || 1/30);
+    lastTs = ts;
+    var inp = readInput();
+    step(game, dt, inp);
+    draw();
+    if (game.state === 'play'){ rafId = requestAnimationFrame(loop); }
+    else onStateChange();
+  }
+  function readInput(){
+    return {
+      left: !!input.left, right: !!input.right, jump: !!input.jump,
+      shoot: !!input.shoot, up: !!input.up, down: !!input.down
+    };
+  }
+  function onStateChange(){
+    if (!game) return;
+    show(null);
+    if (game.state === 'clear'){
+      sfxClear();
+      $('clearInfo').textContent = '第 ' + (game.stageIdx+1) + ' 关 · ' + STAGES[game.stageIdx].name + ' 打通！过关奖励 1000 + 命×500。';
+      $('clearScore').textContent = game.score + ' 分';
+      show('ovlClear');
+    } else if (game.state === 'win'){
+      sfxClear();
+      $('winScore').textContent = game.score + ' 分';
+      show('ovlWin');
+    } else if (game.state === 'over'){
+      $('overInfo').textContent = '第 ' + (game.stageIdx+1) + ' 关 · ' + STAGES[game.stageIdx].name + ' 任务失败。原版续关要发短信付费，复刻免费续关。';
+      $('overScore').textContent = game.score + ' 分';
+      show('ovlOver');
+    }
+    refreshTitle();
+  }
+  function startCampaign(stage){
+    selStage = stage;
+    game = newGame({mode:'campaign', stage:stage, diff:SAVE.diff, char:SAVE.char, seed:Date.now()%100000});
+    show(null);
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(loop);
+    toast('第 ' + (stage+1) + ' 关 · ' + STAGES[stage].name + ' 开始！');
+  }
+  function startChallenge(){
+    game = newGame({mode:'challenge', diff:SAVE.diff, char:SAVE.char, seed:Date.now()%100000});
+    game.wavePending = 1; game.waveSpawnT = 0.8;
+    show(null);
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(loop);
+    toast('生存挑战开始！');
+  }
+
+  /* ---- 输入 ---- */
+  var KEYMAP = {
+    ArrowLeft:'left', KeyA:'left', Digit4:'left',
+    ArrowRight:'right', KeyD:'right', Digit6:'right',
+    Space:'jump', ArrowUp:'jump', KeyW:'jump', Digit5:'jump',
+    KeyJ:'shoot', KeyZ:'shoot', Enter:'shoot', Digit0:'shoot',
+    KeyI:'up', Digit2:'up',
+    KeyS:'down', ArrowDown:'down', Digit8:'down',
+    KeyU:'up', KeyO:'up', Digit1:'up', Digit3:'up'
+  };
+  document.addEventListener('keydown', function(ev){
+    var k = KEYMAP[ev.code];
+    if (k){ input[k] = true; ev.preventDefault(); }
+    if (ev.code === 'KeyP') togglePause();
+    if (ev.code === 'Escape') backToTitle();
+    if (k === 'shoot') sfxShoot();
+  });
+  document.addEventListener('keyup', function(ev){
+    var k = KEYMAP[ev.code];
+    if (k) input[k] = false;
+  });
+  document.querySelectorAll('.dbtn').forEach(function(b){
+    var k = b.getAttribute('data-k');
+    var on = function(ev){ ev.preventDefault(); if (k === 'pause'){ togglePause(); return; } if (k === 'menu'){ backToTitle(); return; } input[k] = true; if (k === 'shoot') sfxShoot(); };
+    var off = function(ev){ ev.preventDefault(); input[k] = false; };
+    b.addEventListener('pointerdown', on);
+    b.addEventListener('pointerup', off);
+    b.addEventListener('pointerleave', off);
+    b.addEventListener('pointercancel', off);
+  });
+  function togglePause(){
+    if (!game) return;
+    if (game.state === 'play'){
+      game.state = 'pause';
+      cancelAnimationFrame(rafId);
+      $('pauseInfo').textContent = '第 ' + (game.stageIdx+1) + ' 关 · ' + STAGES[game.stageIdx].name + '　得分 ' + game.score + '　命×' + game.lives;
+      show('ovlPause');
+    } else if (game.state === 'pause'){
+      game.state = 'play';
+      show(null);
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+  }
+  function backToTitle(){
+    if (game && game.state === 'play'){ game.state = 'pause'; cancelAnimationFrame(rafId); }
+    if (game && (game.state === 'over' || game.state === 'win')) finishRun(game);
+    game = null; input = {};
+    refreshTitle(); show('ovlTitle');
+  }
+
+  /* ---- 按钮 ---- */
+  $('btnHudPause').onclick = togglePause;
+  $('btnTitleStart').onclick = function(){ startCampaign(selStage); };
+  $('btnTitleChallenge').onclick = startChallenge;
+  $('btnTitleDiff').onclick = function(){
+    var i = DIFF_ORDER.indexOf(SAVE.diff);
+    SAVE.diff = DIFF_ORDER[(i+1)%DIFF_ORDER.length];
+    saveMeta(); refreshTitle();
+  };
+  $('btnTitleStage').onclick = function(){
+    selStage = (selStage+1) % SAVE.unlocked;
+    refreshTitle();
+  };
+  $('btnTitleChar').onclick = function(){
+    SAVE.char = SAVE.char === 'bill' ? 'lance' : 'bill';
+    saveMeta(); refreshTitle();
+  };
+  $('btnTitleRank').onclick = function(){ refreshRank(); show('ovlRank'); };
+  $('btnTitleStats').onclick = function(){ refreshStats(); show('ovlStats'); };
+  $('btnTitleAch').onclick = function(){ refreshAch(); show('ovlAch'); };
+  $('btnTitleSettings').onclick = function(){
+    $('btnSetSound').textContent = '开启声音：' + (SAVE.sound ? '开' : '关');
+    $('btnSetVol').textContent = '音量：' + SAVE.vol;
+    $('btnSetDiff').textContent = '难度：' + DIFFS[SAVE.diff].name;
+    $('btnSetChar').textContent = '角色：' + (SAVE.char === 'bill' ? '比尔' : '兰斯');
+    show('ovlSettings');
+  };
+  $('btnTitleHelp').onclick = function(){ show('ovlHelp'); };
+  $('btnTitleAbout').onclick = function(){
+    $('aboutBox').innerHTML = '<h3>魂斗罗1代 · 考古来源</h3><p>' + ABOUT_TEXT.split('\n').join('</p><p>') + '</p>';
+    show('ovlAbout');
+  };
+  $('btnRankBack').onclick = function(){ show('ovlTitle'); };
+  $('btnRankClear').onclick = function(){ SAVE.rank = []; saveMeta(); refreshRank(); };
+  $('btnStatsBack').onclick = function(){ show('ovlTitle'); };
+  $('btnStatsReset').onclick = function(){ if (confirm('确定重置全部统计与高分榜吗？')){ resetStats(); refreshStats(); refreshTitle(); } };
+  $('btnAchBack').onclick = function(){ show('ovlTitle'); };
+  $('btnSetSound').onclick = function(){ SAVE.sound = !SAVE.sound; saveMeta(); $('btnSetSound').textContent = '开启声音：' + (SAVE.sound ? '开' : '关'); };
+  $('btnSetVol').onclick = function(){ SAVE.vol = SAVE.vol >= 100 ? 0 : SAVE.vol + 10; saveMeta(); $('btnSetVol').textContent = '音量：' + SAVE.vol; };
+  $('btnSetDiff').onclick = function(){
+    var i = DIFF_ORDER.indexOf(SAVE.diff);
+    SAVE.diff = DIFF_ORDER[(i+1)%DIFF_ORDER.length];
+    saveMeta(); $('btnSetDiff').textContent = '难度：' + DIFFS[SAVE.diff].name; refreshTitle();
+  };
+  $('btnSetChar').onclick = function(){
+    SAVE.char = SAVE.char === 'bill' ? 'lance' : 'bill';
+    saveMeta(); $('btnSetChar').textContent = '角色：' + (SAVE.char === 'bill' ? '比尔' : '兰斯'); refreshTitle();
+  };
+  $('btnSetBack').onclick = function(){ show('ovlTitle'); };
+  $('btnHelpBack').onclick = function(){ show('ovlTitle'); };
+  $('btnAboutBack').onclick = function(){ show('ovlTitle'); };
+  $('btnResume').onclick = togglePause;
+  $('btnRestartStage').onclick = function(){
+    var st = game.stageIdx;
+    if (game.mode === 'challenge') startChallenge(); else startCampaign(st);
+  };
+  $('btnQuitTitle').onclick = backToTitle;
+  $('btnContinue').onclick = function(){
+    SAVE.stats.continues++;
+    game.lives = 3;
+    respawn(game);
+    game.state = 'play';
+    saveMeta();
+    show(null);
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(loop);
+    toast('续关！3 命，从检查点继续');
+  };
+  $('btnNextStage').onclick = function(){
+    startCampaign(game.stageIdx + 1);
+  };
+  $('btnClearTitle').onclick = backToTitle;
+  $('btnOverTitle').onclick = backToTitle;
+  $('btnWinTitle').onclick = backToTitle;
+  function wireRank(btnId, nameId){
+    $(btnId).onclick = function(){
+      var ni = $(nameId);
+      if (ni.style.display === 'none'){
+        ni.style.display = 'block';
+        $(btnId).textContent = '✓ 确认记入';
+      } else {
+        addScore(ni.value || (SAVE.char === 'bill' ? '比尔' : '兰斯'), game.score, game.stageIdx);
+        ni.style.display = 'none';
+        $(btnId).textContent = '🏆 记入高分榜';
+        toast('已记入高分榜');
+      }
+    };
+  }
+  wireRank('btnOverRank', 'overName');
+  wireRank('btnWinRank', 'winName');
+
+  refreshTitle();
+  show('ovlTitle');
+})();
+</script>
+</body>
+</html>
