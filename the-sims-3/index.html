@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>模拟人生3 · Java 经典复刻</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#7ec8e3,#cdeffd 45%,#eafbe7);color:#17301f;min-height:100vh}
+#app{max-width:560px;margin:0 auto;padding:10px 10px 28px}
+h1{font-size:24px;margin:6px 0 2px;text-align:center;color:#0d5c2e;text-shadow:0 1px 0 #fff}
+.sub{text-align:center;font-size:12px;color:#3d6b4f;margin-bottom:8px}
+.card{background:rgba(255,255,255,.92);border-radius:14px;padding:12px;margin:8px 0;box-shadow:0 2px 10px rgba(20,80,40,.15)}
+#scene{font-size:52px;text-align:center;padding:8px 0 2px}
+#sceneName{text-align:center;font-weight:700;font-size:17px}
+#clock{text-align:center;font-size:13px;color:#3d6b4f}
+.need{display:flex;align-items:center;gap:6px;font-size:12px;margin:3px 0}
+.need b{width:34px}
+.bar{flex:1;height:10px;background:#e2e8e2;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:#43b581;border-radius:5px;transition:width .3s}
+.bar i.low{background:#e05252}.bar i.mid{background:#e8a33d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;border:0;border-radius:12px;padding:11px 8px;background:#2e9e5b;color:#fff;font-weight:600;cursor:pointer;box-shadow:0 2px 0 #1e7040}
+button:active{transform:translateY(1px);box-shadow:none}
+button:disabled{background:#b9c6bb;box-shadow:none}
+button.alt{background:#fff;color:#175c33;border:2px solid #2e9e5b;box-shadow:none}
+button small{display:block;font-weight:400;font-size:11px;opacity:.85}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tabs button{flex:1;padding:8px 2px;font-size:14px;background:#fff;color:#175c33;border:2px solid #9fd3ae;box-shadow:none}
+.tabs button.on{background:#2e9e5b;color:#fff;border-color:#2e9e5b}
+#log{font-size:13px;line-height:1.55;max-height:150px;overflow:auto}
+#log div{border-bottom:1px dashed #dce8dc;padding:2px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #dce8dc;font-size:14px}
+.row:last-child{border-bottom:0}
+.chip{display:inline-block;padding:7px 12px;margin:4px;border-radius:999px;border:2px solid #9fd3ae;background:#fff;cursor:pointer;font-size:14px}
+.chip.on{background:#2e9e5b;color:#fff;border-color:#2e9e5b}
+input[type=text]{font:inherit;width:100%;padding:10px;border:2px solid #9fd3ae;border-radius:10px}
+.mut{color:#5a7a66;font-size:12px}
+.win{background:#fff7d6;border:2px solid #e8c33d;text-align:center;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>🏠 模拟人生3</h1>
+<div class="sub">过日子 · 搞事业 · 谈恋爱 —— 完成终生梦想，人生圆满</div>
+<div id="main"></div>
+</div>
+<script>
+'use strict';
+/* 模拟人生3 Java 复刻（单文件）。数值按系列通行口径补齐，见关于页。 */
+var ABOUT_TEXT='《模拟人生3》Java 经典复刻。原版为 EA 2009 年模拟经营游戏：扮演不同的职业，通过交际，从同居到结婚，完成人生梦想。'
++'本复刻含创建市民（3 个性格特征+终生梦想）、六大需求、6 条职业线、6 项技能、8 位镇民交际（朋友→恋人→结婚同居）、愿望与幸福点、购物与房屋升级。'
++'如实标注：本轮未能下载原版 jar 本体，MANIFEST 未验、语言包未解包；职业工资、物品价格、需求衰减等数值按通行口径补齐，不冒充原版数据。'
++'原版 BT 修改版的「按 0 加钱」作弊未采用。操作：触屏点按行动按钮，或按数字键 1–9 选当前行动；自动存档，关掉页面下次接着过。';
+var NEEDS=[['hunger','🍔 饥饿'],['bladder','🚽 膀胱'],['hygiene','🚿 卫生'],['energy','😴 精力'],['fun','🎮 娱乐'],['social','💬 社交']];
+var TRAITS=[
+ {id:'workaholic',name:'工作狂',desc:'上班表现+50%'},{id:'genius',name:'天才',desc:'逻辑学习快'},
+ {id:'charmer',name:'万人迷',desc:'社交效果+50%'},{id:'athlete',name:'运动健将',desc:'健身学习快、精力衰减慢'},
+ {id:'foodie',name:'美食家',desc:'烹饪学习快、吃饭更满足'},{id:'artist',name:'艺术家',desc:'音乐学习快'},
+ {id:'green',name:'园艺达人',desc:'园艺学习快'},{id:'nightowl',name:'夜猫子',desc:'娱乐衰减慢'},
+ {id:'frugal',name:'节俭',desc:'购物八折、账单减半'},{id:'lucky',name:'幸运儿',desc:'好事件更常来'}];
+var SKILLS=[['cooking','🍳 烹饪'],['logic','🧠 逻辑'],['charisma','✨ 魅力'],['fitness','💪 健身'],['music','🎸 音乐'],['gardening','🌱 园艺']];
+var CAREERS=[
+ {id:'business',name:'💼 商业',skill:'charisma',titles:['打杂文员','业务员','部门主管','副总裁','首席执行官'],pay:[140,260,450,750,1200],req:[0,2,4,6,8]},
+ {id:'medical',name:'🏥 医疗',skill:'logic',titles:['护工','护士','住院医师','主治医师','院长'],pay:[150,280,480,800,1250],req:[0,2,4,6,8]},
+ {id:'tech',name:'💻 科技',skill:'logic',titles:['测试员','程序员','高级工程师','架构师','技术总监'],pay:[160,300,520,850,1300],req:[0,2,4,6,8]},
+ {id:'chef',name:'👨‍🍳 烹饪',skill:'cooking',titles:['洗碗工','帮厨','主厨','行政总厨','传奇大厨'],pay:[120,240,430,720,1150],req:[0,2,4,6,8]},
+ {id:'music',name:'🎤 音乐',skill:'music',titles:['街头艺人','伴奏乐手','签约歌手','当红明星','摇滚传奇'],pay:[110,230,460,820,1400],req:[0,2,4,6,8]},
+ {id:'sports',name:'⚽ 体育',skill:'fitness',titles:['陪练','替补队员','首发主力','球队队长','体坛巨星'],pay:[130,250,470,780,1280],req:[0,2,4,6,8]}];
+var NPCS=[
+ {id:'xiaomei',name:'小美',icon:'👩',trait:'开朗爱笑',likes:'fun'},{id:'ajie',name:'阿杰',icon:'🧑',trait:'健身达人',likes:'fitness'},
+ {id:'linlin',name:'琳琳',icon:'👧',trait:'书卷气',likes:'logic'},{id:'dazhuang',name:'大壮',icon:'👨',trait:'大厨苗子',likes:'cooking'},
+ {id:'yueyue',name:'月月',icon:'👱‍♀️',trait:'音乐才女',likes:'music'},{id:'laowang',name:'老王',icon:'👴',trait:'园艺高手',likes:'gardening'},
+ {id:'sisi',name:'思思',icon:'💃',trait:'时尚达人',likes:'charisma'},{id:'xiaoming',name:'小明',icon:'👦',trait:'邻家男孩',likes:'fun'}];
+var LOCS={
+ home:{name:'🏡 家',scene:'🏡🛋️📺',acts:['cook','eat','sleep','shower','toilet','tv','read','guitar','garden','clean']},
+ park:{name:'🌳 公园',scene:'🌳⛲🦆',acts:['jog','picnic','chess','busk','chatpark']},
+ cafe:{name:'☕ 咖啡馆',scene:'☕🍰🎷',acts:['coffee','cake','chatcafe','parttime']},
+ gym:{name:'🏋️ 健身房',scene:'🏋️🚴🥊',acts:['workout','swim','yoga']},
+ library:{name:'📚 图书馆',scene:'📚🔭💡',acts:['study','research','readbook']},
+ mall:{name:'🛍️ 商业街',scene:'🛍️👗🍔',acts:['shopclothes','fastfood','movie','busk']},
+ beach:{name:'🏖️ 海滩',scene:'🏖️🌊🐚',acts:['swimsea','sunbathe','fish','picnic']},
+ office:{name:'🏢 职场',scene:'🏢💼📈',acts:['work','overtime','chatwork']}};
+var ACTIONS={
+ cook:{name:'🍳 做饭',dur:1,fx:{fun:6},skill:['cooking',14],meal:1},
+ eat:{name:'🍽️ 吃饭',dur:1,fx:{hunger:55,bladder:-6},needMeal:1},
+ sleep:{name:'😴 睡觉',dur:8,fx:{energy:95,hunger:-18,bladder:-22,hygiene:-8}},
+ nap:{name:'💤 小憩',dur:2,fx:{energy:32}},
+ shower:{name:'🚿 洗澡',dur:1,fx:{hygiene:65,fun:4}},
+ toilet:{name:'🚽 上厕所',dur:0.5,fx:{bladder:95,hygiene:-4}},
+ tv:{name:'📺 看电视',dur:2,fx:{fun:38,energy:-4}},
+ read:{name:'📖 读书',dur:2,fx:{fun:14},skill:['logic',12]},
+ guitar:{name:'🎸 练吉他',dur:2,fx:{fun:22},skill:['music',14]},
+ garden:{name:'🌱 种菜',dur:2,fx:{fun:14,hygiene:-10},skill:['gardening',14],income:[8,30]},
+ clean:{name:'🧹 打扫',dur:1,fx:{hygiene:-6,fun:-4},clean:1},
+ jog:{name:'🏃 慢跑',dur:2,fx:{fun:14,hygiene:-16,hunger:-10},skill:['fitness',13]},
+ picnic:{name:'🧺 野餐',dur:2,cost:25,fx:{hunger:42,fun:26,social:12}},
+ chess:{name:'♟️ 下棋',dur:2,fx:{fun:16,social:14},skill:['logic',12]},
+ busk:{name:'🎵 街头卖艺',dur:3,fx:{fun:12,social:10,hygiene:-8},skill:['music',10],income:[25,90],incomeSkill:'music'},
+ chatpark:{name:'💬 和路人聊天',dur:1,fx:{social:26,fun:10},skill:['charisma',7]},
+ coffee:{name:'☕ 喝咖啡',dur:1,cost:15,fx:{energy:22,fun:14,bladder:-16}},
+ cake:{name:'🍰 吃蛋糕',dur:1,cost:20,fx:{hunger:34,fun:20}},
+ chatcafe:{name:'💬 咖啡馆社交',dur:2,cost:10,fx:{social:34,fun:16},skill:['charisma',10]},
+ parttime:{name:'🧾 咖啡馆兼职',dur:4,fx:{energy:-14,fun:-6,hygiene:-8},income:[70,70],skill:['charisma',6]},
+ workout:{name:'🏋️ 力量训练',dur:2,cost:10,fx:{fun:12,hygiene:-22,hunger:-14},skill:['fitness',17]},
+ swim:{name:'🏊 游泳',dur:2,cost:10,fx:{fun:24,hygiene:18,hunger:-12},skill:['fitness',14]},
+ yoga:{name:'🧘 瑜伽',dur:1,fx:{fun:16,energy:10},skill:['fitness',8]},
+ study:{name:'📚 自习',dur:3,fx:{fun:-4},skill:['logic',24]},
+ research:{name:'🔬 查资料',dur:2,fx:{fun:6},skill:['logic',13]},
+ readbook:{name:'📕 读小说',dur:2,fx:{fun:26},skill:['logic',6]},
+ shopclothes:{name:'👗 买新衣服',dur:2,cost:120,fx:{fun:30,social:8},skill:['charisma',8]},
+ fastfood:{name:'🍔 快餐',dur:1,cost:30,fx:{hunger:60,fun:10,hygiene:-4}},
+ movie:{name:'🎬 看电影',dur:3,cost:45,fx:{fun:52,social:8,bladder:-14}},
+ swimsea:{name:'🌊 海里游泳',dur:2,fx:{fun:30,hygiene:14,hunger:-14},skill:['fitness',12]},
+ sunbathe:{name:'☀️ 晒太阳',dur:2,fx:{fun:24,energy:14}},
+ fish:{name:'🎣 钓鱼',dur:3,fx:{fun:20},skill:['gardening',6],income:[15,70]},
+ work:{name:'💼 上班',dur:8,work:1},
+ overtime:{name:'🌙 加班',dur:4,work:0.55},
+ chatwork:{name:'💬 和同事聊天',dur:1,fx:{social:24,fun:8},skill:['charisma',7]}};
+var SHOP=[
+ {id:'bed',name:'🛏️ 高级大床',price:600,desc:'睡觉恢复精力+30%'},{id:'tvbig',name:'📺 大屏电视',price:900,desc:'看电视娱乐+50%'},
+ {id:'kitchen',name:'🍳 豪华厨房',price:1200,desc:'做饭技能与满足提升'},{id:'shower2',name:'🚿 按摩淋浴',price:700,desc:'洗澡卫生+40%'},
+ {id:'piano',name:'🎹 钢琴',price:2000,desc:'练琴音乐学习翻倍'},{id:'pool',name:'🏊 私人泳池',price:5000,desc:'家里游泳健身'},
+ {id:'car',name:'🚗 小汽车',price:8000,desc:'出门不耗时、心情好'},{id:'house2',name:'🏠 扩建房屋',price:15000,desc:'房屋升级，账单略涨但倍儿有面'}];
+var REWARDS=[
+ {id:'potion',name:'🧪 精力药水',pts:150,desc:'精力立刻回满'},{id:'feast',name:'🍱 幸福大餐',pts:100,desc:'饥饿与娱乐回满'},
+ {id:'cash',name:'💰 意外之财',pts:300,desc:'立刻获得 §1000'},{id:'charm',name:'🍀 幸运符',pts:500,desc:'三天内好事件频发'}];
+var LIFETIME=[
+ {id:'rich',name:'💰 富甲一方',desc:'存款达到 §30,000'},
+ {id:'career',name:'🏆 职业巅峰',desc:'任意职业升到最高级（第5级）'},
+ {id:'master',name:'🎓 技能大师',desc:'任意技能练到 10 级'},
+ {id:'popular',name:'🌟 人气之王',desc:'拥有 5 位好朋友'},
+ {id:'family',name:'💍 幸福家庭',desc:'结婚并同居，存款达到 §5,000'}];
+var WISH_POOL=[
+ {id:'w_cook',name:'做一顿饭',check:function(s){return s.stats.cooked>0}},
+ {id:'w_friend',name:'交一位朋友',check:function(s){return friendCount(s)>=1}},
+ {id:'w_skill3',name:'任意技能达到3级',check:function(s){return SKILLS.some(function(k){return s.skills[k[0]].lv>=3})}},
+ {id:'w_save',name:'存款达到§3000',check:function(s){return s.money>=3000}},
+ {id:'w_promo',name:'升职一次',check:function(s){return s.stats.promotions>=1}},
+ {id:'w_date',name:'和心仪的人约会',check:function(s){return s.stats.dates>=1}},
+ {id:'w_buy',name:'添置一件家具',check:function(s){return Object.keys(s.owned).length>=1}},
+ {id:'w_work5',name:'上满5天班',check:function(s){return s.stats.workdays>=5}}];
+var S=null,tab='act';
+function rng(){S.seed=(S.seed*1103515245+12345)%2147483648;return S.seed/2147483648}
+function clamp(v){return Math.max(0,Math.min(100,v))}
+function hasTrait(t){return S.traits.indexOf(t)>=0}
+function mood(){var t=0;NEEDS.forEach(function(n){t+=S.needs[n[0]]});return Math.round(t/NEEDS.length)}
+function friendCount(s){return NPCS.filter(function(n){return s.rel[n.id]>=60}).length}
+function careerDef(){return CAREERS.filter(function(c){return c.id===S.career.id})[0]}
+function newGame(name,traits,wish,seed){
+ S={name:name||'阿明',traits:traits&&traits.length?traits.slice(0,3):['workaholic','charmer','lucky'],
+  wish:wish||'career',seed:seed||20261211,day:1,hour:8,money:2000,loc:'home',
+  needs:{hunger:80,bladder:85,hygiene:85,energy:90,fun:70,social:60},
+  skills:{},career:{id:null,lv:0,perf:0},rel:{},spouse:null,meals:0,owned:{},happy:0,
+  wishes:[],wishDone:{},won:false,luckDays:0,log:[],
+  stats:{cooked:0,promotions:0,dates:0,workdays:0,earned:0,actions:0}};
+ SKILLS.forEach(function(k){S.skills[k[0]]={lv:0,xp:0}});
+ NPCS.forEach(function(n){S.rel[n.id]=10});
+ rollWishes();log('🌅 '+S.name+' 搬进了新家，新生活开始了！终生梦想：'+lifetimeName());
+ save();render();return S;
+}
+function lifetimeName(){var w=LIFETIME.filter(function(x){return x.id===S.wish})[0];return w?w.name:S.wish}
+function rollWishes(){S.wishes=WISH_POOL.filter(function(w){return !S.wishDone[w.id]}).slice(0,3).map(function(w){return w.id})}
+function log(t){S.log.unshift('第'+S.day+'天 '+fmtHour()+' '+t);if(S.log.length>60)S.log.pop()}
+function fmtHour(){var h=Math.floor(S.hour),m=Math.round((S.hour-h)*60);return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+function save(){try{localStorage.setItem('sims3-save',JSON.stringify(S))}catch(e){}}
+function load(){try{var d=localStorage.getItem('sims3-save');if(d){S=JSON.parse(d);return true}}catch(e){}return false}
+function gainSkill(id,amt){
+ if(id==='logic'&&hasTrait('genius'))amt*=1.5;
+ if(id==='fitness'&&hasTrait('athlete'))amt*=1.5;
+ if(id==='cooking'&&hasTrait('foodie'))amt*=1.5;
+ if(id==='music'&&hasTrait('artist'))amt*=1.5;
+ if(id==='gardening'&&hasTrait('green'))amt*=1.5;
+ if(id==='music'&&S.owned.piano)amt*=2;
+ var sk=S.skills[id];sk.xp+=amt;
+ while(sk.lv<10&&sk.xp>=40+sk.lv*30){sk.xp-=40+sk.lv*30;sk.lv++;
+  log('⬆️ 技能提升：'+skillName(id)+' 达到 '+sk.lv+' 级！');S.happy+=20;}
+}
+function skillName(id){var k=SKILLS.filter(function(x){return x[0]===id})[0];return k?k[1]:id}
+function advance(dur){
+ var decay={hunger:5.5,bladder:6.5,hygiene:3.5,energy:4.5,fun:4.5,social:3.5};
+ if(hasTrait('athlete'))decay.energy*=0.75;
+ if(hasTrait('nightowl'))decay.fun*=0.7;
+ NEEDS.forEach(function(n){S.needs[n[0]]=clamp(S.needs[n[0]]-decay[n[0]]*dur)});
+ S.hour+=dur;
+ while(S.hour>=24){S.hour-=24;S.day++;newDay()}
+}
+function newDay(){
+ if(S.luckDays>0)S.luckDays--;
+ if(S.spouse){var inc=120+Math.floor(rng()*160);S.money+=inc;S.needs.social=clamp(S.needs.social+25);
+  log('💑 配偶 '+npcName(S.spouse)+' 上班带回 §'+inc+'，还陪你聊了天。')}
+ if(S.day%7===0){var bill=Math.round((180+Object.keys(S.owned).length*40)*(hasTrait('frugal')?0.5:1));
+  S.money-=bill;log('🧾 账单日：水电房租 §'+bill+' 已扣除。')}
+ var r=rng(),luck=(hasTrait('lucky')?0.08:0)+(S.luckDays>0?0.15:0);
+ if(r<0.10+luck){var g=50+Math.floor(rng()*200);S.money+=g;log('🎁 意外之喜：捡到/中奖 §'+g+'！')}
+ else if(r<0.16){S.needs.fun=clamp(S.needs.fun-15);log('🔌 小区停电一晚，娱乐大减。')}
+ else if(r<0.22){S.needs.social=clamp(S.needs.social+20);log('🏘️ 邻居串门，聊得很开心。')}
+ checkWishes();checkWin();
+}
+function npcName(id){var n=NPCS.filter(function(x){return x.id===id})[0];return n?n.name:id}
+function go(loc){if(!LOCS[loc])return{ok:false};if(S.loc!==loc){S.loc=loc;if(!S.owned.car)advance(0.5);
+ log('🚶 来到 '+LOCS[loc].name)}save();render();return{ok:true}}
+function actionsHere(){var list=LOCS[S.loc].acts.slice();
+ if(S.loc==='home'&&S.owned.pool)list.push('swim');
+ if(S.loc==='home')list.push('nap');
+ return list}
+function act(id){
+ var a=ACTIONS[id];if(!a)return{ok:false,msg:'没有这个行动'};
+ if(a.work&&!S.career.id)return{ok:false,msg:'还没工作，先去职业页应聘'};
+ if(a.needMeal&&S.meals<=0)return{ok:false,msg:'没现成饭，先做饭'};
+ var cost=a.cost||0;if(hasTrait('frugal'))cost=Math.round(cost*0.8);
+ if(S.money<cost)return{ok:false,msg:'钱不够'};
+ S.money-=cost;S.stats.actions++;
+ advance(a.dur);
+ if(a.fx)for(var k in a.fx){var v=a.fx[k];
+  if(id==='sleep'&&k==='energy'&&S.owned.bed)v*=1.3;
+  if(id==='tv'&&k==='fun'&&S.owned.tvbig)v*=1.5;
+  if(id==='shower'&&k==='hygiene'&&S.owned.shower2)v*=1.4;
+  if(id==='eat'&&k==='hunger'&&(hasTrait('foodie')||S.owned.kitchen))v*=1.3;
+  S.needs[k]=clamp(S.needs[k]+v)}
+ if(a.meal){S.meals++;S.stats.cooked++;log('🍳 做好一顿饭（存粮 '+S.meals+' 份）')}
+ if(a.needMeal){S.meals--;log('🍽️ 吃饱喝足')}
+ if(a.clean){S.happy+=5;log('🧹 屋里焕然一新')}
+ if(a.skill)gainSkill(a.skill[0],a.skill[1]);
+ if(a.income){var amt=a.income[0]+Math.floor(rng()*(a.income[1]-a.income[0]+1));
+  if(a.incomeSkill)amt+=S.skills[a.incomeSkill].lv*8;
+  S.money+=amt;S.stats.earned+=amt;log('💵 '+a.name+' 赚到 §'+amt)}
+ if(a.work)doWork(a.work);
+ var worst=Math.min.apply(null,NEEDS.map(function(n){return S.needs[n[0]]}));
+ if(worst<=0){S.happy=Math.max(0,S.happy-10);log('😖 有项需求见底了，心情很差，快照顾自己！')}
+ checkWishes();checkWin();save();render();
+ return{ok:true};
+}
+function doWork(frac){
+ var c=careerDef(),lv=S.career.lv;
+ var pay=Math.round(c.pay[lv]*frac*(0.85+mood()/200));
+ S.money+=pay;S.stats.earned+=pay;if(frac>=1)S.stats.workdays++;
+ S.needs.energy=clamp(S.needs.energy-26*frac);S.needs.fun=clamp(S.needs.fun-14*frac);
+ S.needs.hygiene=clamp(S.needs.hygiene-12*frac);S.needs.hunger=clamp(S.needs.hunger-16*frac);
+ S.needs.social=clamp(S.needs.social+8*frac);
+ var gain=(14+mood()/4)*(hasTrait('workaholic')?1.5:1)*frac;
+ if(S.skills[c.skill].lv>=c.req[lv])gain*=1.3;else gain*=0.55;
+ S.career.perf+=gain;
+ log('💼 上班（'+c.titles[lv]+'）工资 §'+pay+'，表现 '+Math.min(100,Math.round(S.career.perf))+'/100');
+ if(S.career.perf>=100&&lv<4){
+  if(S.skills[c.skill].lv>=c.req[lv+1]){S.career.lv++;S.career.perf=0;S.stats.promotions++;S.happy+=80;
+   log('🎉 升职啦！成为「'+c.titles[S.career.lv]+'」，日薪 §'+c.pay[S.career.lv])}
+  else log('📌 表现够了，但 '+skillName(c.skill)+' 需达到 '+c.req[lv+1]+' 级才能升职。');
+ }
+}
+function joinCareer(id){var c=CAREERS.filter(function(x){return x.id===id})[0];if(!c)return{ok:false};
+ S.career={id:id,lv:0,perf:0};log('📋 入职 '+c.name+'，从「'+c.titles[0]+'」做起。');
+ checkWishes();save();render();return{ok:true}}
+function quitCareer(){S.career={id:null,lv:0,perf:0};log('📋 辞职了，自由身。');save();render();return{ok:true}}
+function interact(npcId,kind){
+ var n=NPCS.filter(function(x){return x.id===npcId})[0];if(!n)return{ok:false};
+ var base={chat:[6,1,0],joke:[8,1,0],gift:[16,0.5,80],flirt:[13,1,0],date:[20,3,150],propose:[0,1,500]}[kind];
+ if(!base)return{ok:false};
+ if(kind==='flirt'&&S.rel[npcId]<40)return{ok:false,msg:'还不熟，先做朋友'};
+ if(kind==='date'&&S.rel[npcId]<55)return{ok:false,msg:'关系不够，先多聊聊'};
+ if(kind==='propose'&&(S.rel[npcId]<85||S.spouse))return{ok:false,msg:'求婚需关系≥85 且未婚'};
+ if(S.money<base[2])return{ok:false,msg:'钱不够'};
+ S.money-=base[2];advance(base[1]);
+ var gain=base[0]*(hasTrait('charmer')?1.5:1)*(1+S.skills.charisma.lv*0.06);
+ if(n.likes==='fun'&&kind==='joke')gain*=1.4;
+ S.rel[npcId]=clamp(S.rel[npcId]+gain);
+ S.needs.social=clamp(S.needs.social+22);S.needs.fun=clamp(S.needs.fun+10);
+ gainSkill('charisma',kind==='date'?12:6);
+ if(kind==='date'){S.stats.dates++;log('💐 和 '+n.name+' 约会，关系升到 '+Math.round(S.rel[npcId]))}
+ else if(kind==='propose'){S.spouse=npcId;S.happy+=200;log('💍 '+n.name+' 答应了！结婚同居，新婚快乐！')}
+ else log('💬 和 '+n.name+' '+({chat:'聊天',joke:'讲笑话',gift:'送礼物',flirt:'调情'})[kind]+'，关系 '+Math.round(S.rel[npcId]));
+ checkWishes();checkWin();save();render();return{ok:true,rel:S.rel[npcId]};
+}
+function buy(id){var it=SHOP.filter(function(x){return x.id===id})[0];
+ if(!it||S.owned[id])return{ok:false};
+ var price=Math.round(it.price*(hasTrait('frugal')?0.8:1));
+ if(S.money<price)return{ok:false,msg:'钱不够'};
+ S.money-=price;S.owned[id]=1;S.needs.fun=clamp(S.needs.fun+15);
+ log('🛒 添置了 '+it.name);checkWishes();checkWin();save();render();return{ok:true}}
+function redeem(id){var r=REWARDS.filter(function(x){return x.id===id})[0];
+ if(!r||S.happy<r.pts)return{ok:false,msg:'幸福点不够'};
+ S.happy-=r.pts;
+ if(id==='potion')S.needs.energy=100;
+ if(id==='feast'){S.needs.hunger=100;S.needs.fun=100}
+ if(id==='cash')S.money+=1000;
+ if(id==='charm')S.luckDays=3;
+ log('🎁 兑换了 '+r.name);save();render();return{ok:true}}
+function checkWishes(){
+ S.wishes.slice().forEach(function(id){
+  var w=WISH_POOL.filter(function(x){return x.id===id})[0];
+  if(w&&w.check(S)){S.wishDone[id]=1;S.happy+=100;log('⭐ 愿望达成「'+w.name+'」，幸福点+100')}
+ });
+ rollWishes();
+}
+function lifetimeDone(){
+ if(S.wish==='rich')return S.money>=30000;
+ if(S.wish==='career')return !!(S.career.id&&S.career.lv>=4);
+ if(S.wish==='master')return SKILLS.some(function(k){return S.skills[k[0]].lv>=10});
+ if(S.wish==='popular')return friendCount(S)>=5;
+ if(S.wish==='family')return !!(S.spouse&&S.money>=5000);
+ return false;
+}
+function checkWin(){if(!S.won&&lifetimeDone()){S.won=true;S.happy+=300;
+ log('🏆 终生梦想「'+lifetimeName()+'」达成，人生圆满！可以继续过日子。')}}
+/* ---------- UI ---------- */
+var selTraits=[],selWish='career';
+function el(id){return document.getElementById(id)}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function render(){
+ var m=el('main');if(!m)return;
+ if(!S){renderCreate(m);return}
+ var c=S.career.id?careerDef():null;
+ var h='';
+ if(S.won)h+='<div class="card win">🏆 终生梦想「'+lifetimeName()+'」已达成，人生圆满！继续过日子吧。</div>';
+ h+='<div class="card"><div id="scene">'+LOCS[S.loc].scene+'</div><div id="sceneName">'+LOCS[S.loc].name+'</div>'
+  +'<div id="clock">'+esc(S.name)+' · 第 '+S.day+' 天 '+fmtHour()+' · 💰 §'+S.money+' · 😊 心情 '+mood()
+  +' · ⭐ 幸福点 '+S.happy+(c?' · '+c.name+'「'+c.titles[S.career.lv]+'」':' · 无业')
+  +(S.spouse?' · 💍 '+npcName(S.spouse):'')+'</div>';
+ NEEDS.forEach(function(n){var v=Math.round(S.needs[n[0]]);
+  h+='<div class="need"><b>'+n[1]+'</b><div class="bar"><i class="'+(v<25?'low':v<50?'mid':'')+'" style="width:'+v+'%"></i></div><span>'+v+'</span></div>'});
+ h+='<div class="mut">终生梦想：'+lifetimeName()+'（'+(LIFETIME.filter(function(x){return x.id===S.wish})[0]||{}).desc+'）· 存粮 '+S.meals+' 份</div></div>';
+ h+='<div class="tabs">'+[['act','🎯 行动'],['people','🧑‍🤝‍🧑 市民'],['career','💼 职业'],['shop','🛍️ 购物'],['wish','⭐ 愿望'],['about','ℹ️ 关于']]
+  .map(function(t){return '<button class="'+(tab===t[0]?'on':'')+'" onclick="SimsUI.tab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div>';
+ if(tab==='act'){
+  h+='<div class="card"><b>去哪儿</b><div class="grid" style="margin-top:8px">'
+   +Object.keys(LOCS).map(function(k){return '<button class="'+(S.loc===k?'':'alt')+'" onclick="SimsUI.go(\''+k+'\')">'+LOCS[k].name+'</button>'}).join('')
+   +'</div></div><div class="card"><b>做什么</b> <span class="mut">（数字键 1–9）</span><div class="grid" style="margin-top:8px">'
+   +actionsHere().map(function(id,i){var a=ACTIONS[id];
+     return '<button onclick="SimsUI.act(\''+id+'\')">'+(i+1)+'. '+a.name+'<small>'+a.dur+' 小时'+(a.cost?' · §'+a.cost:'')+'</small></button>'}).join('')
+   +'</div></div>';
+ }else if(tab==='people'){
+  h+='<div class="card"><b>镇民</b> <span class="mut">关系≥60 好朋友 · ≥85 可求婚</span>'
+   +NPCS.map(function(n){var r=Math.round(S.rel[n.id]);
+     var stage=S.spouse===n.id?'💍 配偶':r>=85?'💖 恋人':r>=60?'😊 好朋友':r>=35?'🙂 熟人':'👋 陌生人';
+     return '<div class="row"><span>'+n.icon+' <b>'+n.name+'</b> <span class="mut">'+n.trait+'</span><br><span class="mut">'+stage+' · 关系 '+r+'</span></span>'
+     +'<span><button class="alt" onclick="SimsUI.interact(\''+n.id+'\',\'chat\')">聊天</button> '
+     +'<button class="alt" onclick="SimsUI.interact(\''+n.id+'\',\'joke\')">笑话</button> '
+     +'<button class="alt" onclick="SimsUI.interact(\''+n.id+'\',\'gift\')">送礼§80</button> '
+     +'<button class="alt" onclick="SimsUI.interact(\''+n.id+'\',\'flirt\')">调情</button> '
+     +'<button class="alt" onclick="SimsUI.interact(\''+n.id+'\',\'date\')">约会§150</button> '
+     +'<button onclick="SimsUI.interact(\''+n.id+'\',\'propose\')">求婚💍</button></span></div>'}).join('')+'</div>';
+ }else if(tab==='career'){
+  h+='<div class="card"><b>职业</b> <span class="mut">去「🏢 职场」上班；表现满且技能达标自动升职</span>'
+   +CAREERS.map(function(c){var mine=S.career.id===c.id;
+     return '<div class="row"><span>'+c.name+' <span class="mut">靠 '+skillName(c.skill)+'</span><br><span class="mut">'
+     +c.titles.map(function(t,i){return t+' §'+c.pay[i]}).join(' → ')+'</span>'
+     +(mine?'<br><b>现职：'+c.titles[S.career.lv]+'，表现 '+Math.min(100,Math.round(S.career.perf))+'/100</b>':'')
+     +'</span>'+(mine?'<button class="alt" onclick="SimsUI.quit()">辞职</button>'
+       :'<button onclick="SimsUI.join(\''+c.id+'\')">应聘</button>')+'</div>'}).join('')
+   +'<b>技能</b>'+SKILLS.map(function(k){var sk=S.skills[k[0]];
+     return '<div class="need"><b style="width:64px">'+k[1]+'</b><div class="bar"><i style="width:'+(sk.lv*10)+'%"></i></div><span>'+sk.lv+' 级</span></div>'}).join('')
+   +'</div>';
+ }else if(tab==='shop'){
+  h+='<div class="card"><b>家具商店</b> <span class="mut">余额 §'+S.money+'</span>'
+   +SHOP.map(function(it){return '<div class="row"><span>'+it.name+'<br><span class="mut">'+it.desc+'</span></span>'
+     +(S.owned[it.id]?'<span>✅ 已有</span>':'<button onclick="SimsUI.buy(\''+it.id+'\')">§'+it.price+'</button>')+'</div>'}).join('')+'</div>';
+ }else if(tab==='wish'){
+  h+='<div class="card"><b>短期愿望</b> <span class="mut">达成得幸福点</span>'
+   +(S.wishes.length?S.wishes.map(function(id){var w=WISH_POOL.filter(function(x){return x.id===id})[0];
+     return '<div class="row"><span>⭐ '+w.name+'</span><span class="mut">+100</span></div>'}).join(''):'<div class="row">愿望都达成啦！</div>')
+   +'<b>幸福点兑换</b> <span class="mut">现有 '+S.happy+' 点</span>'
+   +REWARDS.map(function(r){return '<div class="row"><span>'+r.name+'<br><span class="mut">'+r.desc+'</span></span>'
+     +'<button onclick="SimsUI.redeem(\''+r.id+'\')" '+(S.happy<r.pts?'disabled':'')+'>'+r.pts+' 点</button></div>'}).join('')+'</div>';
+ }else{
+  h+='<div class="card"><b>关于</b><p style="line-height:1.7">'+ABOUT_TEXT+'</p>'
+   +'<button class="alt" onclick="SimsUI.reset()">🆕 开始新人生（删存档）</button></div>';
+ }
+ h+='<div class="card"><b>📔 日记</b><div id="log">'+S.log.map(function(l){return '<div>'+esc(l)+'</div>'}).join('')+'</div></div>';
+ m.innerHTML=h;
+}
+function renderCreate(m){
+ m.innerHTML='<div class="card"><b>创建你的市民</b>'
+ +'<p class="mut">起个名字，选 3 个性格特征，再定一个终生梦想。</p>'
+ +'<input type="text" id="simName" placeholder="市民名字（默认阿明）" maxlength="12">'
+ +'<p><b>性格特征</b> <span class="mut">已选 '+selTraits.length+'/3</span><br>'
+ +TRAITS.map(function(t){return '<span class="chip '+(selTraits.indexOf(t.id)>=0?'on':'')+'" title="'+t.desc+'" onclick="SimsUI.trait(\''+t.id+'\')">'+t.name+'</span>'}).join('')
+ +'</p><p><b>终生梦想</b><br>'
+ +LIFETIME.map(function(w){return '<span class="chip '+(selWish===w.id?'on':'')+'" onclick="SimsUI.wish(\''+w.id+'\')">'+w.name+'</span>'}).join('')
+ +'</p><button style="width:100%" onclick="SimsUI.start()">🌅 开始新生活</button></div>';
+}
+var SimsUI={
+ tab:function(t){tab=t;render()},
+ go:function(l){go(l)},
+ act:function(id){var r=act(id);if(!r.ok&&typeof alert!=='undefined')alert(r.msg||'做不了')},
+ interact:function(n,k){var r=interact(n,k);if(!r.ok&&typeof alert!=='undefined')alert(r.msg||'做不了')},
+ join:function(id){joinCareer(id)},quit:function(){quitCareer()},
+ buy:function(id){var r=buy(id);if(!r.ok&&typeof alert!=='undefined')alert(r.msg||'买不了')},
+ redeem:function(id){redeem(id)},
+ trait:function(id){var i=selTraits.indexOf(id);
+  if(i>=0)selTraits.splice(i,1);else if(selTraits.length<3)selTraits.push(id);render()},
+ wish:function(id){selWish=id;render()},
+ start:function(){var inp=el('simName');newGame(inp&&inp.value?inp.value:'阿明',
+  selTraits.length===3?selTraits:['workaholic','charmer','lucky'],selWish,Date.now()%2147483647)},
+ reset:function(){try{localStorage.removeItem('sims3-save')}catch(e){}S=null;selTraits=[];render()}
+};
+if(typeof window!=='undefined')window.SimsUI=SimsUI;
+if(typeof document!=='undefined'&&document.addEventListener){
+ document.addEventListener('keydown',function(e){
+  if(!S||tab!=='act')return;var n=parseInt(e.key,10);
+  if(n>=1&&n<=9){var list=actionsHere();if(list[n-1])SimsUI.act(list[n-1])}});
+}
+if(!load())S=null;
+render();
+var __SIMS3__={newGame:newGame,act:act,go:go,interact:interact,joinCareer:joinCareer,
+ quitCareer:quitCareer,buy:buy,redeem:redeem,state:function(){return S},mood:mood,
+ friendCount:friendCount,lifetimeDone:lifetimeDone,actionsHere:actionsHere,
+ TRAITS:TRAITS,SKILLS:SKILLS,CAREERS:CAREERS,NPCS:NPCS,LOCS:LOCS,ACTIONS:ACTIONS,
+ SHOP:SHOP,REWARDS:REWARDS,LIFETIME:LIFETIME,WISH_POOL:WISH_POOL,ABOUT_TEXT:ABOUT_TEXT,NEEDS:NEEDS};
+if(typeof window!=='undefined')window.__SIMS3__=__SIMS3__;
+</script>
+</body>
+</html>
