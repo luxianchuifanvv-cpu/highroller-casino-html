@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>寂静岭 · Silent Hill（J2ME 复刻）</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:#0a0b0c;color:#cfd2d0;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+body{min-height:100vh;padding:10px 6px 24px}
+.head{max-width:480px;margin:0 auto 8px;padding:0 4px}
+.head.t{font-size:19px;font-weight:700;letter-spacing:2px;color:#e6e8e6}
+.head.s{font-size:12px;color:#7d8582;margin-top:2px}
+.phone{max-width:480px;margin:0 auto;background:linear-gradient(180deg,#16181a,#0a0b0c);border-radius:24px;padding:12px;box-shadow:0 10px 34px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.06)}
+.screen{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:480/380}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:#9aa39f;padding:8px 2px 0;flex-wrap:wrap}
+.hud b{color:#e8e2d2}
+.hpbar{height:6px;background:#26292b;border-radius:3px;margin:6px 2px 0;overflow:hidden}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#7a1f1f,#c33);transition:width.3s}
+.room{font-size:16px;font-weight:700;letter-spacing:1px;margin:10px 2px 2px;color:#ece9df}
+.room.world{font-size:11px;color:#b0554d;border:1px solid #5c2a26;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.desc{font-size:13.5px;line-height:1.75;color:#b9beb9;margin:2px 2px 8px;min-height:44px}
+.log{background:rgba(255,255,255,.04);border:1px solid #2a2e30;border-radius:10px;padding:9px 11px;font-size:13.5px;line-height:1.8;color:#e3ddcb;min-height:64px;max-height:150px;overflow:auto;white-space:pre-wrap}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.abtn{position:relative;background:rgba(38,42,44,.92);border:1px solid #454c4e;color:#ece9df;border-radius:9px;padding:10px 10px 10px 30px;font-size:14px;cursor:pointer;text-align:left;line-height:1.35}
+.abtn:active{background:#3d2222;border-color:#8a3a34}
+.abtn.nav{background:rgba(28,32,34,.92);color:#aeb8b2}
+.abtn.danger{border-color:#8a3a34;color:#f0c9c2}
+.abtn.kb{position:absolute;left:7px;top:50%;transform:translateY(-50%);background:#5c2a26;color:#fff;font-size:10.5px;font-weight:700;border-radius:3px;padding:0 4px;line-height:16px}
+.inv{margin-top:12px;font-size:12px;color:#8b948f}
+.inv.items{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.ibtn{background:#1d2123;border:1px solid #39403f;color:#d8d2bd;border-radius:99px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.ibtn:active{background:#33201f}
+.menu{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.mbtn{flex:1;background:#1d2123;border:1px solid #39403f;color:#cfd2d0;border-radius:9px;padding:9px 4px;font-size:13px;cursor:pointer;min-width:70px}
+.mbtn:active{background:#33201f}
+.ovl{display:none;margin-top:12px;background:rgba(255,255,255,.04);border:1px solid #2a2e30;border-radius:10px;padding:12px;font-size:13.5px;line-height:1.85;color:#c9cdc7;white-space:pre-wrap}
+.ovl.on{display:block}
+.title{text-align:center;padding:16px 6px 4px}
+.title.logo{font-size:38px;font-weight:900;letter-spacing:8px;color:#e8eae8;text-shadow:0 0 22px rgba(180,190,190,.45)}
+.title.eng{font-size:12px;letter-spacing:5px;color:#7d8582;margin-top:4px}
+.title.sub{font-size:13px;color:#9aa39f;margin-top:10px;line-height:1.8}
+.diff{display:flex;gap:7px;justify-content:center;margin-top:12px}
+.diff button{background:#1d2123;border:1px solid #39403f;color:#cfd2d0;border-radius:99px;padding:6px 16px;font-size:13px;cursor:pointer}
+.diff button.sel{border-color:#b0554d;color:#f0c9c2;background:#2c1b1a}
+</style>
+</head>
+<body>
+<div class="head"><div class="t">寂静岭</div><div class="s">Konami 2007 · J2ME 解谜复刻 · 三位主角 · 孤儿院</div></div>
+<div class="phone">
+<div id="titleBox" class="title">
+<div class="logo">寂静岭</div><div class="eng">SILENT HILL</div>
+<div class="sub">雾里有一座废弃的孤儿院。<br>本、小月、凯伦——三个人，三段噩梦，同一个真相。</div>
+<div class="diff" id="diffBox"></div>
+</div>
+<div class="screen"><canvas id="stage" width="480" height="380"></canvas></div>
+<div class="hud" id="hud"></div>
+<div class="hpbar"><i id="hpfill" style="width:100%"></i></div>
+<div class="room" id="roomName"></div>
+<div class="desc" id="roomDesc"></div>
+<div class="log" id="log"></div>
+<div class="acts" id="acts"></div>
+<div class="inv">背包（点按查看 / 使用）<div class="items" id="invItems"></div></div>
+<div class="menu">
+<button class="mbtn" id="btnNew">新游戏</button>
+<button class="mbtn" id="btnChap">选章节</button>
+<button class="mbtn" id="btnHelp">玩法</button>
+<button class="mbtn" id="btnAbout">关于</button>
+</div>
+<div class="ovl" id="ovl"></div>
+</div>
+<script>
+"use strict";
+/* 寂静岭 J2ME 复刻：三章第一人称点击解谜。谜题链按站点攻略实证，
+台词新写；密码/符号/战斗数值按通行口径补齐（见关于页）。 */
+var DIFFS=[
+{id:"easy",name:"简单",hp:120,ammo:18,monDmg:6,bossHp:6},
+{id:"normal",name:"普通",hp:100,ammo:12,monDmg:10,bossHp:8},
+{id:"hard",name:"困难",hp:80,ammo:8,monDmg:12,bossHp:10}
+];
+var ITEMS={
+map:"孤儿院地图",compass:"指南针",candle:"蜡烛",pliers:"钳子",lighter:"打火机",
+key_wax:"蜡中钥匙",handle:"转动手柄",notebook:"笔记本",diary:"护士的日记",
+gun:"手枪",key_cabinet:"厨柜钥匙",scissors:"剪刀",key_class:"教室钥匙",
+homework:"作业本",chalk:"粉笔",note:"残破笔记",awl:"锥子",stone:"石块",
+painting:"树的画",backpack:"旧背包"
+};
+var ITEM_TEXT={
+map:"地图：孤儿院一楼有接待室、办公室、餐厅、厨房与地下室；二楼是厕所、宿舍与尽头教室。走廊里的古钟后面，似乎标着一条不该存在的路。",
+compass:"指南针的指针不停打转，只在靠近红色标记时才稳稳指向墙内。",
+candle:"一截粗蜡烛，蜡身里好像裹着什么硬东西，捏上去硌手。",
+pliers:"锈迹斑斑的钳子，还能夹东西。",
+lighter:"打火机，火苗在雾气里抖得很厉害。",
+key_wax:"从融化的蜡里取出的小钥匙，齿纹还带着蜡香。",
+handle:"沉甸甸的转动手柄，轴口是方形的。",
+notebook:"笔记本上抄着里世界办公室墙上的字迹：「一九六三，雾第一次漫进院子。护士长把门锁上，再没有打开。」——保险箱的密码，或许就是那一年。",
+diary:"护士的日记：『孩子们说墙里有人喊他们的名字。院长让我们把红色标记涂掉，可它每晚都会自己长回来。今晚我把东西藏进地下室浴室，愿上帝原谅我。』",
+gun:"手枪，枪身冰凉。子弹要省着用——抽屉房和宿舍能补给。",
+key_cabinet:"从里世界餐厅那面墙里取下的钥匙，沾着说不清的东西。",
+scissors:"剪刀，刃口还利。",
+key_class:"教室钥匙，牌子上刻着「尽头教室」。",
+homework:"作业本上是孩子稚嫩的字迹，最后一页抄着拉丁文对照：『Lux in tenebris』——黑暗中的光。旁边画着一棵没有叶子的树。",
+chalk:"一截粉笔。",
+note:"残破笔记：『她把名字写在黑板上，门就开了。可写名字的人，要留下来替她守门。』字迹到这里断了。",
+awl:"锥子，尖头磨得很利。",
+stone:"石块，形状不规则，像是从墙上硬撬下来的。",
+painting:"画里是一棵枯树：雾缠在树冠，树干裂开，根须扎进一片暗红。画框背面刻着一行小字：『先雾，后树；先根，后血。』",
+backpack:"旧背包，里面塞着弹药和急救包。"
+};
+var ROOMS={
+start:{name:"接待室",world:"real",scene:"room",desc:"落满灰的接待室。墙上的画歪着，窗外是化不开的雾。",exits:["hall1","office"]},
+office:{name:"办公室",world:"real",scene:"office",desc:"院长的办公室。墙上的画后面似乎藏着什么，文件柜半开着。",exits:["start","hall1"]},
+hall1:{name:"一楼走廊",world:"real",scene:"hall",desc:"走廊尽头立着一座古钟，钟摆早已停了，罗马数字的凸起还泛着光。",exits:["start","dining","kitchen","stairs","basement"]},
+dining:{name:"餐厅",world:"real",scene:"dining",desc:"长桌上摆着没吃完的餐具，烛台上的蜡烛还立着。左边的厨柜锁着。",exits:["hall1"]},
+kitchen:{name:"厨房",world:"real",scene:"kitchen",desc:"火炉的门虚掩着，里面码着干柴；炉上有一口空锅。",exits:["hall1"]},
+stairs:{name:"楼梯间",world:"real",scene:"stairs",desc:"楼梯通向二楼，扶手上全是小手印。",exits:["hall1","hall2"]},
+hall2:{name:"二楼走廊",world:"real",scene:"hall",desc:"二楼走廊两侧是宿舍，尽头是教室。空气里有消毒水和霉味。",exits:["stairs","bathroom2","supply","dormA","dormB","classroom","storage"]},
+bathroom2:{name:"二楼厕所",world:"real",scene:"bath",desc:"一排隔间，左边的马桶盖着盖。右上方有通风口，墙上有一道红色标记。",exits:["hall2"]},
+supply:{name:"值班室",world:"real",scene:"room",desc:"值班室的柜子有三个抽屉，拉手被摸得发亮。",exits:["hall2"]},
+dormA:{name:"宿舍·红鞋",world:"real",scene:"dorm",desc:"小床排成一列。角落里有一双被鞋带绑在一起的红鞋，摆得整整齐齐。",exits:["hall2"]},
+dormB:{name:"宿舍·空床",world:"real",scene:"dorm",desc:"这间宿舍的床都空着，床底黑得看不见底。",exits:["hall2"]},
+classroom:{name:"尽头教室",world:"real",scene:"class",desc:"讲台、黑板、一排排小课桌。黑板上只有粉笔灰的痕迹。",exits:["hall2"]},
+storage:{name:"储物室",world:"real",scene:"room",desc:"储物室里堆着麻袋和旧柜子，左上方有通风口。",exits:["hall2"]},
+basement:{name:"地下室",world:"real",scene:"dark",desc:"地下室潮气逼人，左边是浴室的门。",exits:["hall1","bath_base"]},
+bath_base:{name:"地下室浴室",world:"real",scene:"bath",desc:"浴缸里积着黑水，水面映不出你的脸。",exits:["basement"]},
+bathroom2_o:{name:"二楼厕所",world:"other",scene:"bath",desc:"里世界的厕所。墙皮剥落，红色标记像伤口一样渗着暗红。",exits:["hall2_o"]},
+hall2_o:{name:"二楼走廊",world:"other",scene:"hall",desc:"里世界的走廊，墙面布满锈迹与血污，远处有拖行的声音。",exits:["bathroom2_o","darkroom","dormA_o","classroom_o","finaldoor","stairs_o"]},
+darkroom:{name:"黑暗储藏间",world:"other",scene:"dark",desc:"伸手不见五指，只有呼吸声——不全是你的。",exits:["hall2_o"]},
+dormA_o:{name:"宿舍·红鞋",world:"other",scene:"dorm",desc:"里世界的宿舍。床上躺着什么，红鞋就摆在床边。",exits:["hall2_o"]},
+classroom_o:{name:"尽头教室",world:"other",scene:"class",desc:"里世界的教室。黑板上的字在往下淌，地上有一张纸。",exits:["hall2_o"]},
+finaldoor:{name:"教室对面的门",world:"other",scene:"door",desc:"尽头教室对面有一扇没有把手的门，门面刻着四个符号：雾、树、根、血。",exits:["hall2_o"]},
+chapel_o:{name:"门后",world:"other",scene:"chapel",desc:"门后是一间没有窗的房间，枯树的影子投满整面墙。",exits:[]},
+hall1_o:{name:"一楼走廊",world:"other",scene:"hall",desc:"里世界的一楼。走廊比记忆中长得多，墙里传来孩子的哼唱。",exits:["dining_o","kitchen_o","office_o","stairs_o"]},
+stairs_o:{name:"楼梯间",world:"other",scene:"stairs",desc:"里世界的楼梯，台阶上全是湿脚印。",exits:["hall1_o","hall2_o"]},
+dining_o:{name:"餐厅",world:"other",scene:"dining",desc:"里世界的餐厅。长桌上趴着什么东西，墙面里嵌着一张女孩的脸。",exits:["hall1_o"]},
+kitchen_o:{name:"厨房",world:"other",scene:"kitchen",desc:"里世界的厨房。门上有两个洞，凳子上放着一幅画。",exits:["hall1_o"]},
+office_o:{name:"办公室",world:"other",scene:"office",desc:"里世界的办公室。墙上密密麻麻全是字迹，像是有人用指甲刻的。",exits:["hall1_o"]}
+};
+var CHAP_NAMES={1:"第一部分 · 本",2:"第二部分 · 小月",3:"第三部分 · 凯伦"};
+var CLOCK_SEQ={1:[5,6,2,12,9],2:[5,2,6,12,9],3:[5,2,6,12,9]};
+var SAFE_CODE="1963";
+var DOOR_SEQ=["雾","树","根","血"];
+var HELP_TEXT="玩法：第一人称点击解谜。点按下方按钮调查物品、移动、开枪；数字键 1–9 可选前 9 个动作。背包里的物品点按可查看线索（地图、笔记本、日记、作业、画都藏着谜题答案）。\n三章依次扮演本、小月、凯伦，在废弃孤儿院的现实与里世界之间穿梭：厕所墙上的红色标记是两个世界的门。怪物出现时用手枪射击，注意弹药与生命，急救包可回血，值班室抽屉与宿舍可补给。\n进度自动存档，关掉页面也能继续；通关章节后可在「选章节」重玩。";
+var ABOUT_TEXT="关于：复刻自 Konami 2007 年 J2ME《寂静岭》（Silent Hill，Java 游戏小站条目 2935，中文/英文版）。第一人称点击式解谜：废弃孤儿院、三位主角（本/小月/凯伦）、现实与里世界、红色标记、古钟罗马数字、蜡中藏钥匙、保险箱与护士日记、红鞋与教室钥匙、双石填门与画的提示、最终 Boss——谜题链按站点附带攻略实证复刻，台词为复刻新写。\n如实标注：本轮中文版 jar 直链已确认，但二进制抓取失败，未能下载 jar 本体，MANIFEST 未验、语言包未解包，不冒充原版实证；保险箱密码、画上符号顺序、怪物血量/伤害、弹药与三难度等攻略未载明的数值按通行口径补齐。后续若能下载 jar 应补验并修订。";
+var S=null;
+function diff(){return DIFFS.filter(function(d){return d.id===(S?S.diff:"normal")})[0]||DIFFS[1]}
+function save(){try{if(typeof localStorage!=="undefined"&&S)localStorage.setItem("silent-hill-save",JSON.stringify(S))}catch(e){}}
+function loadSave(){try{var r=typeof localStorage!=="undefined"&&localStorage.getItem("silent-hill-save");return r?JSON.parse(r):null}catch(e){return null}}
+function log(msg){S.log=msg;S.history.push(msg);if(S.history.length>60)S.history.shift()}
+function has(it){return!!S.inv[it]}
+function give(it){S.inv[it]=1}
+function take(it){delete S.inv[it]}
+function newGame(diffId){
+S={diff:diffId||"normal",unlocked:1,chapter:1,done:false,rating:"",steps:0,
+stats:{shots:0,kills:0,puzzles:0,deaths:0},history:[]};
+startChapter(1,true);
+log("雾。\n你叫本。你在孤儿院的接待室里醒来，不记得自己为什么来。\n墙上的画歪着——先调查它。");
+save();render();return S;
+}
+function startChapter(ch,keep){
+var d=diff();
+S.chapter=ch;S.done=false;S.hp=d.hp;S.maxhp=d.hp;S.ammo=0;S.medkits=0;
+S.inv={};S.flags={};S.clockProg=[];S.safeProg="";S.doorProg=[];
+S.monsters={dark:3,dining:3,boss:d.bossHp,corridor:2};
+if(ch===1){S.room="start";S.ammo=0}
+if(ch===2){S.room="office";give("gun");S.ammo=d.ammo}
+if(ch===3){S.room="storage";give("gun");S.ammo=Math.max(4,d.ammo-4)}
+if(!keep)S.steps=S.steps||0;
+}
+function chapterClear(next,msg){
+S.stats.puzzles++;
+if(next>3){S.done=true;S.unlocked=3;
+var score=S.hp+S.ammo*2+S.medkits*5-S.stats.deaths*15;
+S.rating=score>=90?"S · 雾散之后":score>=60?"A · 幸存者":score>=35?"B · 伤痕累累":"C · 勉强逃生";
+log(msg+"\n\n—— 全剧终 ——\n三段噩梦拼成了同一个真相：被锁在雾里的，从来不只是孩子。\n通关评级："+S.rating+"（生命 "+S.hp+" · 余弹 "+S.ammo+" · 急救包 "+S.medkits+" · 击杀 "+S.stats.kills+"）");
+}else{
+S.unlocked=Math.max(S.unlocked,next);
+var keepStats=S.stats,keepSteps=S.steps,keepUnlocked=S.unlocked;
+startChapter(next,true);S.stats=keepStats;S.steps=keepSteps;S.unlocked=keepUnlocked;
+log(msg);
+}
+save();render();
+}
+function hurt(n,why){
+S.hp-=n;
+if(S.hp<=0){S.stats.deaths++;var ch=S.chapter,un=S.unlocked,st=S.stats,sp=S.steps;
+startChapter(ch,true);S.unlocked=un;S.stats=st;S.steps=sp;
+log("黑暗吞没了你……\n（"+why+"）\n你从本章开头重新醒来。记住刚才的教训，补给和急救包别省。");
+save();render();return true}
+return false;
+}
+function monsterHere(){
+if(S.room==="darkroom"&&S.flags.lit&&S.monsters.dark>0)return "dark";
+if(S.room==="dining_o"&&S.chapter===2&&S.monsters.dining>0)return "dining";
+if(S.room==="chapel_o"&&S.monsters.boss>0)return "boss";
+if(S.room==="hall1_o"&&S.chapter===1&&S.flags.handleTaken&&!S.flags.officeOpened&&S.monsters.corridor>0)return "corridor";
+return null;
+}
+function canGo(to){
+var f=S.flags;
+if(to==="kitchen_o"&&S.chapter===3&&!f.stonesPlaced)return "厨房的门被什么堵死了，门上有两个洞，形状像石块。";
+if(to==="office_o"&&S.chapter===1&&!f.officeOpened)return "办公室的门没有把手，只有一个方形的轴孔。";
+if(to==="classroom"&&S.chapter===2&&!f.classOpened)return "尽头教室锁着，锁牌上写着「尽头教室」。";
+if(to==="chapel_o")return "门纹丝不动，四个符号在等正确的顺序。";
+return null;
+}
+function actions(){
+var a=[],r=S.room,f=S.flags,ch=S.chapter;
+function add(id,label,cls){a.push({id:id,label:label,cls:cls||""})}
+if(S.done){add("again","再玩一次（新游戏）");return a}
+var mon=monsterHere();
+if(mon)add("shoot","开枪射击怪物（余弹 "+S.ammo+"）","danger");
+if(S.medkits>0&&S.hp<S.maxhp)add("medkit","使用急救包（剩 "+S.medkits+"）");
+if(ch===1){
+if(r==="start"&&!f.mapTaken)add("painting_start","调查墙上的画");
+if(r==="start")add("lore_start","翻看接待登记簿");
+if(r==="office"&&!f.safeSeen)add("painting_office","调查墙上的画");
+if(r==="office"&&f.safeSeen&&!f.safeOpened){
+if(f.noteRead){[1,9,6,3,0,5].forEach(function(n){add("safe:"+n,"保险箱密码盘 · 按 "+n)});add("safe:clear","密码盘 · 清除重输（已输 "+(S.safeProg||"—")+"）")}
+else add("safe_locked","试着打开保险箱");
+}
+if(r==="office"&&!f.compassTaken)add("cabinet","调查文件柜");
+if(r==="dining"&&!f.candleTaken)add("candle","取下烛台上的蜡烛");
+if(r==="kitchen"&&!f.stoveSeen)add("stove_look","调查火炉");
+if(r==="kitchen"&&f.stoveSeen&&!f.woodLit)add("light_wood",has("lighter")?"用打火机点燃干柴":"点燃干柴（需要火源）");
+if(r==="kitchen"&&f.woodLit&&!f.candleInPot)add("candle_pot",has("candle")?"把蜡烛放进锅里":"把蜡烛放进锅里（没有蜡烛）");
+if(r==="kitchen"&&f.candleInPot&&!f.stoveClosed)add("close_stove","关上炉门，旺火融蜡");
+if(r==="kitchen"&&f.stoveClosed&&!f.keyTaken)add("pliers_key",has("pliers")?"用钳子从蜡里夹出东西":"徒手捞蜡里的东西");
+if(r==="bathroom2"&&!f.pliersTaken)add("toilet","调查左边的马桶");
+if(r==="bathroom2"&&!f.ventTalked)add("vent","朝通风口喊话");
+if(r==="supply"){add("drawer1","拉开第一个抽屉");add("drawer2","拉开第二个抽屉");add("drawer3","拉开第三个抽屉")}
+if(r==="bathroom2"&&f.keyTaken&&!f.redUnlocked)add("unlock_red","用蜡中钥匙开红色标记旁的锁");
+if(r==="bathroom2"&&f.redUnlocked)add("redmark","调查红色标记（去里世界）","danger");
+if(r==="bathroom2_o")add("redmark_back","调查红色标记（回现实）");
+if(r==="darkroom"&&!f.lit)add("light_dark",has("lighter")?"用打火机照明":"摸黑前进");
+if(r==="darkroom"&&f.lit&&S.monsters.dark<=0&&!f.handleTaken)add("take_handle","拾起地上的转动手柄");
+if(r==="hall1_o"&&f.handleTaken&&!f.officeOpened)add("insert_handle","把手柄插入办公室门轴孔并转动");
+if(r==="office_o"&&!f.noteTaken)add("wall_writing","抄下墙上的字迹");
+if(r==="bath_base"&&f.diaryTaken)add("end_ch1","调查浴缸（日记指向这里）","danger");
+}
+if(ch===2){
+if(r==="office"&&!f.intro2)add("intro2","想起自己为什么来");
+if(r==="bath_base"&&!f.benLooted)add("ben_body","调查浴缸边的人");
+if(r==="bathroom2"&&f.benLooted)add("redmark","调查红色标记（去里世界）","danger");
+if(r==="bathroom2_o")add("redmark_back","调查红色标记（回现实）");
+if(r==="dining_o"&&S.monsters.dining<=0&&!f.cabKeyTaken)add("girl_head","调查墙上女孩的头");
+if(r==="dining"&&!f.scissorsTaken)add("cabinet_dining",has("key_cabinet")?"用钥匙打开厨柜":"调查锁着的厨柜");
+if(r==="dormA"&&!f.shoesCut)add("red_shoes",has("scissors")?"用剪刀剪开红鞋的鞋带":"调查绑住的红鞋");
+if(r==="dormA_o"&&f.shoesCut&&!f.classKeyTaken)add("dorm_o_key","调查床边（红鞋指向之处）");
+if(r==="dormB"&&!f.homeworkTaken)add("under_bed","摸索床底");
+if(r==="hall2"&&has("key_class")&&!f.classOpened)add("unlock_class","用教室钥匙开尽头教室");
+if(r==="classroom"&&!f.chalkTaken)add("chalk","拿起讲台上的粉笔");
+if(r==="classroom"&&f.chalkTaken&&!f.blackboardDone)add("blackboard",has("homework")?"对照作业，在黑板上写拉丁文":"在黑板上写字（不知道写什么）");
+if(r==="classroom_o"&&f.blackboardDone&&!f.noteTaken2)add("take_note","捡起地上的笔记","danger");
+if(r==="supply"){add("drawer1","拉开第一个抽屉（补给）");add("drawer2","拉开第二个抽屉（补给）")}
+}
+if(ch===3){
+if(r==="storage"&&!f.awlTaken)add("storage_cabinet","调查对面的柜子");
+if(r==="storage"&&!f.ventTalked3)add("vent3","朝通风口喊话");
+if(r==="storage"&&f.awlTaken&&!f.slept)add("sack_sleep","在麻袋上睡一觉");
+if(r==="bathroom2"&&f.slept)add("redmark","调查红色标记（去里世界）","danger");
+if(r==="bathroom2_o"&&!f.backpackTaken)add("take_backpack","拿走地上的背包");
+if(r==="bathroom2_o"&&!f.stone1Taken)add("toilet_o","调查左边的马桶");
+if(r==="bathroom2_o")add("redmark_back","调查红色标记（回现实）");
+if(r==="office"&&!f.stone2Taken)add("pry_stone",has("awl")?"用锥子撬墙上的石块":"调查墙上嵌着的石块");
+if(r==="hall1_o"&&!f.stonesPlaced)add("place_stones","把石块填进厨房门的洞（已有 "+(S.inv.stone||0)+" 块）");
+if(r==="kitchen_o"&&!f.paintingTaken)add("take_painting","拿起凳子上的画");
+if(r==="dormB"&&!f.resupplied)add("resupply","在宿舍里搜集弹药补给");
+if(r==="finaldoor"&&!f.finalOpened){
+DOOR_SEQ.concat(["血","雾"]).filter(function(v,i,arr){return arr.indexOf(v)===i}).forEach(function(sy){add("door:"+sy,"按符号 · "+sy)});
+add("door:clear","符号 · 重置（已按 "+(S.doorProg.join("→")||"—")+"）");
+}
+if(r==="chapel_o"&&S.monsters.boss<=0)add("ending","走向枯树的影子","danger");
+}
+if(r==="hall1"&&!f.clockOpen){
+add("clock_look","调查古钟");
+[12,2,5,6,9].forEach(function(n){add("clock:"+n,"按罗马数字 · "+n+" 点方向")});
+add("clock:clear","古钟 · 重置（已按 "+(S.clockProg.join("→")||"—")+"）");
+}
+ROOMS[r].exits.forEach(function(to){
+if(to==="hall2"&&r==="stairs"&&!f.clockOpen&&S.chapter!==3){/* 钟未开仍可上楼，暗道是捷径 */}
+add("go:"+to,"前往 · "+ROOMS[to].name+(ROOMS[to].world==="other"?"（里）":""),"nav");
+});
+if(f.clockOpen&&(r==="hall1"))add("go:hall2","穿过古钟后的暗道上二楼","nav");
+if(f.clockOpen&&(r==="hall2"))add("go:hall1","穿过暗道回一楼","nav");
+return a;
+}
+function doAction(id){
+if(!S)return{ok:false};
+S.steps++;
+var f=S.flags,ch=S.chapter;
+function done(msg){if(msg)log(msg);save();render();return{ok:true,msg:S.log}}
+if(id==="again"){newGame(S.diff);return{ok:true}}
+if(id.indexOf("go:")===0){
+var to=id.slice(3),block=canGo(to);
+if(block)return done(block);
+if(monsterHere()&&to!=="hall2_o"&&S.room==="chapel_o")return done("它挡住了退路——这里没有退路。");
+S.room=to;
+var extra="";
+if(to==="darkroom"&&!f.lit)extra="\n黑暗里有什么在呼吸。没有光，你什么都看不见。";
+if(to==="dining_o"&&ch===2&&S.monsters.dining>0)extra="\n长桌上的东西抬起了头。";
+if(to==="chapel_o")extra="\n门在身后合上。枯树的影子动了——它站了起来。";
+return done("你来到"+ROOMS[to].name+"。"+extra);
+}
+if(id==="shoot"){
+var mon=monsterHere();if(!mon)return done("这里没有怪物。");
+if(S.ammo<=0)return done("咔哒。没子弹了！去值班室抽屉或宿舍补给。");
+S.ammo--;S.stats.shots++;S.monsters[mon]--;
+if(S.monsters[mon]<=0){S.stats.kills++;
+return done(mon==="boss"?"最后一枪。枯树的影子轰然倒下，雾开始退潮。":"怪物抽搐着倒下，不动了。余弹 "+S.ammo+"。");}
+var dmg=diff().monDmg+(mon==="boss"?2:0);
+if(hurt(dmg,"怪物扑了上来"))return{ok:true,msg:S.log};
+return done("砰！它中弹后退，又扑上来抓伤了你（生命 "+S.hp+"）。它还剩 "+S.monsters[mon]+" 点体力，余弹 "+S.ammo+"。");
+}
+if(id==="medkit"){
+if(S.medkits<=0)return done("没有急救包了。");
+S.medkits--;S.hp=Math.min(S.maxhp,S.hp+40);
+return done("你包扎好伤口，生命恢复到 "+S.hp+"。");
+}
+if(id.indexOf("clock:")===0){
+var v=id.slice(6);
+if(v==="clear"){S.clockProg=[];return done("钟面恢复原样，凸起的数字重新泛光。")}
+S.clockProg.push(parseInt(v,10));
+var seq=CLOCK_SEQ[ch];
+for(var i=0;i<S.clockProg.length;i++){
+if(S.clockProg[i]!==seq[i]){S.clockProg=[];return done("咔。顺序不对，古钟内部传来齿轮复位的声音。想想：钟面上的数字，是按什么顺序被摸亮的？（本章顺序与之前可能不同）")}
+}
+if(S.clockProg.length===seq.length){f.clockOpen=true;S.stats.puzzles++;
+return done("轰隆——古钟缓缓移开，露出后面的暗道，直通二楼。顺序对了："+seq.join("、")+"。")}
+return done("咔哒。"+v+" 点方向的数字陷了下去（已按 "+S.clockProg.join("→")+"）。");
+}
+if(id.indexOf("safe:")===0){
+var sv=id.slice(5);
+if(sv==="clear"){S.safeProg="";return done("密码盘清零。")}
+S.safeProg+=sv;
+if(S.safeProg.length<4)return done("密码盘："+S.safeProg+"…");
+if(S.safeProg===SAFE_CODE){f.safeOpened=true;f.diaryTaken=true;give("diary");S.stats.puzzles++;
+return done("咔。保险箱开了。里面只有一本护士的日记。\n"+ITEM_TEXT.diary+"\n——去地下室浴室。");}
+S.safeProg="";return done("密码不对，密码盘锁死了几秒。笔记本上抄的那一年……");
+}
+if(id.indexOf("door:")===0){
+var dv=id.slice(5);
+if(dv==="clear"){S.doorProg=[];return done("符号的光熄灭了。")}
+if(!has("painting"))return done("你盯着四个符号，毫无头绪。需要某种提示——比如一幅画。");
+S.doorProg.push(dv);
+for(var j=0;j<S.doorProg.length;j++){
+if(S.doorProg[j]!==DOOR_SEQ[j]){S.doorProg=[];return done("门内传来孩子的哭声，符号全部熄灭。画框背面的话：先雾，后树；先根，后血。")}
+}
+if(S.doorProg.length===DOOR_SEQ.length){f.finalOpened=true;S.stats.puzzles++;S.room="chapel_o";
+return done("雾、树、根、血——四个符号依次亮起，门无声地开了。\n门后，枯树的影子投满整面墙。它站了起来。");}
+return done("符号「"+dv+"」亮起暗红的光（已按 "+S.doorProg.join("→")+"）。");
+}
+switch(id){
+case "painting_start":f.mapTaken=true;give("map");return done("画后面藏着一幅孤儿院地图。\n"+ITEM_TEXT.map);
+case "lore_start":return done("登记簿最后一页写着三个名字：本、小月、凯伦。日期是——今天。墨迹还没干。");
+case "painting_office":f.safeSeen=true;return done("画后面是一个保险箱，密码盘闪着微光。没有密码，暂时开不了。");
+case "safe_locked":return done("四位密码。你对这座孤儿院一无所知——先找线索。");
+case "cabinet":f.compassTaken=true;give("compass");return done("文件柜最底层躺着一个指南针。\n"+ITEM_TEXT.compass);
+case "candle":f.candleTaken=true;give("candle");return done("你取下蜡烛。"+ITEM_TEXT.candle);
+case "clock_look":return done("古钟的罗马数字里，5、6、2、12、9 点方向的凸起被摸得最亮。顺序……每一章，雾都会改主意。");
+case "stove_look":f.stoveSeen=true;return done("火炉里码着干柴，炉上有一口空锅。柴是干的，能点着。");
+case "light_wood":
+if(!has("lighter"))return done("没有火源。值班室的抽屉里也许有打火机。");
+f.woodLit=true;return done("打火机凑近干柴，火苗窜了起来。");
+case "candle_pot":
+if(!has("candle"))return done("锅是空的。餐厅烛台上有蜡烛。");
+f.candleInPot=true;take("candle");return done("你把蜡烛放进锅里，架在火上。蜡开始慢慢融化。");
+case "close_stove":f.stoveClosed=true;return done("你关上炉门，火力陡然变旺。锅里的蜡彻底融化了，露出里面藏着的东西。");
+case "pliers_key":
+if(!has("pliers"))return done("蜡液滚烫，徒手捞是找死。二楼厕所里也许有工具。");
+f.keyTaken=true;give("key_wax");S.stats.puzzles++;
+return done("你用钳子从蜡液里夹出一把小钥匙。\n"+ITEM_TEXT.key_wax+"\n这把钥匙的齿纹，和二楼厕所红色标记旁的锁很像。");
+case "toilet":f.pliersTaken=true;give("pliers");return done("左边的马桶水箱里泡着一把钳子。你忍着恶心捞了出来。");
+case "vent":f.ventTalked=true;return done("通风口那头传来女孩的声音：「我是凯伦……别去地下室。还有，厕所墙上的红印子，别碰。」\n然后只剩下电流般的沙沙声。");
+case "drawer1":S.ammo+=6;give("gun");return done("第一个抽屉：子弹。你装进口袋（余弹 "+S.ammo+"），顺手拿起了旁边的手枪。抽屉似乎永远补不满——也永远拿不空。");
+case "drawer2":S.medkits+=1;return done("第二个抽屉：急救包（现有 "+S.medkits+" 个）。");
+case "drawer3":
+if(!has("lighter")){give("lighter");return done("第三个抽屉：打火机。火苗虽小，在这雾里就是命。")}
+return done("第三个抽屉空了。");
+case "unlock_red":f.redUnlocked=true;return done("蜡中钥匙转动，红色标记旁的锁开了。标记在墙上缓缓蠕动，像在呼吸。");
+case "redmark":S.room="bathroom2_o";return done("你伸手碰了红色标记。\n世界像湿纸一样翻了个面——锈、血、黑暗。这里是里世界。");
+case "redmark_back":S.room="bathroom2";return done("你碰了红色标记，跌回现实世界的厕所。雾从门缝里渗进来。");
+case "light_dark":
+if(!has("lighter"))return done("太黑了，什么都看不见，你不敢往前。需要光。");
+f.lit=true;return done("打火机的火苗照亮一小片——怪物就蹲在光圈边缘，脸朝着你。开枪！");
+case "take_handle":f.handleTaken=true;give("handle");return done("怪物身下压着一个转动手柄。\n"+ITEM_TEXT.handle+"\n一楼办公室的门，正缺这个。");
+case "insert_handle":f.officeOpened=true;S.stats.puzzles++;return done("手柄插入轴孔，你用力转动。办公室的门开了，墙上的字迹在黑暗里泛着白。");
+case "wall_writing":f.noteTaken=true;give("notebook");f.noteRead=true;
+return done("你把墙上的字迹抄进笔记本。\n"+ITEM_TEXT.notebook+"\n回现实世界，去开保险箱。");
+case "end_ch1":
+chapterClear(2,"你走进地下室浴室。浴缸的水面映出一张脸——不是你的。\n身后，门自己关上了。\n\n—— 第一部分 · 本 · 完 ——\n\n第二部分 · 小月\n你在办公室外醒来。有人拿走了你的东西，你记得他往浴室去了。");
+return{ok:true,msg:S.log};
+case "intro2":f.intro2=true;return done("你叫小月。你来找一个人——本。他拿走了你的东西。先去地下室浴室找他。");
+case "ben_body":
+f.benLooted=true;S.ammo+=6;S.medkits+=1;
+return done("浴缸边的人已经凉了。是本。你把他背包里的东西全部拿走：子弹、急救包，还有一句话写在他的手心——「红印子是门」。\n去二楼厕所，调查红色标记。");
+case "girl_head":f.cabKeyTaken=true;give("key_cabinet");return done("你强忍着伸手，从墙上那张脸的口中取下一把钥匙。\n"+ITEM_TEXT.key_cabinet+"\n现实世界餐厅的厨柜，正等着它。");
+case "cabinet_dining":
+if(!has("key_cabinet"))return done("厨柜锁着。钥匙不在这个世界。");
+f.scissorsTaken=true;give("scissors");S.medkits+=1;
+return done("厨柜开了：剪刀和一个急救包。\n红鞋的鞋带，这下能剪开了。");
+case "red_shoes":
+if(!has("scissors"))return done("红鞋被鞋带死死绑在一起，徒手解不开。需要剪刀。");
+f.shoesCut=true;S.stats.puzzles++;return done("咔嚓。鞋带断了，红鞋自己倒向一边，鞋尖指向墙——指向里世界那间宿舍。\n去里世界的同一间宿舍看看。");
+case "dorm_o_key":f.classKeyTaken=true;give("key_class");return done("床边的尸体手里攥着一把钥匙：教室钥匙。\n回现实世界，先去另一间宿舍床底找作业，再开尽头教室。");
+case "under_bed":f.homeworkTaken=true;give("homework");return done("床底摸出一本作业本。\n"+ITEM_TEXT.homework);
+case "unlock_class":f.classOpened=true;return done("教室钥匙转动，尽头教室的门开了。");
+case "chalk":f.chalkTaken=true;give("chalk");return done("你拿起讲台上的粉笔。黑板在等一句话。");
+case "blackboard":
+if(!has("homework"))return done("你握着粉笔，不知道该写什么。孩子们的作业里也许有答案。");
+f.blackboardDone=true;S.stats.puzzles++;
+return done("你对照作业，在黑板上写下：Lux in tenebris。\n整栋楼轻轻震了一下。里世界这间教室里，有什么东西被留下了。");
+case "take_note":
+f.noteTaken2=true;give("note");
+chapterClear(3,"你捡起地上的笔记。\n"+ITEM_TEXT.note+"\n身后，黑板上的字开始往下淌，你的名字出现在最后一行。\n\n—— 第二部分 · 小月 · 完 ——\n\n第三部分 · 凯伦\n你在储物室醒来。柜子、通风口、地上的麻袋——先调查柜子。");
+return{ok:true,msg:S.log};
+case "storage_cabinet":f.awlTaken=true;give("awl");return done("柜子里有一把锥子。\n"+ITEM_TEXT.awl);
+case "vent3":f.ventTalked3=true;return done("通风口那头是本的声音，带着回音：「凯伦……厕所的红印子是门。还有，别相信画里那棵树——它在数人。」");
+case "sack_sleep":f.slept=true;return done("你躺在麻袋上睡了一觉。梦里，雾退了，孤儿院的孩子们站在院子里看你。\n醒来时，楼里安静得可怕。去二楼厕所，红色标记在等你。");
+case "take_backpack":f.backpackTaken=true;give("backpack");S.ammo+=6;S.medkits+=1;return done("地上的背包里有弹药和急救包（余弹 "+S.ammo+"）。是谁留下的，你不敢细想。");
+case "toilet_o":f.stone1Taken=true;S.inv.stone=(S.inv.stone||0)+1;return done("左边的马桶里沉着一块石块。你捞了出来（石块 ×"+S.inv.stone+"）。厨房门上的洞，需要两块。");
+case "pry_stone":
+if(!has("awl"))return done("墙上嵌着一块石块，徒手抠不下来。需要锥子。");
+f.stone2Taken=true;S.inv.stone=(S.inv.stone||0)+1;return done("你用锥子把石块从墙上撬了下来（石块 ×"+S.inv.stone+"）。");
+case "place_stones":
+if((S.inv.stone||0)<2)return done("厨房门上有两个洞，需要两块石块，你只有 "+(S.inv.stone||0)+" 块。一块在里世界厕所马桶里，一块嵌在现实办公室墙上。");
+f.stonesPlaced=true;delete S.inv.stone;S.stats.puzzles++;
+return done("两块石填进门上的洞，严丝合缝。厨房的门开了——凳子上放着一幅画。");
+case "take_painting":f.paintingTaken=true;give("painting");return done("你拿起凳子上的画。\n"+ITEM_TEXT.painting+"\n先回现实宿舍补弹药，再去里世界尽头教室对面的门。");
+case "resupply":f.resupplied=true;S.ammo+=8;S.medkits+=1;return done("宿舍的床垫下藏着弹药和急救包（余弹 "+S.ammo+"）。够打最后一仗了。");
+case "ending":
+chapterClear(4,"你走向枯树的影子。雾里响起孩子们的声音，这一次，他们在说再见。\n天亮时，孤儿院只剩一栋空楼，和三个走出雾的人——或者，两个半。");
+return{ok:true,msg:S.log};
+}
+return done("什么也没发生。");
+}
+function useItem(it){
+if(!S||!has(it))return{ok:false};
+if(it==="medkit")return doAction("medkit");
+log(""+ITEM_TEXT[it]);
+if(it==="notebook")S.flags.noteRead=true;
+save();render();return{ok:true,msg:S.log};
+}
+/* ---------- 渲染 ---------- */
+var selDiff="normal";
+function el(id){return typeof document!=="undefined"?document.getElementById(id):null}
+function render(){
+if(!S||typeof document==="undefined")return;
+var hud=el("hud");if(!hud)return;
+el("titleBox").style.display=S.steps===0&&S.chapter===1?"block":"none";
+hud.innerHTML="<span>"+CHAP_NAMES[S.chapter]+"</span><span>生命 <b>"+Math.max(0,S.hp)+"/"+S.maxhp+"</b></span><span>子弹 <b>"+S.ammo+"</b></span><span>急救包 <b>"+S.medkits+"</b></span><span>"+diff().name+"</span>";
+el("hpfill").style.width=Math.max(0,S.hp/S.maxhp*100)+"%";
+var r=ROOMS[S.room];
+el("roomName").innerHTML=r.name+(r.world==="other"?'<span class="world">里世界</span>':"");
+el("roomDesc").textContent=r.desc;
+el("log").textContent=S.log||"";
+var acts=actions(),box=el("acts");box.innerHTML="";
+acts.forEach(function(a,i){
+var b=document.createElement("button");b.className="abtn "+a.cls;
+b.innerHTML=(i<9?'<span class="kb">'+(i+1)+"</span>":"")+a.label;
+b.onclick=function(){doAction(a.id)};box.appendChild(b);
+});
+var inv=el("invItems");inv.innerHTML="";
+var keys=Object.keys(S.inv);
+if(!keys.length)inv.innerHTML='<span style="color:#6b7370">（空）</span>';
+keys.forEach(function(k){
+var b=document.createElement("button");b.className="ibtn";
+b.textContent=ITEMS[k]+(k==="stone"?" ×"+S.inv[k]:"");
+b.onclick=function(){useItem(k)};inv.appendChild(b);
+});
+drawScene();
+}
+function drawScene(){
+var cv=el("stage");if(!cv||!cv.getContext)return;
+var ctx=cv.getContext("2d"),W=480,H=380,r=ROOMS[S.room],other=r.world==="other";
+var g=ctx.createLinearGradient(0,0,0,H);
+if(other){g.addColorStop(0,"#1a0d0c");g.addColorStop(1,"#050303")}
+else{g.addColorStop(0,"#3a4145");g.addColorStop(.6,"#23282b");g.addColorStop(1,"#101314")}
+ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ctx.fillStyle=other?"rgba(90,30,26,.5)":"rgba(200,205,200,.14)";
+for(var i=0;i<26;i++){var y=(i*47+S.steps*3)%H;ctx.fillRect(0,y,W,10+(i%4)*7)}
+ctx.fillStyle=other?"#0d0605":"#171b1d";
+ctx.fillRect(0,H-70,W,70);
+ctx.fillStyle=other?"#241110":"#20262a";
+if(r.scene==="hall"||r.scene==="door"){ctx.fillRect(190,60,100,250);ctx.fillStyle=other?"#3a1712":"#2c3439";ctx.fillRect(205,80,70,230)}
+else if(r.scene==="class"){ctx.fillRect(70,70,340,150);ctx.fillStyle=other?"#101a14":"#1d2a24";ctx.fillRect(85,85,310,120);
+ctx.fillStyle="rgba(230,230,220,.75)";ctx.font="20px serif";if(S.flags.blackboardDone)ctx.fillText("Lux in tenebris",150,150)}
+else if(r.scene==="dining"){ctx.fillRect(60,220,360,26);for(var c=0;c<5;c++)ctx.fillRect(90+c*70,246,14,64)}
+else if(r.scene==="dorm"){for(var b2=0;b2<3;b2++){ctx.fillRect(50+b2*145,230,120,34);ctx.fillRect(50+b2*145,200,16,64)}}
+else if(r.scene==="bath"){ctx.fillRect(110,230,260,60);ctx.fillRect(110,200,26,90)}
+else if(r.scene==="kitchen"){ctx.fillRect(170,170,140,140);ctx.fillStyle=other?"#5c1f14":"#333";ctx.fillRect(200,210,80,70);
+if(S.flags.woodLit){ctx.fillStyle="#e07b2a";ctx.beginPath();ctx.arc(240,255,20,0,7);ctx.fill()}}
+else if(r.scene==="chapel"){ctx.strokeStyle="#000";ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(240,320);ctx.lineTo(240,150);
+ctx.moveTo(240,200);ctx.lineTo(160,110);ctx.moveTo(240,180);ctx.lineTo(330,90);ctx.moveTo(240,150);ctx.lineTo(240,60);ctx.stroke()}
+else{ctx.fillRect(80,90,130,170);ctx.fillRect(290,110,110,200)}
+if(S.room==="hall1"){ctx.fillStyle="#2a2118";ctx.fillRect(205,40,70,270);ctx.fillStyle="#cbb98a";
+ctx.beginPath();ctx.arc(240,105,30,0,7);ctx.fill();ctx.fillStyle="#222";ctx.font="bold 13px serif";
+ctx.fillText("XII",228,84);ctx.fillText("VI",234,132);ctx.fillText("III",258,110);ctx.fillText("IX",212,110)}
+if(r.world==="other"||S.room==="bathroom2"){ctx.fillStyle="rgba(170,40,34,.85)";
+ctx.beginPath();ctx.arc(415,80,17,0,7);ctx.fill();ctx.fillRect(411,92,7,42)}
+var mon=monsterHere();
+if(mon||(S.room==="darkroom"&&!S.flags.lit)){
+ctx.fillStyle="rgba(0,0,0,.92)";
+ctx.beginPath();ctx.arc(240,150,34,0,7);ctx.fill();
+ctx.fillRect(206,175,68,140);
+ctx.fillStyle="#c33";ctx.beginPath();ctx.arc(228,146,4,0,7);ctx.arc(252,146,4,0,7);ctx.fill();
+}
+if(S.room==="darkroom"&&!S.flags.lit){ctx.fillStyle="rgba(0,0,0,.88)";ctx.fillRect(0,0,W,H);
+ctx.fillStyle="#8b948f";ctx.font="15px sans-serif";ctx.fillText("太黑了……",205,195)}
+var vg=ctx.createRadialGradient(240,190,120,240,190,340);
+vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.72)");
+ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+}
+function showOvl(text){var o=el("ovl");if(!o)return;o.textContent=text;o.className="ovl on"}
+function init(){
+if(typeof document==="undefined"||!el("hud"))return;
+var db=el("diffBox");
+DIFFS.forEach(function(d){
+var b=document.createElement("button");b.textContent=d.name;
+if(d.id===selDiff)b.className="sel";
+b.onclick=function(){selDiff=d.id;initDiff();newGame(selDiff)};
+b.dataset.id=d.id;db.appendChild(b);
+});
+function initDiff(){Array.prototype.forEach.call(db.children,function(c){c.className=c.dataset.id===selDiff?"sel":""})}
+el("btnNew").onclick=function(){el("ovl").className="ovl";newGame(selDiff)};
+el("btnHelp").onclick=function(){showOvl(HELP_TEXT)};
+el("btnAbout").onclick=function(){showOvl(ABOUT_TEXT)};
+el("btnChap").onclick=function(){
+var t="选章节（已解锁到第 "+S.unlocked+" 章）：\n";
+[1,2,3].forEach(function(c){t+=(c<=S.unlocked?"":"")+CHAP_NAMES[c]+"\n"});
+t+="点下方按钮进入对应章节（会重置该章进度）：";
+showOvl(t);
+var box=el("acts");box.innerHTML="";
+[1,2,3].forEach(function(c){
+if(c>S.unlocked)return;
+var b=document.createElement("button");b.className="abtn";
+b.innerHTML='<span class="kb">'+c+"</span>"+CHAP_NAMES[c];
+b.onclick=function(){var un=S.unlocked,st=S.stats;startChapter(c,true);S.unlocked=un;S.stats=st;
+log(CHAP_NAMES[c]+"——雾重新漫了进来。");el("ovl").className="ovl";save();render()};
+box.appendChild(b);
+});
+};
+document.addEventListener("keydown",function(e){
+var n=parseInt(e.key,10);
+if(n>=1&&n<=9){var a=actions()[n-1];if(a)doAction(a.id)}
+});
+var saved=loadSave();
+if(saved&&saved.room&&ROOMS[saved.room]){S=saved;selDiff=S.diff||"normal";initDiff();render()}
+else newGame(selDiff);
+}
+init();
+var __SH__={get S(){return S},newGame:newGame,startChapter:startChapter,actions:actions,
+doAction:doAction,useItem:useItem,ROOMS:ROOMS,ITEMS:ITEMS,DIFFS:DIFFS,
+CLOCK_SEQ:CLOCK_SEQ,SAFE_CODE:SAFE_CODE,DOOR_SEQ:DOOR_SEQ,
+ABOUT_TEXT:ABOUT_TEXT,HELP_TEXT:HELP_TEXT,monsterHere:monsterHere};
+if(typeof window!=="undefined")window.__SH__=__SH__;
+</script>
+</body>
+</html>
