@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>文明5 · Civilization V HTML复刻</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#101820;color:#f3ead2;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+#wrap{max-width:560px;margin:0 auto;padding:8px}
+h1{font-size:20px;text-align:center;margin:6px 0;color:#ffd166;letter-spacing:2px}
+#hud{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:12px;margin:4px 0}
+.chip{background:#1b2a38;border:1px solid #33566e;border-radius:12px;padding:2px 9px}
+#cv{display:block;width:100%;aspect-ratio:4/3;background:#16222e;border:2px solid #33566e;border-radius:8px;touch-action:none}
+#msg{min-height:46px;background:#1b2a38;border:1px solid #33566e;border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.55;margin:6px 0;white-space:pre-wrap}
+#btns{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0;justify-content:center}
+button{background:#234a63;color:#ffe9b8;border:1px solid #4a90b8;border-radius:8px;padding:8px 11px;font-size:13.5px;cursor:pointer}
+button:active{background:#2f6284}button:disabled{opacity:.4}
+button.hot{background:#7a4a12;border-color:#d99a2b}
+#pad{display:grid;grid-template-columns:repeat(3,64px);gap:5px;justify-content:center;margin:6px 0}
+#pad button{padding:12px 0;font-size:17px}
+#about{display:none;background:#1b2a38;border:1px solid #33566e;border-radius:8px;padding:10px;font-size:12.5px;line-height:1.65;white-space:pre-wrap}
+.small{font-size:11px;color:#9fc3d9;text-align:center;line-height:1.7}
+</style></head><body><div id="wrap">
+<h1>🏛️ 文明5 · Civilization V</h1>
+<div id="hud"></div>
+<canvas id="cv" width="560" height="420"></canvas>
+<div id="msg">从远古时代的一名移民开始，建立城市、研究科技、训练军队，带领你的文明走向未来。点「快速游戏」或「文明战役」开始。</div>
+<div id="btns"></div>
+<div id="pad">
+<button data-d="7">↖</button><button data-d="8">▲</button><button data-d="9">↗</button>
+<button data-d="4">◀</button><button data-d="5">●</button><button data-d="6">▶</button>
+<button data-d="1">↙</button><button data-d="2">▼</button><button data-d="3">↘</button>
+</div>
+<div class="small">触屏点选地块/单位/城市，选中单位后再点目标格移动、点敌人攻击<br>
+数字键 2/4/6/8 移光标 · 5 选中/确认 · 0 结束回合 · 方向键/WASD 同步 · 自动存档</div>
+<div id="about"></div>
+</div>
+<script>
+'use strict';
+/* ===== 数据 =====
+ 模式/14任务/六边形/5键：站点页与公开评测（见关于页）。
+ 科技/单位/建筑等具体数值按通行口径补齐，不冒充原版 jar 实证。 */
+const ERAS=['远古时代','古典时代','中世纪','工业时代','现代','未来时代'];
+const CIVS=[
+ {id:'china',name:'中国',leader:'武则天',color:'#d64541',bonus:'科研+15%',sci:1.15},
+ {id:'america',name:'美国',leader:'华盛顿',color:'#4a7fd6',bonus:'金币+20%',gold:1.2},
+ {id:'england',name:'英国',leader:'伊丽莎白',color:'#b04a8a',bonus:'文化+20%',cul:1.2},
+ {id:'france',name:'法国',leader:'拿破仑',color:'#5a6ad6',bonus:'文化+15%、金币+10%',cul:1.15,gold:1.1},
+ {id:'germany',name:'德国',leader:'俾斯麦',color:'#8a8a8a',bonus:'生产+15%',prod:1.15},
+ {id:'russia',name:'俄国',leader:'叶卡捷琳娜',color:'#7a4ad6',bonus:'生产+10%、金币+10%',prod:1.1,gold:1.1},
+ {id:'japan',name:'日本',leader:'织田信长',color:'#d68a2b',bonus:'战斗+15%',atk:1.15},
+ {id:'egypt',name:'埃及',leader:'拉美西斯二世',color:'#c9a227',bonus:'奇观生产+30%',wonder:1.3}];
+const CITY_NAMES=['首都','新城','河畔城','山前城','港城','平原城','林边城','高原城','湖畔城','边城','望海城','金穗城'];
+/* 科技：era 时代, pre 前置, cost 科研点 */
+const TECHS=[
+ ['agriculture','农业',0,[],20],['mining','采矿',0,[],20],['archery','弓箭',0,[],25],['pottery','陶器',0,['agriculture'],25],
+ ['bronze','青铜器',1,['mining'],40],['writing','文字',1,['pottery'],40],['horse','骑马',1,['agriculture'],45],['masonry','石工术',1,['mining'],45],
+ ['iron','铁器',2,['bronze'],65],['math','数学',2,['writing'],65],['chivalry','骑士制度',2,['horse'],75],['currency','货币',2,['math'],75],
+ ['gunpowder','火药',3,['iron'],100],['printing','印刷术',3,['currency'],100],['steam','蒸汽机',3,['math'],115],['economics','经济学',3,['currency'],115],
+ ['rifling','来复枪',4,['gunpowder'],150],['industrial','工业化',4,['steam'],160],['electricity','电力',4,['industrial'],175],['flight','飞行',4,['electricity'],190],
+ ['rocketry','火箭学',5,['flight'],230],['computers','计算机',5,['electricity'],230],['nuclear','核裂变',5,['electricity'],260],['futuretech','未来科技',5,['computers','rocketry'],300]
+].map(a=>({id:a[0],name:a[1],era:a[2],pre:a[3],cost:a[4]}));
+const TECH_BY_ID={};TECHS.forEach(t=>TECH_BY_ID[t.id]=t);
+/* 单位：atk 攻击 range 射程 moves 移动力 cost 生产 */
+const UNIT_TYPES={
+ settler:{name:'移民',icon:'🚶',atk:0,range:0,moves:2,cost:50,tech:null,civil:true},
+ worker:{name:'工人',icon:'⛏️',atk:0,range:0,moves:2,cost:35,tech:null,civil:true},
+ warrior:{name:'勇士',icon:'🗡️',atk:8,range:1,moves:2,cost:25,tech:null},
+ archer:{name:'弓箭手',icon:'🏹',atk:7,range:2,moves:2,cost:30,tech:'archery'},
+ spearman:{name:'枪兵',icon:'🔱',atk:10,range:1,moves:2,cost:35,tech:'bronze'},
+ horseman:{name:'骑手',icon:'🐎',atk:11,range:1,moves:4,cost:45,tech:'horse'},
+ swordsman:{name:'剑士',icon:'⚔️',atk:13,range:1,moves:2,cost:55,tech:'iron'},
+ catapult:{name:'投石机',icon:'🪨',atk:12,range:2,moves:2,cost:50,tech:'math',siege:true},
+ knight:{name:'骑士',icon:'🛡️',atk:16,range:1,moves:4,cost:70,tech:'chivalry'},
+ cannon:{name:'大炮',icon:'💣',atk:17,range:2,moves:2,cost:80,tech:'gunpowder',siege:true},
+ rifleman:{name:'步枪兵',icon:'🔫',atk:19,range:1,moves:2,cost:90,tech:'rifling'},
+ tank:{name:'坦克',icon:'🚜',atk:26,range:1,moves:4,cost:120,tech:'industrial'},
+ artillery:{name:'火炮',icon:'🎯',atk:24,range:3,moves:2,cost:130,tech:'electricity',siege:true},
+ nuke:{name:'核弹',icon:'☢️',atk:99,range:6,moves:1,cost:150,tech:'nuclear',civil:true}};
+const BUILDINGS={
+ granary:{name:'粮仓',icon:'🌾',cost:40,tech:'pottery',food:2},
+ library:{name:'图书馆',icon:'📚',cost:50,tech:'writing',sci:3},
+ barracks:{name:'兵营',icon:'🏕️',cost:45,tech:'bronze',xp:1},
+ walls:{name:'城墙',icon:'🧱',cost:55,tech:'masonry',def:8},
+ temple:{name:'神庙',icon:'🛕',cost:50,tech:'pottery',cul:3},
+ market:{name:'市场',icon:'🏪',cost:60,tech:'currency',gold:4},
+ workshop:{name:'工坊',icon:'🔨',cost:65,tech:'iron',prod:3},
+ university:{name:'大学',icon:'🎓',cost:90,tech:'printing',sci:6},
+ bank:{name:'银行',icon:'🏦',cost:100,tech:'economics',gold:8},
+ factory:{name:'工厂',icon:'🏭',cost:110,tech:'industrial',prod:6},
+ lab:{name:'实验室',icon:'🔬',cost:130,tech:'computers',sci:10},
+ monument:{name:'纪念碑',icon:'🗿',cost:35,tech:null,cul:2}};
+const WONDERS={
+ pyramids:{name:'金字塔',icon:'🔺',cost:110,tech:'masonry',desc:'工人效率、文化+2',cul:2},
+ greatwall:{name:'长城',icon:'🐉',cost:130,tech:'masonry',desc:'所有城市防御+6',def:6},
+ hanging:{name:'空中花园',icon:'🌺',cost:120,tech:'math',desc:'粮食+4',food:4},
+ colosseum:{name:'大斗兽场',icon:'🏟️',cost:120,tech:'bronze',desc:'文化+4',cul:4},
+ statue:{name:'自由女神像',icon:'🗽',cost:180,tech:'industrial',desc:'金币+8、文化+4',gold:8,cul:4},
+ hubble:{name:'哈勃望远镜',icon:'🔭',cost:220,tech:'rocketry',desc:'科研+12',sci:12},
+ greatlibrary:{name:'大图书馆',icon:'📖',cost:110,tech:'writing',desc:'科研+5',sci:5}};
+/* 文化政策 */
+const POLICIES=[
+ {id:'tradition',name:'传统',desc:'首都粮食+3',food:3},
+ {id:'liberty',name:'自由',desc:'生产+10%',prod:1.1},
+ {id:'honor',name:'荣誉',desc:'战斗+10%',atk:1.1},
+ {id:'piety',name:'虔信',desc:'文化+30%',cul:1.3},
+ {id:'commerce',name:'商业',desc:'金币+25%',gold:1.25},
+ {id:'rationalism',name:'理性主义',desc:'科研+20%',sci:1.2}];
+/* 文明战役 14 个任务（站点描述：移动/建造/盈利/外交/核弹逐步教学） */
+const MISSIONS=[
+ {title:'第一步',desc:'移动你的勇士：累计移动 3 格（点勇士再点目标格，或数字键移光标+5确认）。',obj:'moved',need:3},
+ {title:'建立家园',desc:'用移民建立你的第一座城市。',obj:'founded',need:1},
+ {title:'开垦土地',desc:'让工人在城市周边改良 1 块地（农田或矿山）。',obj:'improved',need:1},
+ {title:'知识之光',desc:'研究完成 1 项科技。',obj:'researched',need:1},
+ {title:'城市建设',desc:'在城市中建成 1 座建筑。',obj:'built',need:1},
+ {title:'组建军队',desc:'训练 2 支军事单位。',obj:'trained',need:2},
+ {title:'攻城略地',desc:'攻占敌方城市（先打掉城市血量，近战单位进城占领）。',obj:'captured',need:1},
+ {title:'外交之道',desc:'与邻国交涉：先宣战、再议和，达成 1 次和平协议。',obj:'peace',need:1},
+ {title:'富国之路',desc:'累计获得 60 金币收入。',obj:'goldEarned',need:60},
+ {title:'伟大奇观',desc:'建成 1 座世界奇观。',obj:'wonders',need:1},
+ {title:'时代跃进',desc:'研究科技，带领文明进入工业时代。',obj:'era',need:3},
+ {title:'文化政策',desc:'积攒文化，颁布 1 项文化政策。',obj:'policies',need:1},
+ {title:'飞向星辰',desc:'制造 1 个宇宙飞船部件。',obj:'shipParts',need:1},
+ {title:'核弹与未来',desc:'在未来时代发射 1 枚核弹，终结战役。',obj:'nukes',need:1}];
+const TERRAIN={
+ plains:{name:'平原',color:'#c2b280',food:1,prod:1,gold:0},
+ grass:{name:'草原',color:'#7fae56',food:2,prod:0,gold:0},
+ forest:{name:'森林',color:'#3e7a3e',food:1,prod:1,gold:0,cost:2},
+ hill:{name:'丘陵',color:'#9a8a6a',food:0,prod:2,gold:0,cost:2},
+ desert:{name:'沙漠',color:'#e0c878',food:0,prod:0,gold:1},
+ water:{name:'水域',color:'#3a7ca5',food:1,prod:0,gold:1,impassable:true},
+ mountain:{name:'山脉',color:'#7a7a85',food:0,prod:0,gold:0,impassable:true}};
+const ABOUT_TEXT=[
+'《文明5》Sid Meier\'s Civilization V HTML 复刻',
+'原版：2K / Firaxis 制作、Gameloft 发行，2011 年 Java 手机策略游戏（站点页 java.owoemu.com/1234.html）。',
+'站点页与公开评测确认：三种模式——快速游戏（远古时代小地图、仅一个敌军、快速速度、平原温和）、文明战役（14 个任务，从远古到未来，移动/建造/盈利/外交/核弹逐步教学）、自定义战役（随机地图、选民族、选玩家个数）；六边形格地图、回合制、光标移动+按 5 键激活单位。',
+'如实标注：本轮原版 jar 未能下载，MANIFEST 未验、语言包未解。模式、14 任务、六边形地图与 5 键操作出自站点页与公开评测；科技树、单位、建筑、奇观、政策等具体名称与数值按通行口径（文明系列通行设定）补齐，不冒充原版 jar 实证。',
+'玩法：触屏点选地块/单位/城市，选中单位再点目标格移动、点敌人攻击；数字键 2/4/6/8 移光标、5 选中/确认、0 结束回合，方向键/WASD 同步。',
+'胜利：征服（攻占所有 AI 首都）、科技（造齐 3 个飞船部件并在城市面板发射）、文化（总文化达 400 或建成 3 座奇观）、回合上限按分数结算。自动存档，战役进度单独保存。'].join('\n');
+/* ===== 工具 / 六边形几何（odd-r 偏移坐标） ===== */
+function rngNext(g){g.rng=(g.rng*1664525+1013904223)>>>0;return g.rng/4294967296}
+function ri(g,n){return Math.floor(rngNext(g)*n)}
+function neighbors(x,y){const d=(y&1)?[[1,0],[1,-1],[0,-1],[-1,0],[0,1],[1,1]]:[[1,0],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1]];
+ return d.map(v=>[x+v[0],y+v[1]])}
+function toCube(x,y){const q=x-((y-(y&1))/2);return[q,-q-y,y]}
+function hexDist(a,b){const A=toCube(a.x,a.y),B=toCube(b.x,b.y);
+ return Math.max(Math.abs(A[0]-B[0]),Math.abs(A[1]-B[1]),Math.abs(A[2]-B[2]))}
+function inMap(g,x,y){return x>=0&&y>=0&&x<g.W&&y<g.H}
+function tileAt(g,x,y){return inMap(g,x,y)?g.tiles[y*g.W+x]:null}
+function unitAt(g,x,y){return g.units.find(u=>u.x===x&&u.y===y)||null}
+function cityAt(g,x,y){return g.cities.find(c=>c.x===x&&c.y===y)||null}
+function passable(g,x,y){const t=tileAt(g,x,y);return !!t&&!TERRAIN[t.t].impassable}
+function moveCost(g,x,y){const t=tileAt(g,x,y);return t?(TERRAIN[t.t].cost||1):99}
+/* BFS 寻路（避开水域/山脉/单位/敌城），返回步数组不含起点 */
+function findPath(g,sx,sy,tx,ty,owner){
+ if(sx===tx&&sy===ty)return[];
+ const key=(x,y)=>y*g.W+x,prev={},seen=new Set([key(sx,sy)]),q=[[sx,sy]];
+ while(q.length){const[x,y]=q.shift();
+  for(const[nx,ny]of neighbors(x,y)){if(!inMap(g,nx,ny)||seen.has(key(nx,ny)))continue;
+   const isT=(nx===tx&&ny===ty);
+   if(!passable(g,nx,ny))continue;
+   const u=unitAt(g,nx,ny);if(u&&!isT)continue;
+   const c=cityAt(g,nx,ny);if(c&&c.owner!==owner&&!isT)continue;
+   seen.add(key(nx,ny));prev[key(nx,ny)]=[x,y];
+   if(isT){const path=[];let cur=[nx,ny];
+    while(!(cur[0]===sx&&cur[1]===sy)){path.unshift(cur);cur=prev[key(cur[0],cur[1])]}
+    return path}
+   q.push([nx,ny])}}
+ return null}
+/* ===== 开局 ===== */
+let _uid=1;
+function makePlayer(id,civIdx,isAI,diff){const civ=CIVS[civIdx%CIVS.length];
+ return{id,civ:civIdx,name:civ.name,leader:civ.leader,isAI,gold:60,culture:0,totalCulture:0,
+  techs:['agriculture'],research:null,researchProg:0,policies:[],alive:true,shipParts:0,
+  sciBonus:0,culBonus:0,diff:diff||'normal'}}
+function genMap(g,plain){
+ for(let y=0;y<g.H;y++)for(let x=0;x<g.W;x++){
+  const r=rngNext(g);let t;
+  if(plain)t=r<.45?'plains':r<.75?'grass':r<.87?'forest':r<.95?'hill':'desert';
+  else t=r<.30?'plains':r<.52?'grass':r<.68?'forest':r<.80?'hill':r<.88?'desert':r<.95?'water':'mountain';
+  g.tiles.push({t,imp:null})}}
+function clearAround(g,x,y){for(const[dx,dy]of[[0,0],...neighbors(x,y).map(n=>[n[0]-x,n[1]-y])]){
+ const t=tileAt(g,x+dx,y+dy);if(t&&(t.t==='water'||t.t==='mountain'))t.t='grass'}}
+function addUnit(g,owner,type,x,y){const u={id:_uid++,owner,type,x,y,hp:100,
+ moves:UNIT_TYPES[type].moves,xp:0,level:1,acted:false};g.units.push(u);return u}
+function addCity(g,owner,x,y,pop,capital){const p=g.players[owner];
+ const n=g.cities.filter(c=>c.owner===owner).length;
+ const c={id:_uid++,owner,origOwner:owner,x,y,pop:pop||1,food:0,prodProg:0,producing:null,
+  hp:120,maxHp:120,buildings:[],wonders:[],isCapital:!!capital,
+  name:(capital?p.name+'首都':CITY_NAMES[Math.min(n+1,CITY_NAMES.length-1)]+'·'+p.name)};
+ g.cities.push(c);return c}
+function baseState(mode,seed,W,H,diff,speed){
+ _uid=1;
+ return{mode,seed:seed||1,rng:(seed||1)>>>0||1,W,H,tiles:[],players:[],cities:[],units:[],
+  turn:1,over:false,winner:-1,winKind:'',missionIdx:-1,difficulty:diff||'normal',
+  speed:speed||'normal',cursor:{x:2,y:2},selUnit:-1,selCity:-1,war:{},warTurns:{},
+  stats:{moved:0,founded:0,improved:0,researched:0,built:0,trained:0,captured:0,peace:0,
+   goldEarned:0,wonders:0,policies:0,shipParts:0,nukes:0,kills:0},
+  msg:'',turnLimit:220}}
+function placeStarts(g,plain){
+ const spots=[];
+ const n=g.players.length;
+ for(let i=0;i<n;i++){
+  const fx=n===1?.5:(i===0?.18:.18+.64*(i/(n-1||1)));
+  const fy=i%2===0?.3:.68;
+  let x=Math.max(1,Math.min(g.W-2,Math.round(g.W*fx))),y=Math.max(1,Math.min(g.H-2,Math.round(g.H*fy)));
+  if(i>0&&n===2){x=g.W-3;y=g.H-3}
+  if(i===0){x=2;y=2}
+  clearAround(g,x,y);spots.push([x,y])}
+ spots.forEach(([x,y],i)=>{
+  addUnit(g,i,'settler',x,y);
+  const nb=neighbors(x,y).find(([nx,ny])=>passable(g,nx,ny)&&!unitAt(g,nx,ny));
+  if(nb)addUnit(g,i,'warrior',nb[0],nb[1]);
+  if(i===0){const nb2=neighbors(x,y).find(([nx,ny])=>passable(g,nx,ny)&&!unitAt(g,nx,ny));
+   if(nb2)addUnit(g,i,'worker',nb2[0],nb2[1])}});
+ g.cursor={x:spots[0][0],y:spots[0][1]}}
+function startQuick(seed,civIdx,diff){
+ const g=baseState('quick',seed||20261211,12,9,diff||'normal','fast');
+ g.players=[makePlayer(0,civIdx||0,false,diff),makePlayer(1,((civIdx||0)+3)%8,true,diff)];
+ g.players[0].techs=['agriculture','mining','archery','pottery'];
+ g.players[0].gold=80;
+ genMap(g,true);placeStarts(g,true);
+ g.msg='快速游戏：远古时代、小地图、仅一个敌军、快速速度。移民建城，训练军队，征服或科技取胜！';
+ return g}
+function startCustom(seed,civIdx,aiCount,size,speed,diff){
+ const dims={small:[12,9],medium:[16,11],large:[20,13]}[size]||[16,11];
+ const g=baseState('custom',seed||20261211,dims[0],dims[1],diff||'normal',speed||'normal');
+ g.players=[makePlayer(0,civIdx||0,false,diff)];
+ for(let i=0;i<(aiCount||2);i++)g.players.push(makePlayer(i+1,((civIdx||0)+i+1)%8,true,diff));
+ genMap(g,false);placeStarts(g,false);
+ g.msg='自定义战役：随机地图，'+(aiCount||2)+' 个 AI 对手。带领'+g.players[0].name+'走向胜利！';
+ return g}
+function eraOf(p){let e=0;for(const id of p.techs)e=Math.max(e,TECH_BY_ID[id].era);return e}
+function hasTech(p,id){return p.techs.includes(id)}
+function canResearch(p,t){return !hasTech(p,t.id)&&t.pre.every(x=>hasTech(p,x))}
+function speedMul(g){return g.speed==='fast'?.6:g.speed==='slow'?1.5:1}
+/* ===== 城市产出 ===== */
+function cityYields(g,c){
+ const p=g.players[c.owner],civ=CIVS[p.civ];
+ let food=2,prod=2,gold=2,sci=2+c.pop,cul=1;
+ const tiles=[[c.x,c.y],...neighbors(c.x,c.y)].filter(([x,y])=>inMap(g,x,y))
+  .map(([x,y])=>tileAt(g,x,y)).sort((a,b)=>(TERRAIN[b.t].food+TERRAIN[b.t].prod)-(TERRAIN[a.t].food+TERRAIN[a.t].prod));
+ tiles.slice(0,1+c.pop).forEach(t=>{const y=TERRAIN[t.t];food+=y.food;prod+=y.prod;gold+=y.gold;
+  if(t.imp==='farm')food+=2;if(t.imp==='mine')prod+=2});
+ prod+=c.pop;
+ for(const b of c.buildings){const d=BUILDINGS[b];food+=d.food||0;prod+=d.prod||0;gold+=d.gold||0;sci+=d.sci||0;cul+=d.cul||0}
+ for(const w of c.wonders){const d=WONDERS[w];food+=d.food||0;prod+=d.prod||0;gold+=d.gold||0;sci+=d.sci||0;cul+=d.cul||0}
+ for(const polId of p.policies){const pol=POLICIES.find(x=>x.id===polId);
+  if(pol.food&&c.isCapital)food+=pol.food;
+  if(pol.prod)prod*=pol.prod;if(pol.gold)gold*=pol.gold;if(pol.sci)sci*=pol.sci;if(pol.cul)cul*=pol.cul}
+ if(civ.prod)prod*=civ.prod;if(civ.gold)gold*=civ.gold;if(civ.sci)sci*=civ.sci;if(civ.cul)cul*=civ.cul;
+ if(p.isAI){const d=p.diff;const f=d==='easy'?.7:d==='hard'?1.25:1;prod*=f;sci*=f;gold*=f;
+  if(g.mode==='quick'){prod*=.75;sci*=.8}}
+ return{food:Math.round(food),prod:Math.max(1,Math.round(prod)),gold:Math.round(gold),
+  sci:Math.round(sci),cul:Math.round(cul)}}
+function cityDefense(g,c){let d=8+c.pop*1.5;
+ if(c.buildings.includes('walls'))d+=BUILDINGS.walls.def;
+ for(const cc of g.cities)if(cc.owner===c.owner&&cc.wonders.includes('greatwall'))d+=6;
+ return d}
+function playerScore(g,pid){const p=g.players[pid];
+ return g.cities.filter(c=>c.owner===pid).length*100+g.units.filter(u=>u.owner===pid).length*20
+  +p.techs.length*30+p.totalCulture+Math.round(p.gold/2)+p.shipParts*200}
+/* ===== 生产目录 ===== */
+function productionOptions(g,c){
+ const p=g.players[c.owner],out=[];
+ for(const[id,u]of Object.entries(UNIT_TYPES))
+  if(!u.tech||hasTech(p,u.tech))out.push({kind:'unit',id,name:u.icon+u.name,cost:u.cost});
+ for(const[id,b]of Object.entries(BUILDINGS))
+  if((!b.tech||hasTech(p,b.tech))&&!c.buildings.includes(id))
+   out.push({kind:'building',id,name:b.icon+b.name,cost:b.cost});
+ for(const[id,w]of Object.entries(WONDERS))
+  if((!w.tech||hasTech(p,w.tech))&&!g.cities.some(cc=>cc.wonders.includes(id)))
+   out.push({kind:'wonder',id,name:w.icon+w.name,cost:Math.round(w.cost/(CIVS[p.civ].wonder||1))});
+ if(hasTech(p,'rocketry'))out.push({kind:'ship',id:'ship',name:'🚀飞船部件',cost:100});
+ return out}
+function setProduction(g,cityId,kind,id){
+ const c=g.cities.find(x=>x.id===cityId);if(!c)return{ok:false};
+ const opt=productionOptions(g,c).find(o=>o.kind===kind&&o.id===id);
+ if(!opt)return{ok:false,why:'不可生产'};
+ if(!c.producing||c.producing.id!==id||c.producing.kind!==kind)c.prodProg=0;
+ c.producing={kind,id};return{ok:true,name:opt.name}}
+function setResearch(g,pid,techId){const p=g.players[pid],t=TECH_BY_ID[techId];
+ if(!t||!canResearch(p,t))return{ok:false};
+ if(p.research!==techId){p.research=techId;p.researchProg=0}return{ok:true,name:t.name}}
+function policyCost(p){return 30+p.policies.length*35}
+function choosePolicy(g,pid,polId){const p=g.players[pid];
+ const pol=POLICIES.find(x=>x.id===polId);
+ if(!pol||p.policies.includes(polId)||p.culture<policyCost(p))return{ok:false};
+ p.culture-=policyCost(p);p.policies.push(polId);
+ if(pid===0)g.stats.policies++;
+ g.msg='颁布文化政策「'+pol.name+'」：'+pol.desc;checkMission(g);return{ok:true}}
+/* ===== 单位行动 ===== */
+function atWar(g,a,b){return !!g.war[Math.min(a,b)+'-'+Math.max(a,b)]}
+function declareWar(g,a,b){if(a===b||atWar(g,a,b))return{ok:false};
+ g.war[Math.min(a,b)+'-'+Math.max(a,b)]=true;g.warTurns[Math.min(a,b)+'-'+Math.max(a,b)]=0;
+ g.msg=g.players[a].name+' 向 '+g.players[b].name+' 宣战！';return{ok:true}}
+function makePeace(g,a,b,gift){if(!atWar(g,a,b))return{ok:false,why:'未交战'};
+ const pa=g.players[a],pb=g.players[b];
+ if(gift>0){if(pa.gold<gift)return{ok:false,why:'金币不足'};pa.gold-=gift;pb.gold+=gift}
+ delete g.war[Math.min(a,b)+'-'+Math.max(a,b)];
+ if(a===0||b===0)g.stats.peace++;
+ g.msg=pa.name+' 与 '+pb.name+' 议和'+(gift?'（赠金 '+gift+'）':'')+'。';checkMission(g);return{ok:true}}
+function tradeGold(g,a,b,amt){const pa=g.players[a];
+ if(amt<=0||pa.gold<amt)return{ok:false};pa.gold-=amt;g.players[b].gold+=amt;
+ g.msg=pa.name+' 赠予 '+g.players[b].name+' '+amt+' 金币，外交关系改善。';return{ok:true}}
+function moveUnitTo(g,unitId,tx,ty){
+ const u=g.units.find(x=>x.id===unitId);if(!u||g.over)return{ok:false};
+ if(u.moves<=0)return{ok:false,why:'移动力不足'};
+ const path=findPath(g,u.x,u.y,tx,ty,u.owner);
+ if(!path||!path.length)return{ok:false,why:'无路可走'};
+ let steps=0;
+ for(const[nx,ny]of path){
+  const cost=moveCost(g,nx,ny);
+  if(u.moves<cost&&steps>0)break;
+  if(unitAt(g,nx,ny))break;
+  const c=cityAt(g,nx,ny);if(c&&c.owner!==u.owner)break;
+  u.x=nx;u.y=ny;u.moves=Math.max(0,u.moves-cost);steps++;
+  if(u.owner===0)g.stats.moved++;
+  if(u.moves<=0)break}
+ if(steps){u.acted=true;g.cursor={x:u.x,y:u.y};checkMission(g)}
+ return{ok:steps>0,steps}}
+function foundCity(g,unitId){const u=g.units.find(x=>x.id===unitId);
+ if(!u||u.type!=='settler')return{ok:false};
+ if(cityAt(g,u.x,u.y))return{ok:false,why:'已有城市'};
+ if(g.cities.some(c=>hexDist(c,u)<3))return{ok:false,why:'离其他城市太近'};
+ const first=!g.cities.some(c=>c.owner===u.owner);
+ const c=addCity(g,u.owner,u.x,u.y,1,first);
+ g.units=g.units.filter(x=>x.id!==u.id);
+ if(u.owner===0){g.stats.founded++;g.msg='🏛️ '+c.name+' 建立了！在城市面板选择生产。'}
+ checkMission(g);return{ok:true,city:c}}
+function improveTile(g,unitId){const u=g.units.find(x=>x.id===unitId);
+ if(!u||u.type!=='worker'||u.moves<=0)return{ok:false};
+ const spots=[[u.x,u.y],...neighbors(u.x,u.y)];
+ for(const[x,y]of spots){const t=tileAt(g,x,y);
+  if(t&&passable(g,x,y)&&!t.imp){
+   t.imp=(t.t==='hill'||t.t==='forest')?'mine':'farm';
+   u.moves=0;u.acted=true;
+   if(u.owner===0){g.stats.improved++;g.msg='⛏️ 改良完成：'+(t.imp==='farm'?'农田（粮食+2）':'矿山（生产+2）')}
+   checkMission(g);return{ok:true,imp:t.imp}}}
+ return{ok:false,why:'周边无可改良地块'}}
+function atkPower(g,u){const p=g.players[u.owner];let a=UNIT_TYPES[u.type].atk+(u.level-1)*1.5;
+ if(CIVS[p.civ].atk)a*=CIVS[p.civ].atk;
+ if(p.policies.includes('honor'))a*=1.1;
+ if(p.isAI){if(p.diff==='easy')a*=.8;if(p.diff==='hard')a*=1.2;if(g.mode==='quick')a*=.8}
+ return a*(0.6+0.4*u.hp/100)}
+function gainXp(g,u,n){u.xp+=n;if(u.xp>=u.level*10){u.xp=0;u.level++;u.hp=Math.min(100,u.hp+30);
+ if(u.owner===0)g.msg='⭐ '+UNIT_TYPES[u.type].name+' 升级到 '+u.level+' 级！'}}
+function killUnit(g,u){g.units=g.units.filter(x=>x.id!==u.id)}
+function attackUnit(g,unitId,targetId){
+ const u=g.units.find(x=>x.id===unitId),t=g.units.find(x=>x.id===targetId);
+ if(!u||!t||u.owner===t.owner||u.moves<=0)return{ok:false};
+ const d=hexDist(u,t),range=UNIT_TYPES[u.type].range;
+ if(range<1||d>range)return{ok:false,why:'超出射程'};
+ if(!atWar(g,u.owner,t.owner))declareWar(g,u.owner,t.owner);
+ const dmg=Math.round(atkPower(g,u)*2.4*(0.85+rngNext(g)*0.3));
+ t.hp-=dmg;u.moves=0;u.acted=true;gainXp(g,u,4);
+ let ret=0;
+ if(t.hp<=0){if(u.owner===0)g.stats.kills++;killUnit(g,t);
+  g.msg='⚔️ '+UNIT_TYPES[u.type].name+' 击毁敌方'+UNIT_TYPES[t.type].name+'！'}
+ else if(range===1){ret=Math.round(atkPower(g,t)*1.3*(0.85+rngNext(g)*0.3));u.hp-=ret;gainXp(g,t,3);
+  g.msg='⚔️ 交战：敌方'+UNIT_TYPES[t.type].name+' 受损 '+dmg+'，我方受损 '+ret+'。';
+  if(u.hp<=0)killUnit(g,u)}
+ else g.msg='🏹 远程打击：敌方'+UNIT_TYPES[t.type].name+' 受损 '+dmg+'（剩 '+Math.max(0,t.hp)+'）。';
+ checkVictory(g);return{ok:true,dmg,ret}}
+function attackCity(g,unitId,cityId){
+ const u=g.units.find(x=>x.id===unitId),c=g.cities.find(x=>x.id===cityId);
+ if(!u||!c||u.owner===c.owner||u.moves<=0)return{ok:false};
+ const d=hexDist(u,c),range=UNIT_TYPES[u.type].range;
+ if(range<1||d>range)return{ok:false,why:'超出射程'};
+ if(!atWar(g,u.owner,c.owner))declareWar(g,u.owner,c.owner);
+ const siege=UNIT_TYPES[u.type].siege?1.6:1;
+ const dmg=Math.max(3,Math.round((atkPower(g,u)*2.0*siege-cityDefense(g,c)*0.55)*(0.85+rngNext(g)*0.3)));
+ c.hp-=dmg;u.moves=0;u.acted=true;gainXp(g,u,5);
+ let ret=0;
+ if(range===1){ret=Math.round(cityDefense(g,c)*0.9*(0.85+rngNext(g)*0.3));u.hp-=ret}
+ if(c.hp<=0){
+  if(range===1){ /* 近战占领 */
+   const old=c.owner;c.owner=u.owner;c.hp=60;c.pop=Math.max(1,c.pop-1);c.producing=null;c.prodProg=0;
+   u.x=c.x;u.y=c.y;
+   if(u.owner===0){g.stats.captured++;g.msg='🏴 攻占 '+c.name+'！城市归入你的版图。'}
+   else g.msg='🏴 '+g.players[u.owner].name+' 攻占了 '+c.name+'！';
+   if(!g.cities.some(cc=>cc.owner===old)&&!g.units.some(uu=>uu.owner===old&&uu.type==='settler'))
+    g.players[old].alive=false;
+   checkMission(g);checkVictory(g);return{ok:true,dmg,captured:true}}
+  c.hp=1;g.msg='🏹 '+c.name+' 城防崩溃（剩 1），派近战单位进城占领！';return{ok:true,dmg}}
+ if(u.hp<=0)killUnit(g,u);
+ g.msg='⚔️ 攻打 '+c.name+'：城防受损 '+dmg+'（剩 '+c.hp+'）'+(ret?'，我方受损 '+ret:'')+'。';
+ return{ok:true,dmg,ret}}
+function useNuke(g,unitId,tx,ty){const u=g.units.find(x=>x.id===unitId);
+ if(!u||u.type!=='nuke')return{ok:false};
+ if(hexDist(u,{x:tx,y:ty})>6)return{ok:false,why:'超出射程'};
+ const c=cityAt(g,tx,ty);
+ g.units.filter(x=>hexDist(x,{x:tx,y:ty})<=1&&x.id!==u.id).forEach(x=>{x.hp-=90;if(x.hp<=0)killUnit(g,x)});
+ if(c){if(c.owner!==u.owner&&!atWar(g,u.owner,c.owner))declareWar(g,u.owner,c.owner);c.hp=Math.max(1,c.hp-90)}
+ killUnit(g,u);
+ if(u.owner===0){g.stats.nukes++;g.msg='☢️ 核弹爆炸！目标区域遭到毁灭性打击。'}
+ checkMission(g);return{ok:true}}
+function launchShip(g,pid){const p=g.players[pid];
+ if(p.shipParts<3)return{ok:false,why:'飞船部件不足 3 个'};
+ if(g.mode!=='campaign'){g.over=true;g.winner=pid;g.winKind='科技胜利';
+  g.msg='🚀 宇宙飞船发射！'+p.name+' 赢得科技胜利！'}
+ return{ok:true}}
+function fortify(g,unitId){const u=g.units.find(x=>x.id===unitId);
+ if(!u)return{ok:false};u.moves=0;u.acted=true;u.hp=Math.min(100,u.hp+15);return{ok:true}}
+/* ===== 胜负 / 任务判定 ===== */
+function checkVictory(g){
+ if(g.over||g.mode==='campaign')return;
+ const ais=g.players.filter(p=>p.isAI);
+ const capitals=g.cities.filter(c=>c.isCapital&&g.players[c.origOwner].isAI);
+ if(capitals.length&&capitals.every(c=>c.owner===0)){
+  g.over=true;g.winner=0;g.winKind='征服胜利';g.msg='👑 征服胜利！所有敌方首都已被攻占，'+g.players[0].name+' 统一天下！';return}
+ if(ais.length&&ais.every(p=>!p.alive)){
+  g.over=true;g.winner=0;g.winKind='征服胜利';g.msg='👑 征服胜利！所有对手已被消灭！';return}
+ const p0=g.players[0];
+ if(p0.totalCulture>=400||g.cities.filter(c=>c.owner===0).reduce((s,c)=>s+c.wonders.length,0)>=3){
+  g.over=true;g.winner=0;g.winKind='文化胜利';g.msg='🎭 文化胜利！'+p0.name+' 的文化光芒照耀世界！';return}
+ if(!g.cities.some(c=>c.owner===0)&&!g.units.some(u=>u.owner===0&&u.type==='settler')){
+  g.over=true;g.winner=ais[0]?ais[0].id:-1;g.winKind='败北';g.msg='💀 你的文明已经灭亡……';return}
+ if(g.turn>g.turnLimit){
+  let best=0,bs=-1;g.players.forEach(p=>{const s=playerScore(g,p.id);if(s>bs){bs=s;best=p.id}});
+  g.over=true;g.winner=best;g.winKind='分数胜利';
+  g.msg='🏁 回合上限到，按分数结算：'+g.players[best].name+' 获胜（'+bs+' 分）。'}}
+function missionProgress(g){if(g.missionIdx<0)return 0;const m=MISSIONS[g.missionIdx];
+ if(m.obj==='era')return eraOf(g.players[0]);
+ return g.stats[m.obj]||0}
+function checkMission(g){
+ if(g.mode!=='campaign'||g.over||g.missionIdx<0)return false;
+ const m=MISSIONS[g.missionIdx];
+ if(missionProgress(g)>=m.need){g.over=true;g.winner=0;g.winKind='任务完成';
+  g.msg='🎉 任务「'+m.title+'」完成！'+(g.missionIdx<13?'下一关已解锁。':'14 个任务全部完成，你已从远古走到了未来！');
+  return true}
+ return false}
+/* ===== 回合结算 ===== */
+function completeProduction(g,c){
+ const{kind,id}=c.producing;c.producing=null;c.prodProg=0;const p=g.players[c.owner];
+ if(kind==='unit'){const spot=[[c.x,c.y],...neighbors(c.x,c.y)]
+   .find(([x,y])=>passable(g,x,y)&&!unitAt(g,x,y));
+  if(spot){const u=addUnit(g,c.owner,id,spot[0],spot[1]);
+   if(c.buildings.includes('barracks'))u.xp=5;
+   if(c.owner===0){if(!UNIT_TYPES[id].civil)g.stats.trained++;
+    g.msg='🪖 '+c.name+' 训练完成：'+UNIT_TYPES[id].name}}
+  else c.producing={kind,id}}
+ else if(kind==='building'){c.buildings.push(id);
+  if(c.owner===0){g.stats.built++;g.msg='🏗️ '+c.name+' 建成 '+BUILDINGS[id].name}}
+ else if(kind==='wonder'){c.wonders.push(id);
+  if(c.owner===0){g.stats.wonders++;g.msg='🌟 '+c.name+' 建成世界奇观 '+WONDERS[id].name+'！'}}
+ else if(kind==='ship'){p.shipParts++;
+  if(c.owner===0){g.stats.shipParts++;g.msg='🚀 飞船部件完成（'+p.shipParts+'/3）'+(p.shipParts>=3?'，可在城市面板发射！':'')}}}
+function playerEconomy(g,p){
+ let sci=p.sciBonus,cul=p.culBonus;
+ for(const c of g.cities.filter(c=>c.owner===p.id)){
+  const y=cityYields(g,c);
+  const surplus=y.food-c.pop*2;
+  c.food+=Math.max(0,surplus);
+  const need=12+c.pop*8;
+  if(c.food>=need){c.food-=need;c.pop++;if(p.id===0)g.msg='👥 '+c.name+' 人口增长到 '+c.pop+'！'}
+  p.gold+=y.gold;if(p.id===0)g.stats.goldEarned+=y.gold;
+  sci+=y.sci;cul+=y.cul;
+  if(c.producing){c.prodProg+=y.prod;
+   const opt=productionOptions(g,c).find(o=>o.kind===c.producing.kind&&o.id===c.producing.id);
+   const cost=opt?opt.cost:50;
+   if(c.prodProg>=cost)completeProduction(g,c)}
+  c.hp=Math.min(c.maxHp,c.hp+4)}
+ const upkeep=g.units.filter(u=>u.owner===p.id&&!UNIT_TYPES[u.type].civil).length;
+ p.gold=Math.max(0,p.gold-upkeep);
+ if(p.research){p.researchProg+=sci;const t=TECH_BY_ID[p.research];
+  if(p.researchProg>=t.cost*speedMul(g)){p.techs.push(t.id);p.research=null;p.researchProg=0;
+   if(p.id===0){g.stats.researched++;g.msg='🔬 研究完成：'+t.name+'（'+ERAS[t.era]+'）'}}}
+ p.culture+=cul;p.totalCulture+=cul}
+function aiChooseResearch(g,p){if(p.research)return;
+ const opts=TECHS.filter(t=>canResearch(p,t)).sort((a,b)=>a.cost-b.cost);
+ if(opts.length)setResearch(g,p.id,opts[0].id)}
+function aiChooseProduction(g,c){if(c.producing)return;
+ const p=g.players[c.owner],opts=productionOptions(g,c);
+ const mil=g.units.filter(u=>u.owner===p.id&&!UNIT_TYPES[u.type].civil).length;
+ const cities=g.cities.filter(cc=>cc.owner===p.id).length;
+ const cap=g.mode==='quick'?2:2+cities;
+ let pick=null;
+ if(cities<2&&g.turn>8&&!g.units.some(u=>u.owner===p.id&&u.type==='settler'))
+  pick=opts.find(o=>o.id==='settler');
+ if(!pick&&mil<cap){const ms=opts.filter(o=>o.kind==='unit'&&!UNIT_TYPES[o.id].civil&&o.id!=='nuke')
+   .sort((a,b)=>UNIT_TYPES[b.id].atk-UNIT_TYPES[a.id].atk);pick=ms[0]}
+ if(!pick)pick=opts.find(o=>o.kind==='building')||opts.find(o=>o.kind==='unit'&&o.id==='worker')||opts[0];
+ if(pick)setProduction(g,c.id,pick.kind,pick.id)}
+function aiAct(g,p){
+ aiChooseResearch(g,p);
+ for(const c of g.cities.filter(c=>c.owner===p.id))aiChooseProduction(g,c);
+ if(p.culture>=policyCost(p)){const pol=POLICIES.find(x=>!p.policies.includes(x.id));
+  if(pol)choosePolicy(g,p.id,pol.id)}
+ for(const u of[...g.units.filter(u=>u.owner===p.id)]){
+  if(g.over)return;
+  if(!g.units.includes(u))continue;
+  u.moves=UNIT_TYPES[u.type].moves;u.acted=false;
+  if(u.type==='settler'){
+   if(!g.cities.some(c=>hexDist(c,u)<3))foundCity(g,u.id);
+   else{const t=[...neighbors(u.x,u.y)].find(([x,y])=>passable(g,x,y)&&!unitAt(g,x,y));
+    if(t)moveUnitTo(g,u.id,t[0],t[1])}
+   continue}
+  if(u.type==='worker'){improveTile(g,u.id);continue}
+  if(u.type==='nuke')continue;
+  /* 军事：打相邻敌人；交战时向敌城推进；平时守家/回血 */
+  const enemies=g.units.filter(e=>e.owner!==p.id&&atWar(g,p.id,e.owner));
+  const inRange=enemies.filter(e=>hexDist(u,e)<=UNIT_TYPES[u.type].range)
+   .sort((a,b)=>a.hp-b.hp)[0];
+  if(inRange){attackUnit(g,u.id,inRange.id);continue}
+  const enemyCities=g.cities.filter(c=>c.owner!==p.id&&atWar(g,p.id,c.owner));
+  const cityInRange=enemyCities.find(c=>hexDist(u,c)<=UNIT_TYPES[u.type].range);
+  if(cityInRange){attackCity(g,u.id,cityInRange.id);continue}
+  if(u.hp<35){fortify(g,u.id);continue}
+  if(enemyCities.length){
+   const target=enemyCities.sort((a,b)=>hexDist(u,a)-hexDist(u,b))[0];
+   const adj=neighbors(target.x,target.y).filter(([x,y])=>passable(g,x,y)&&!unitAt(g,x,y))
+    .sort((a,b)=>hexDist(u,{x:a[0],y:a[1]})-hexDist(u,{x:b[0],y:b[1]}))[0];
+   if(adj)moveUnitTo(g,u.id,adj[0],adj[1]);
+  }else{
+   const home=g.cities.find(c=>c.owner===p.id);
+   if(home&&hexDist(u,home)>2){const adj=neighbors(home.x,home.y)
+     .filter(([x,y])=>passable(g,x,y)&&!unitAt(g,x,y))[0];
+    if(adj)moveUnitTo(g,u.id,adj[0],adj[1])}
+   else if(u.hp<100)fortify(g,u.id)}}}
+function endTurn(g){
+ if(g.over)return{ok:false};
+ playerEconomy(g,g.players[0]);
+ for(const k of Object.keys(g.war))g.warTurns[k]=(g.warTurns[k]||0)+1;
+ for(const p of g.players.filter(p=>p.isAI&&p.alive)){
+  playerEconomy(g,p);aiAct(g,p);if(g.over)return{ok:true}}
+ g.turn++;
+ for(const u of g.units)if(u.owner===0){u.moves=UNIT_TYPES[u.type].moves;u.acted=false}
+ checkMission(g);checkVictory(g);
+ if(!g.over&&g.mode==='campaign'&&g.turn>150){g.over=true;g.winner=-1;g.winKind='任务失败';
+  g.msg='⏳ 任务超时（150 回合），可重新挑战本关。'}
+ return{ok:true}}
+/* ===== 文明战役 14 关开局（每关给足资源使目标可达） ===== */
+function startMission(idx,seed,civIdx,diff){
+ idx=Math.max(0,Math.min(13,idx));
+ const g=baseState('campaign',seed||(20261211+idx*131),12,9,diff||'normal','fast');
+ g.missionIdx=idx;
+ g.players=[makePlayer(0,civIdx||0,false,diff),makePlayer(1,((civIdx||0)+3)%8,true,diff)];
+ genMap(g,idx<3);clearAround(g,2,2);clearAround(g,9,6);
+ const P=g.players[0];
+ const giveTechs=n=>{P.techs=TECHS.slice(0,n).map(t=>t.id)};
+ const myCity=(pop)=>addCity(g,0,2,2,pop||3,true);
+ const aiCity=(pop,hp)=>{const c=addCity(g,1,9,6,pop||2,true);if(hp)c.hp=hp;return c};
+ switch(idx){
+  case 0:addUnit(g,0,'warrior',2,2);addUnit(g,0,'settler',3,2);aiCity(1);break;
+  case 1:addUnit(g,0,'settler',2,2);addUnit(g,0,'warrior',3,2);aiCity(1);break;
+  case 2:myCity(3);addUnit(g,0,'worker',3,2);addUnit(g,0,'warrior',2,3);aiCity(1);break;
+  case 3:giveTechs(2);{const c=myCity(4);c.buildings=['library']}addUnit(g,0,'warrior',3,2);aiCity(1);break;
+  case 4:giveTechs(4);myCity(5);P.gold=100;addUnit(g,0,'warrior',3,2);aiCity(1);break;
+  case 5:giveTechs(8);{const c=myCity(6);c.buildings=['barracks','granary']}aiCity(2);break;
+  case 6:giveTechs(12);myCity(6);{const c=aiCity(2,55);c.buildings=[]}
+   addUnit(g,0,'swordsman',8,6);addUnit(g,0,'swordsman',8,5);addUnit(g,0,'catapult',7,6);
+   addUnit(g,1,'warrior',9,5);break;
+  case 7:giveTechs(8);myCity(4);P.gold=150;aiCity(3);addUnit(g,0,'warrior',3,2);break;
+  case 8:giveTechs(12);{const c=myCity(7);c.buildings=['market','granary']}P.gold=50;aiCity(2);break;
+  case 9:giveTechs(8);{const c=myCity(8);c.buildings=['workshop','granary']}aiCity(2);break;
+  case 10:giveTechs(11);{const c=myCity(8);c.buildings=['library','university','granary']}
+   P.sciBonus=25;aiCity(3);break;
+  case 11:giveTechs(4);{const c=myCity(6);c.buildings=['temple','monument']}
+   P.culBonus=12;P.culture=10;aiCity(2);break;
+  case 12:giveTechs(21);{const c=myCity(10);c.buildings=['factory','workshop','lab']}aiCity(4);break;
+  case 13:giveTechs(24);{const c=myCity(10);c.buildings=['lab','factory']}
+   addUnit(g,0,'nuke',3,2);addUnit(g,0,'tank',2,3);aiCity(5);break}
+ g.cursor={x:2,y:2};
+ g.msg='文明战役 第'+(idx+1)+'关「'+MISSIONS[idx].title+'」：'+MISSIONS[idx].desc;
+ return g}
+/* ===== 自动玩家（真实调用游戏 API，不改 state 伪造胜利） ===== */
+function botResearch(g){
+ const p=g.players[0];if(p.research)return;
+ let opts=TECHS.filter(t=>canResearch(p,t));
+ if(!opts.length)return;
+ if(g.mode==='campaign'&&MISSIONS[g.missionIdx].obj==='era')
+  opts.sort((a,b)=>b.era-a.era||a.cost-b.cost);
+ else opts.sort((a,b)=>a.cost-b.cost);
+ setResearch(g,0,opts[0].id)}
+function botProduction(g,c){
+ if(c.producing)return;
+ const opts=productionOptions(g,c);if(!opts.length)return;
+ const obj=g.mode==='campaign'?MISSIONS[g.missionIdx].obj:null;
+ let pick=null;
+ if(obj==='built')pick=opts.filter(o=>o.kind==='building').sort((a,b)=>a.cost-b.cost)[0];
+ else if(obj==='wonders')pick=opts.filter(o=>o.kind==='wonder').sort((a,b)=>a.cost-b.cost)[0];
+ else if(obj==='shipParts')pick=opts.find(o=>o.kind==='ship');
+ else if(obj==='trained'||obj==='captured')
+  pick=opts.filter(o=>o.kind==='unit'&&!UNIT_TYPES[o.id].civil).sort((a,b)=>a.cost-b.cost)[0];
+ if(!pick){
+  const mil=g.units.filter(u=>u.owner===0&&!UNIT_TYPES[u.type].civil).length;
+  const cities=g.cities.filter(cc=>cc.owner===0).length;
+  if(g.mode!=='campaign'&&mil<7){
+   const want=mil%2===0?'archer':'warrior';
+   pick=opts.find(o=>o.id===want)||opts.filter(o=>o.kind==='unit'&&!UNIT_TYPES[o.id].civil)
+     .sort((a,b)=>UNIT_TYPES[b.id].atk-UNIT_TYPES[a.id].atk)[0];
+  }else if(cities<2&&g.mode!=='campaign'&&g.turn>25&&!g.units.some(u=>u.owner===0&&u.type==='settler'))
+   pick=opts.find(o=>o.id==='settler');
+  else pick=opts.find(o=>o.kind==='building')||opts.find(o=>o.kind==='ship')
+   ||opts.filter(o=>o.kind==='unit'&&!UNIT_TYPES[o.id].civil).sort((a,b)=>a.cost-b.cost)[0]
+   ||opts[0]}
+ if(pick)setProduction(g,c.id,pick.kind,pick.id)}
+function botUnit(g,u){
+ if(!g.units.includes(u)||u.moves<=0)return;
+ const obj=g.mode==='campaign'?MISSIONS[g.missionIdx].obj:null;
+ if(u.type==='settler'){
+  if(!g.cities.some(c=>hexDist(c,u)<3)){foundCity(g,u.id);return}
+  const t=neighbors(u.x,u.y).filter(([x,y])=>passable(g,x,y)&&!unitAt(g,x,y))
+   .sort((a,b)=>Math.min(...g.cities.map(c=>hexDist(c,{x:b[0],y:b[1]})))
+                -Math.min(...g.cities.map(c=>hexDist(c,{x:a[0],y:a[1]}))))[0];
+  if(t)moveUnitTo(g,u.id,t[0],t[1]);return}
+ if(u.type==='worker'){improveTile(g,u.id);return}
+ if(u.type==='nuke'){
+  if(obj==='nukes'){const c=g.cities.find(c=>c.owner!==0);
+   if(c&&hexDist(u,c)<=6)useNuke(g,u.id,c.x,c.y);
+   else if(c){const goals=[];
+    for(let y=0;y<g.H;y++)for(let x=0;x<g.W;x++)
+     if(passable(g,x,y)&&!unitAt(g,x,y)&&hexDist({x,y},c)<=6)goals.push([x,y]);
+    goals.sort((a,b)=>hexDist(u,{x:a[0],y:a[1]})-hexDist(u,{x:b[0],y:b[1]}));
+    if(goals.length)moveUnitTo(g,u.id,goals[0][0],goals[0][1])}}
+  return}
+ /* 军事单位 */
+ const range=UNIT_TYPES[u.type].range;
+ const enemyUnits=g.units.filter(e=>e.owner!==0);
+ const enemyCities=g.cities.filter(c=>c.owner!==0);
+ const unitInRange=enemyUnits.filter(e=>hexDist(u,e)<=range).sort((a,b)=>a.hp-b.hp)[0];
+ const cityInRange=enemyCities.filter(c=>hexDist(u,c)<=range).sort((a,b)=>a.hp-b.hp)[0];
+ const aggressive=g.mode!=='campaign'||obj==='captured';
+ if(aggressive&&cityInRange&&(range>1||cityInRange.hp<=40||u.hp>45)){
+  attackCity(g,u.id,cityInRange.id);return}
+ if(aggressive&&unitInRange&&atWar(g,0,unitInRange.owner)){
+  attackUnit(g,u.id,unitInRange.id);return}
+ if(obj==='moved'){ /* 往空地走 */
+  const t=neighbors(u.x,u.y).filter(([x,y])=>passable(g,x,y)&&!unitAt(g,x,y)&&!cityAt(g,x,y))
+   .sort((a,b)=>hexDist({x:b[0],y:b[1]},{x:6,y:4})-hexDist({x:a[0],y:a[1]},{x:6,y:4}))[0];
+  if(t)moveUnitTo(g,u.id,t[0],t[1]);return}
+ if(u.hp<35&&!cityInRange){fortify(g,u.id);return}
+ if(!aggressive){if(u.hp<100)fortify(g,u.id);return}
+ /* 向最近敌城推进（等集结：非战役模式军队>=3 或已开战才出征） */
+ const mil=g.units.filter(x=>x.owner===0&&!UNIT_TYPES[x.type].civil).length;
+ const atWarAny=g.players.some(p=>p.isAI&&atWar(g,0,p.id));
+ if(g.mode!=='campaign'&&mil<3&&!atWarAny){
+  const home=g.cities.find(c=>c.owner===0);
+  if(home&&hexDist(u,home)>1){const adj=neighbors(home.x,home.y)
+    .filter(([x,y])=>passable(g,x,y)&&!unitAt(g,x,y))[0];
+   if(adj)moveUnitTo(g,u.id,adj[0],adj[1])}
+  return}
+ const target=enemyCities.sort((a,b)=>hexDist(u,a)-hexDist(u,b))[0];
+ if(!target)return;
+ if(hexDist(u,target)<=range){attackCity(g,u.id,target.id);return}
+ /* 目标格：射程内最近的空地（远程）或相邻格（近战） */
+ let goals=[];
+ for(let y=0;y<g.H;y++)for(let x=0;x<g.W;x++)
+  if(passable(g,x,y)&&!unitAt(g,x,y)&&hexDist({x,y},target)<=range&&!(x===target.x&&y===target.y))
+   goals.push([x,y]);
+ goals.sort((a,b)=>hexDist(u,{x:a[0],y:a[1]})-hexDist(u,{x:b[0],y:b[1]}));
+ for(const[tx,ty]of goals.slice(0,6)){
+  const before=[u.x,u.y];
+  const r=moveUnitTo(g,u.id,tx,ty);
+  if(r.ok&&(u.x!==before[0]||u.y!==before[1]))break}
+ /* 移动后若进入射程且还有移动力，立即攻击 */
+ if(g.units.includes(u)&&u.moves>0){
+  const c2=g.cities.filter(c=>c.owner!==0&&hexDist(u,c)<=range)[0];
+  if(c2&&(range>1||c2.hp<=40||u.hp>45))attackCity(g,u.id,c2.id);
+  else{const e2=g.units.filter(e=>e.owner!==0&&atWar(g,0,e.owner)&&hexDist(u,e)<=range)[0];
+   if(e2)attackUnit(g,u.id,e2.id)}}}
+function botTurn(g){
+ const p=g.players[0],obj=g.mode==='campaign'?MISSIONS[g.missionIdx].obj:null;
+ botResearch(g);
+ if(p.culture>=policyCost(p)){const pol=POLICIES.find(x=>!p.policies.includes(x.id));
+  if(pol)choosePolicy(g,0,pol.id)}
+ if(obj==='peace'){
+  const ai=g.players.find(x=>x.isAI);
+  if(ai&&!atWar(g,0,ai.id)&&g.stats.peace===0)declareWar(g,0,ai.id);
+  else if(ai&&atWar(g,0,ai.id))makePeace(g,0,ai.id,Math.min(20,p.gold))}
+ if(p.shipParts>=3)launchShip(g,0);
+ for(const c of g.cities.filter(c=>c.owner===0))botProduction(g,c);
+ for(const u of[...g.units.filter(u=>u.owner===0)]){
+  if(g.over)return;
+  botUnit(g,u)}}
+function botPlay(g,maxTurns){
+ let turns=0;
+ while(!g.over&&turns<(maxTurns||300)){
+  botTurn(g);turns++;
+  if(g.over)break;
+  endTurn(g)}
+ return{turns,state:g.over?(g.winner===0?'win':'lose'):'unfinished',
+  winKind:g.winKind,turn:g.turn}}
+const __CIV5__={CIVS,TECHS,UNIT_TYPES,BUILDINGS,WONDERS,POLICIES,MISSIONS,TERRAIN,ERAS,
+ ABOUT_TEXT,startQuick,startCustom,startMission,endTurn,moveUnitTo,foundCity,improveTile,
+ attackUnit,attackCity,useNuke,launchShip,fortify,setProduction,setResearch,choosePolicy,
+ declareWar,makePeace,tradeGold,productionOptions,cityYields,eraOf,hexDist,findPath,
+ passable,missionProgress,checkMission,playerScore,botTurn,botPlay,policyCost};
+if(typeof window!=='undefined')window.__CIV5__=__CIV5__;
+if(typeof module!=='undefined')module.exports=__CIV5__;
+/* ===== UI ===== */
+const SAVE_KEY='civ5-save-v1',CAMP_KEY='civ5-campaign-v1';
+let G=null,panel='main';
+let uiSel={civ:0,ai:2,size:'medium',speed:'normal',diff:'normal'};
+function el(id){return document.getElementById(id)}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G));
+ if(G&&G.mode==='campaign'&&G.over&&G.winner===0){
+  const done=Math.max(campaignDone(),G.missionIdx+1);
+  localStorage.setItem(CAMP_KEY,JSON.stringify({done}))}}catch(e){}}
+function load(){try{const g=JSON.parse(localStorage.getItem(SAVE_KEY));
+ if(g&&g.tiles&&g.players)return g}catch(e){}return null}
+function campaignDone(){try{return(JSON.parse(localStorage.getItem(CAMP_KEY))||{}).done||0}catch(e){return 0}}
+function selUnit(){return G.units.find(u=>u.id===G.selUnit)||null}
+function selCity(){return G.cities.find(c=>c.id===G.selCity)||null}
+function hexCenter(x,y,S){return[S*Math.sqrt(3)*(x+0.5*(y&1))+S,S*1.5*y+S]}
+function render(){
+ if(!G||!el('hud'))return;
+ const p=G.players[0];
+ el('hud').innerHTML=
+  '<span class="chip">🏛️ '+p.name+'·'+p.leader+'</span>'+
+  '<span class="chip">📅 回合 '+G.turn+' · '+ERAS[eraOf(p)]+'</span>'+
+  '<span class="chip">🪙 '+Math.round(p.gold)+'</span>'+
+  '<span class="chip">🔬 '+(p.research?TECH_BY_ID[p.research].name:'未研究')+'</span>'+
+  '<span class="chip">🎭 文化 '+Math.round(p.culture)+'</span>'+
+  '<span class="chip">🏙️ '+G.cities.filter(c=>c.owner===0).length+' 城 · 🪖 '+
+   G.units.filter(u=>u.owner===0&&!UNIT_TYPES[u.type].civil).length+' 军</span>'+
+  (G.mode==='campaign'?'<span class="chip">🎯 第'+(G.missionIdx+1)+'关 '+
+   MISSIONS[G.missionIdx].title+' '+missionProgress(G)+'/'+MISSIONS[G.missionIdx].need+'</span>':'')+
+  (G.over?'<span class="chip">🏁 '+G.winKind+'</span>':'');
+ let info=G.msg||'';
+ const u=selUnit(),c=selCity();
+ if(u)info+='\n选中：'+UNIT_TYPES[u.type].icon+UNIT_TYPES[u.type].name+'（'+G.players[u.owner].name+
+  '）生命 '+Math.round(u.hp)+' 移动力 '+u.moves+' 等级 '+u.level;
+ else if(c){const y=cityYields(G,c);
+  info+='\n选中城市：'+c.name+'（'+G.players[c.owner].name+'）人口 '+c.pop+' 城防 '+Math.round(c.hp)+
+   '\n产出 粮'+y.food+' 产'+y.prod+' 金'+y.gold+' 科'+y.sci+' 文'+y.cul+
+   (c.producing?' · 生产中 '+c.producing.id+' '+Math.round(c.prodProg):' · 未安排生产')}
+ else{const t=tileAt(G,G.cursor.x,G.cursor.y);
+  if(t)info+='\n光标：'+TERRAIN[t.t].name+(t.imp?'（'+(t.imp==='farm'?'农田':'矿山')+'）':'')}
+ el('msg').textContent=info;
+ drawMap();renderButtons()}
+function drawMap(){
+ const cv=el('cv');if(!cv||!cv.getContext)return;
+ const ctx=cv.getContext('2d');
+ const S=Math.min(560/(Math.sqrt(3)*(G.W+1)),420/(1.5*G.H+0.5));
+ ctx.clearRect(0,0,560,420);ctx.fillStyle='#16222e';ctx.fillRect(0,0,560,420);
+ for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++){
+  const t=tileAt(G,x,y),[cx,cy]=hexCenter(x,y,S);
+  ctx.beginPath();
+  for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);
+   const px=cx+S*0.95*Math.cos(a),py=cy+S*0.95*Math.sin(a);
+   i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+  ctx.closePath();ctx.fillStyle=TERRAIN[t.t].color;ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.stroke();
+  if(t.imp){ctx.font=Math.round(S*0.8)+'px sans-serif';ctx.textAlign='center';
+   ctx.fillText(t.imp==='farm'?'🌾':'⛏️',cx,cy+S*0.3)}}
+ ctx.textAlign='center';
+ for(const c of G.cities){const[cx,cy]=hexCenter(c.x,c.y,S);
+  ctx.beginPath();ctx.arc(cx,cy,S*0.72,0,7);
+  ctx.fillStyle=CIVS[G.players[c.owner].civ].color;ctx.fill();
+  ctx.strokeStyle=c.id===G.selCity?'#fff':'#222';ctx.lineWidth=c.id===G.selCity?3:1.5;ctx.stroke();
+  ctx.font='bold '+Math.round(S*0.85)+'px sans-serif';ctx.fillStyle='#fff';
+  ctx.fillText(c.isCapital?'★'+c.pop:''+c.pop,cx,cy+S*0.32);
+  ctx.fillStyle='#e33';ctx.fillRect(cx-S*0.7,cy+S*0.78,S*1.4,3);
+  ctx.fillStyle='#4e4';ctx.fillRect(cx-S*0.7,cy+S*0.78,S*1.4*Math.max(0,c.hp)/c.maxHp,3)}
+ for(const u of G.units){const[cx,cy]=hexCenter(u.x,u.y,S);
+  ctx.beginPath();ctx.arc(cx,cy+S*0.1,S*0.52,0,7);
+  ctx.fillStyle=u.owner===0?'#fff3d6':'#f6d6d6';ctx.fill();
+  ctx.strokeStyle=u.id===G.selUnit?'#ff0':CIVS[G.players[u.owner].civ].color;
+  ctx.lineWidth=u.id===G.selUnit?3:2;ctx.stroke();
+  ctx.font=Math.round(S*0.85)+'px sans-serif';
+  ctx.fillText(UNIT_TYPES[u.type].icon,cx,cy+S*0.42)}
+ const[cx,cy]=hexCenter(G.cursor.x,G.cursor.y,S);
+ ctx.beginPath();
+ for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);
+  const px=cx+S*0.98*Math.cos(a),py=cy+S*0.98*Math.sin(a);
+  i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+ ctx.closePath();ctx.strokeStyle='#ffd166';ctx.lineWidth=2.5;ctx.stroke()}
+function buttons(list){
+ const b=el('btns');if(!b)return;b.innerHTML='';
+ for(const[label,fn,hot]of list){const btn=document.createElement('button');
+  btn.textContent=label;if(hot)btn.className='hot';
+  btn.onclick=()=>{fn();save();render()};b.appendChild(btn)}}
+function newGameButtons(){
+ const diffs=['easy','normal','hard'],diffName={easy:'简单',normal:'普通',hard:'困难'};
+ return[
+  ['⚡ 快速游戏',()=>{G=startQuick(Date.now()%1000000,uiSel.civ,uiSel.diff);panel='main'}],
+  ['🎖️ 文明战役（已通 '+campaignDone()+'/14）',()=>{panel='missions'}],
+  ['🗺️ 自定义战役',()=>{panel='custom'}],
+  ['🏳️ 文明：'+CIVS[uiSel.civ].name+'·'+CIVS[uiSel.civ].leader+'（点换）',
+   ()=>{uiSel.civ=(uiSel.civ+1)%CIVS.length}],
+  ['🎚️ 难度：'+diffName[uiSel.diff]+'（点换）',
+   ()=>{uiSel.diff=diffs[(diffs.indexOf(uiSel.diff)+1)%3]}]]}
+function renderButtons(){
+ if(panel==='missions'){
+  const done=campaignDone(),list=[];
+  MISSIONS.forEach((m,i)=>list.push([
+   (i<done?'✅ ':'')+'第'+(i+1)+'关 '+m.title+(i>done?' 🔒':''),
+   ()=>{if(i<=done){G=startMission(i,undefined,uiSel.civ,uiSel.diff);panel='main'}
+       else G.msg='先完成第'+(done+1)+'关解锁。'}]));
+  list.push(['↩ 返回',()=>{panel='main'}]);buttons(list);return}
+ if(panel==='custom'){
+  const sizes=['small','medium','large'],sizeName={small:'小地图',medium:'中地图',large:'大地图'};
+  const speeds=['fast','normal','slow'],speedName={fast:'快速',normal:'标准',slow:'缓慢'};
+  buttons([
+   ['🏳️ 文明：'+CIVS[uiSel.civ].name+'（'+CIVS[uiSel.civ].bonus+'）',()=>{uiSel.civ=(uiSel.civ+1)%8}],
+   ['🤖 AI 数量：'+uiSel.ai,()=>{uiSel.ai=uiSel.ai%3+1}],
+   ['🗺️ 地图：'+sizeName[uiSel.size],()=>{uiSel.size=sizes[(sizes.indexOf(uiSel.size)+1)%3]}],
+   ['⏩ 速度：'+speedName[uiSel.speed],()=>{uiSel.speed=speeds[(speeds.indexOf(uiSel.speed)+1)%3]}],
+   ['▶️ 开始自定义战役',()=>{G=startCustom(Date.now()%1000000,uiSel.civ,uiSel.ai,uiSel.size,uiSel.speed,uiSel.diff);panel='main'}],
+   ['↩ 返回',()=>{panel='main'}]]);return}
+ if(panel==='tech'){
+  const p=G.players[0],list=[];
+  TECHS.filter(t=>canResearch(p,t)).forEach(t=>list.push([
+   (p.research===t.id?'▶ ':'')+'🔬 '+t.name+'（'+ERAS[t.era]+'，'+Math.round(t.cost*speedMul(G))+'）',
+   ()=>{setResearch(G,0,t.id);G.msg='开始研究 '+t.name+'。';panel='main'}]));
+  if(!list.length)list.push(['（无可研究科技）',()=>{}]);
+  list.push(['↩ 返回',()=>{panel='main'}]);buttons(list);return}
+ if(panel==='prod'){
+  const c=selCity()||G.cities.find(x=>x.owner===0),list=[];
+  if(c){G.selCity=c.id;
+   productionOptions(G,c).forEach(o=>list.push([
+    (c.producing&&c.producing.id===o.id?'▶ ':'')+o.name+'（'+o.cost+'）',
+    ()=>{setProduction(G,c.id,o.kind,o.id);G.msg=c.name+' 开始生产 '+o.name+'。';panel='main'}]));
+   if(G.players[0].shipParts>=3)list.push(['🚀 发射宇宙飞船',()=>{launchShip(G,0);panel='main'}])}
+  list.push(['↩ 返回',()=>{panel='main'}]);buttons(list);return}
+ if(panel==='diplo'){
+  const list=[];
+  G.players.filter(p=>p.isAI).forEach(ai=>{
+   if(atWar(G,0,ai.id))list.push(['🕊️ 与'+ai.name+'议和（赠20金）',
+     ()=>{makePeace(G,0,ai.id,Math.min(20,G.players[0].gold));panel='main'}]);
+   else list.push(['⚔️ 向'+ai.name+'宣战',()=>{declareWar(G,0,ai.id);panel='main'}],
+     ['🎁 赠'+ai.name+' 30金',()=>{tradeGold(G,0,ai.id,30);panel='main'}])});
+  list.push(['↩ 返回',()=>{panel='main'}]);buttons(list);return}
+ if(panel==='policy'){
+  const p=G.players[0],list=[];
+  POLICIES.forEach(pol=>list.push([
+   (p.policies.includes(pol.id)?'✅ ':'')+pol.name+'：'+pol.desc+
+    (p.policies.includes(pol.id)?'':'（'+policyCost(p)+'文化）'),
+   ()=>{if(choosePolicy(G,0,pol.id).ok)panel='main';
+        else G.msg='文化不足（需 '+policyCost(p)+'，现有 '+Math.round(p.culture)+'）。'}]));
+  list.push(['↩ 返回',()=>{panel='main'}]);buttons(list);return}
+ /* 主面板 */
+ const list=[];
+ const u=selUnit(),c=selCity();
+ if(u&&u.owner===0){
+  if(u.type==='settler')list.push(['🏛️ 建立城市',()=>{const r=foundCity(G,u.id);
+    if(!r.ok)G.msg='不能建城：'+(r.why||'');G.selUnit=-1}]);
+  if(u.type==='worker')list.push(['⛏️ 改良地块',()=>{const r=improveTile(G,u.id);
+    if(!r.ok)G.msg='不能改良：'+(r.why||'')}]);
+  if(u.type==='nuke')list.push(['☢️ 核弹（点目标格发射）',()=>{G.msg='选中核弹后点射程内的目标格发射。'}]);
+  list.push(['🛡️ 驻扎回血',()=>fortify(G,u.id)])}
+ if(c&&c.owner===0)list.push(['🏭 城市生产',()=>{panel='prod'}]);
+ list.push(
+  ['⏭️ 结束回合(0)',()=>{endTurn(G);G.selUnit=-1},true],
+  ['🔬 科技',()=>{panel='tech'}],
+  ['🏭 生产',()=>{panel='prod'}],
+  ['🤝 外交',()=>{panel='diplo'}],
+  ['🎭 政策',()=>{panel='policy'}],
+  ['🆕 新对局',()=>{panel='new'}],
+  ['ℹ️ 关于',()=>{const a=el('about');
+    a.style.display=a.style.display==='block'?'none':'block';a.textContent=ABOUT_TEXT}]);
+ if(panel==='new'){buttons([...newGameButtons(),['↩ 返回',()=>{panel='main'}]]);return}
+ buttons(list)}
+function clickTile(x,y){
+ if(!inMap(G,x,y))return;
+ G.cursor={x,y};
+ const u=selUnit();
+ const tu=unitAt(G,x,y),tc=cityAt(G,x,y);
+ if(u&&u.owner===0&&!(u.x===x&&u.y===y)){
+  if(u.type==='nuke'){if(useNuke(G,u.id,x,y).ok){G.selUnit=-1;save();render();return}}
+  else if(tu&&tu.owner!==0&&hexDist(u,tu)<=UNIT_TYPES[u.type].range&&UNIT_TYPES[u.type].range>=1){
+   attackUnit(G,u.id,tu.id);save();render();return}
+  else if(tc&&tc.owner!==0&&hexDist(u,tc)<=UNIT_TYPES[u.type].range&&UNIT_TYPES[u.type].range>=1){
+   attackCity(G,u.id,tc.id);save();render();return}
+  else if(passable(G,x,y)&&!tu&&!(tc&&tc.owner!==0)){
+   const r=moveUnitTo(G,u.id,x,y);
+   if(r.ok){save();render();return}}}
+ if(tu){G.selUnit=tu.id;G.selCity=-1}
+ else if(tc){G.selCity=tc.id;G.selUnit=-1}
+ else{G.selUnit=-1;G.selCity=-1}
+ save();render()}
+function dirKey(d){
+ if(d==='0'){endTurn(G);G.selUnit=-1}
+ else if(d==='5')clickTile(G.cursor.x,G.cursor.y);
+ else{const mv={'8':[0,-1],'2':[0,1],'4':[-1,0],'6':[1,0],
+   '7':[-1,-1],'9':[1,-1],'1':[-1,1],'3':[1,1]}[d];
+  if(mv){G.cursor.x=Math.max(0,Math.min(G.W-1,G.cursor.x+mv[0]));
+         G.cursor.y=Math.max(0,Math.min(G.H-1,G.cursor.y+mv[1]))}}
+ save();render()}
+if(typeof document!=='undefined'&&el('cv')){
+ G=load()||startQuick(20261211,0,'normal');
+ if(!G.msg)G.msg='继续你的文明之旅。';
+ render();
+ document.querySelectorAll('#pad button').forEach(b=>b.onclick=()=>dirKey(b.dataset.d));
+ el('cv').addEventListener('click',e=>{
+  const r=el('cv').getBoundingClientRect();
+  const px=(e.clientX-r.left)*560/r.width,py=(e.clientY-r.top)*420/r.height;
+  const S=Math.min(560/(Math.sqrt(3)*(G.W+1)),420/(1.5*G.H+0.5));
+  let best=null,bd=1e9;
+  for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++){
+   const[cx,cy]=hexCenter(x,y,S),d=(cx-px)*(cx-px)+(cy-py)*(cy-py);
+   if(d<bd){bd=d;best=[x,y]}}
+  if(best)clickTile(best[0],best[1])});
+ document.addEventListener('keydown',e=>{
+  const k=e.key;
+  if('024568'.includes(k))dirKey(k);
+  else if(k==='ArrowUp'||k==='w'||k==='W')dirKey('8');
+  else if(k==='ArrowDown'||k==='s'||k==='S')dirKey('2');
+  else if(k==='ArrowLeft'||k==='a'||k==='A')dirKey('4');
+  else if(k==='ArrowRight'||k==='d'||k==='D')dirKey('6')});
+}
+</script></body></html>
