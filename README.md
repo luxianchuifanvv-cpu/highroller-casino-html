@@ -37,4 +37,4 @@
 
 ## 豆包好声音
 
-🎵 [豆包好声音播放列表](doubao-voice/index.html) — 连播、《吻别》《落了白》《月亮代表我的心》《都是你的错》《人生何处不相逢》《伤心的时候可以听情歌》，点开就能听。
+🎵 [豆包好声音播放列表](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/) — 连播、《吻别》《落了白》《月亮代表我的心》《都是你的错》《人生何处不相逢》《伤心的时候可以听情歌》，点开就能听。
