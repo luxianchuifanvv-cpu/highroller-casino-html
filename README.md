@@ -32,6 +32,8 @@
 | 贪吃蛇3 | [snake-3/index.html](snake-3/index.html) | Nokia Snake III 3.07.2 J2ME 版复刻（jar 已验 MANIFEST）：冒险10关吃够食物开金门、经典无尽、自定义穿墙，触屏+键盘 |
 | 钻石狂潮 | [diamond-rush/index.html](diamond-rush/index.html) | Nokia Diamond Rush 1.1.7 J2ME 版复刻（jar 已验 MANIFEST）：吴哥窟/苏格兰/西藏三大世界12关，集红钻、钥匙开门、躲落石尖刺毒蛇，触屏+键盘 |
 
+| 接水管 | [canal-control/index.html](canal-control/index.html) | Nokia Canal Control 1.0.1 J2ME 版复刻（jar 已验 MANIFEST）：10关，水到之前拼最长管道、每关最少管数，触屏+键盘 |
+
 ## 说明
 
 - 每款都复刻自原版 JAR，剧本、数据、规则尽量按原版还原，先由作者本人完整通关验证才发布
