@@ -30,6 +30,7 @@
 | 寂静岭 | [silent-hill/index.html](silent-hill/index.html) | Konami 2007 J2ME 版复刻：第一人称点击解谜，废弃孤儿院三位主角（本/小月/凯伦）三章，现实与里世界、红色标记、古钟罗马数字、蜡中藏钥匙、保险箱与护士日记、红鞋与教室钥匙、双石填门、画的提示开门、最终 Boss，三难度（本轮原版 jar 未能下载验证，数值按通行口径补齐，见游戏内关于页） |
 
 | 贪吃蛇3 | [snake-3/index.html](snake-3/index.html) | Nokia Snake III 3.07.2 J2ME 版复刻（jar 已验 MANIFEST）：冒险10关吃够食物开金门、经典无尽、自定义穿墙，触屏+键盘 |
+| 钻石狂潮 | [diamond-rush/index.html](diamond-rush/index.html) | Nokia Diamond Rush 1.1.7 J2ME 版复刻（jar 已验 MANIFEST）：吴哥窟/苏格兰/西藏三大世界12关，集红钻、钥匙开门、躲落石尖刺毒蛇，触屏+键盘 |
 
 ## 说明
 
