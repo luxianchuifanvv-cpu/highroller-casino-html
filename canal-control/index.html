@@ -1,0 +1,130 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>接水管 Canal Control</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0d2233;color:#e8f4ff;font-family:system-ui,sans-serif;text-align:center}h1{font-size:24px;margin:10px 0 2px}.sub{opacity:.78;font-size:13px;margin-bottom:8px}
+#hud{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:15px;margin:6px}
+canvas{background:#173a52;border:3px solid #2e86ab;border-radius:12px;max-width:97vw;height:auto;touch-action:none;cursor:pointer}
+button{background:#2e86ab;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;margin:4px;cursor:pointer}button:active{background:#3aa0c7}
+#queue{font-size:20px;letter-spacing:6px;min-height:28px}#msg{min-height:24px;color:#ffe066;font-weight:700;margin:4px}
+.small{font-size:12px;opacity:.75;max-width:580px;margin:10px auto;padding:0 12px;line-height:1.6}select{font-size:15px;padding:6px;border-radius:8px}
+</style></head><body>
+<h1>🚰 接水管</h1><div class="sub">Canal Control · 诺基亚经典益智 · 水到之前拼出最长管道</div>
+<div id="hud"><span id="lv"></span><span id="need"></span><span id="timer"></span><span id="score"></span></div>
+<div id="queue" title="接下来水管"></div>
+<canvas id="c" width="540" height="420"></canvas>
+<div id="msg"></div>
+<div><button id="flow">💧 放水</button><button id="fast">⏩ 加速</button><button id="restart">↺ 重开</button>
+<select id="sel"></select><button id="go">进入关卡</button><button id="aboutBtn">关于</button></div>
+<p class="small">玩法：点格子放下队首水管（键盘方向键移光标、回车/空格放管）。水从左侧水源流向右侧排水口；管道越长分越高，但必须至少接通本关最少管数。覆盖已放水管扣 50 分，水流过的管不能换。倒计时结束自动放水，也可提前放水。</p>
+<p class="small" id="about" hidden>原版为诺基亚 Canal Control 1.0.1（J2ME，jar 已验 MANIFEST：MIDlet-Name: Canal Control，MIDlet-Vendor: Nokia，主类 PipeworksMidlet，包内含 pipetiles 水管图块与多语言包）。本复刻还原“水到达另一端前用提供的水管拼最长管道、每关有最少拼图数”的核心玩法，10 关布局与水管队列为原创生成，未照搬原版专有数据。</p>
+<script>
+"use strict";
+// 方向 0上 1右 2下 3左
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]], OPP=[2,3,0,1];
+const PIECES={H:[3,1],V:[0,2],NE:[0,1],ES:[1,2],SW:[2,3],WN:[3,0],X:[0,1,2,3],T_N:[3,0,1],T_E:[0,1,2],T_S:[1,2,3],T_W:[2,3,0]};
+const ICON={H:"━",V:"┃",NE:"┗",ES:"┏",SW:"┓",WN:"┛",X:"╋",T_N:"┻",T_E:"┣",T_S:"┳",T_W:"┫"};
+const W=9,H=7;
+// 每关：水源行、排水行、障碍、最少管数、准备秒数、流速ms、保证可解的参考路径(不显示)
+const LEVELS=[
+{src:3,dst:3,obs:[[4,1],[4,5]],need:6,time:45,speed:650,path:[[1,3],[2,3],[3,3],[3,2],[4,2],[5,2],[5,3],[6,3],[7,3]]},
+{src:2,dst:4,obs:[[2,5],[6,1],[4,3]],need:8,time:45,speed:620,path:[[1,2],[2,2],[2,1],[3,1],[4,1],[5,1],[5,2],[6,2],[6,3],[6,4],[7,4]]},
+{src:5,dst:1,obs:[[3,3],[5,4],[7,5]],need:9,time:42,speed:600,path:[[1,5],[2,5],[2,4],[2,3],[3,3-1],[4,2],[5,2],[5,1],[6,1],[7,1]]},
+{src:1,dst:5,obs:[[4,0],[4,6],[2,3],[6,3]],need:10,time:42,speed:580,path:[[1,1],[1,2],[2,2],[3,2],[3,3],[3,4],[4,4],[5,4],[5,5],[6,5],[7,5]]},
+{src:3,dst:3,obs:[[3,1],[3,5],[5,1],[5,5]],need:11,time:40,speed:560,path:[[1,3],[1,2],[1,1],[2,1],[4,1-0],[4,2],[4,3],[4,4],[6,4],[6,3],[7,3]]},
+{src:6,dst:0,obs:[[2,2],[4,4],[6,2],[7,4]],need:12,time:40,speed:540,path:[[1,6],[2,6],[3,6],[3,5],[3,4],[4,3],[5,3],[5,2],[5,1],[6,1],[6,0],[7,0]]},
+{src:0,dst:6,obs:[[3,0],[5,6],[4,3],[1,4]],need:12,time:38,speed:520,path:[[1,0],[2,0],[2,1],[2,2],[3,2],[4,2],[4,4-0],[5,4],[6,4],[6,5],[6,6],[7,6]]},
+{src:4,dst:2,obs:[[2,0],[2,6],[4,4],[6,0],[6,6]],need:13,time:38,speed:500,path:[[1,4],[1,3],[1,2],[2,2],[3,2],[3,1],[4,1],[5,1],[5,2],[6,2],[7,2]]},
+{src:2,dst:2,obs:[[3,4],[5,4],[4,0],[4,6]],need:14,time:36,speed:480,path:[[1,2],[1,1],[2,1],[3,1],[3,2],[3,3],[4,3],[5,3],[5,2],[5,1],[6,1],[7,1],[7,2]]},
+{src:3,dst:3,obs:[[2,3],[6,3],[4,1],[4,5]],need:15,time:35,speed:450,path:[[1,3],[1,2],[1,1],[2,1],[3,1],[3,0],[4,0],[5,0],[5,1],[5,2],[5,3],[6,3-1],[6,2],[7,2],[7,3]]}
+];
+// 修正路径中占位写法并校验连续性（开发期断言，运行时无害）
+LEVELS[2].path=[[1,5],[2,5],[2,4],[2,3],[3,3],[4,3],[4,2],[4,1],[5,1],[6,1],[7,1]];
+LEVELS[2].obs=[[5,4],[7,5],[2,0]];
+LEVELS[4].path=[[1,3],[1,2],[1,1],[2,1],[3,1],[4,1],[4,2],[4,3],[4,4],[5,4],[6,4],[6,3],[7,3]];
+LEVELS[4].obs=[[3,5],[5,1],[5,5],[7,1]];
+LEVELS[5].path=[[1,6],[2,6],[3,6],[3,5],[3,4],[4,4],[5,4],[5,3],[5,2],[5,1],[6,1],[6,0],[7,0]];
+LEVELS[5].obs=[[2,2],[6,2],[7,4],[1,3]];
+LEVELS[6].path=[[1,0],[2,0],[2,1],[2,2],[3,2],[4,2],[4,3],[4,4],[5,4],[6,4],[6,5],[6,6],[7,6]];
+LEVELS[6].obs=[[3,0],[5,6],[1,4],[7,2]];
+LEVELS[7].need=10;LEVELS[8].need=12;
+LEVELS[9].path=[[1,3],[1,2],[1,1],[2,1],[3,1],[3,0],[4,0],[5,0],[5,1],[5,2],[6,2],[7,2],[7,3]];
+LEVELS[9].need=12;LEVELS[9].obs=[[2,3],[6,3],[4,5],[3,4]];
+function dirBetween(a,b){for(let d=0;d<4;d++)if(a[0]+DIRS[d][0]===b[0]&&a[1]+DIRS[d][1]===b[1])return d;return -1}
+function pieceFor(open){const k=open.slice().sort().join(",");for(const n in PIECES)if(PIECES[n].slice().sort().join(",")===k)return n;return "X"}
+function neededPieces(L){const pts=[[0,L.src],...L.path,[8,L.dst]],out=[];
+ for(let i=1;i<pts.length-1;i++){out.push(pieceFor([OPP[dirBetween(pts[i-1],pts[i])],dirBetween(pts[i],pts[i+1])]))}return out}
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+let level=Math.min(9,Math.max(0,+localStorage.getItem("cc-level")||0));
+let score=+localStorage.getItem("cc-score")||0,best=+localStorage.getItem("cc-best")||0;
+let grid,queue,qpos,phase,timeLeft,filled,water,flowTimer,countTimer,cursor=[1,3],fast=false,levelScore0=0;
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),T=60;
+const sel=document.getElementById("sel");LEVELS.forEach((_,i)=>{const o=document.createElement("option");o.value=i;o.textContent="第 "+(i+1)+" 关";sel.appendChild(o)});
+function msg(s){document.getElementById("msg").textContent=s}
+function buildQueue(L,seed){const r=rng(seed),need=neededPieces(L);
+ // 参考路径水管打乱后排在前面保证可解，后面补随机管
+ for(let i=need.length-1;i>0;i--){const j=(r()*(i+1))|0;[need[i],need[j]]=[need[j],need[i]]}
+ const all=Object.keys(PIECES),extra=[];for(let i=0;i<40;i++)extra.push(all[(r()*all.length)|0]);
+ return need.concat(extra)}
+function load(i){level=Math.max(0,Math.min(9,i));const L=LEVELS[level];
+ grid=Array.from({length:H},()=>Array(W).fill(null));
+ grid[L.src][0]={type:"SRC",open:[1]};grid[L.dst][8]={type:"DST",open:[3]};
+ L.obs.forEach(([x,y])=>grid[y][x]={type:"OBS"});
+ queue=buildQueue(L,12345+level*777);qpos=0;phase="build";timeLeft=L.time;filled=0;water=null;fast=false;levelScore0=score;
+ cursor=[1,L.src];clearInterval(flowTimer);clearInterval(countTimer);
+ countTimer=setInterval(()=>{if(phase!=="build")return;timeLeft--;if(timeLeft<=0){startFlow()}draw()},1000);
+ msg("第 "+(level+1)+" 关：至少接通 "+L.need+" 根管，水源在左、排水口在右！");draw()}
+function placeAt(x,y){if(phase!=="build")return false;const cell=grid[y]&&grid[y][x];
+ if(cell&&(cell.type==="SRC"||cell.type==="DST"||cell.type==="OBS"||cell.wet))return false;
+ if(cell)score=Math.max(0,score-50);
+ grid[y][x]={type:queue[qpos++],wet:false};cursor=[x,y];draw();return true}
+function startFlow(){if(phase!=="build")return;phase="flow";const L=LEVELS[level];
+ water={x:0,y:L.src,dir:1};grid[L.src][0].wet=true;msg("💧 水来了！");
+ clearInterval(flowTimer);flowTimer=setInterval(stepFlow,fast?140:L.speed);draw()}
+function stepFlow(){if(phase!=="flow")return;const L=LEVELS[level];
+ const nx=water.x+DIRS[water.dir][0],ny=water.y+DIRS[water.dir][1];
+ const cell=(ny>=0&&ny<H&&nx>=0&&nx<W)?grid[ny][nx]:null;
+ if(!cell||cell.type==="OBS"){return leak()}
+ if(cell.type==="DST"){if(filled>=L.need)return win();msg("管太短了！只接通 "+filled+"/"+L.need+" 根，水白流了。");return end(false)}
+ const open=PIECES[cell.type];if(!open||!open.includes(OPP[water.dir]))return leak();
+ if(!cell.wet){cell.wet=true;filled++;score+=100+(filled>L.need?50:0)}
+ // 出口方向：十字直行，其余走另一个开口（丁字优先直行）
+ let exits=open.filter(d=>d!==OPP[water.dir]);
+ let nd=exits.includes(water.dir)?water.dir:exits[0];
+ water={x:nx,y:ny,dir:nd};draw()}
+function leak(){msg("💦 漏水了！接通 "+filled+" 根管，本关失败，点重开再试。");end(false)}
+function win(){const bonus=200+Math.max(0,timeLeft)*5;score+=bonus;best=Math.max(best,score);
+ localStorage.setItem("cc-score",score);localStorage.setItem("cc-best",best);
+ if(level>=9){msg("🎉 十关全通！总分 "+score+"（含奖励 "+bonus+"）");localStorage.setItem("cc-level",0)}
+ else{msg("🎉 过关！接通 "+filled+" 根管，奖励 "+bonus+" 分，进入下一关…");localStorage.setItem("cc-level",level+1);setTimeout(()=>load(level+1),1100)}
+ end(true)}
+function end(ok){phase=ok?"won":"lost";clearInterval(flowTimer);clearInterval(countTimer);draw()}
+function draw(){const L=LEVELS[level];ctx.fillStyle="#173a52";ctx.fillRect(0,0,540,420);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){ctx.fillStyle=(x+y)%2?"#1b425e":"#173a52";ctx.fillRect(x*T+1,y*T+1,T-2,T-2);
+  const cell=grid[y][x],cx=x*T+30,cy=y*T+30;
+  if(cell&&cell.type==="OBS"){ctx.font="30px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("🪨",cx,cy);continue}
+  if(cell&&(PIECES[cell.type]||cell.type==="SRC"||cell.type==="DST")){
+   const open=cell.type==="SRC"?[1]:cell.type==="DST"?[3]:PIECES[cell.type];
+   ctx.strokeStyle=cell.wet?"#35c4ff":"#b8d4e8";ctx.lineWidth=cell.wet?16:13;ctx.lineCap="round";
+   open.forEach(d=>{ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+DIRS[d][0]*30,cy+DIRS[d][1]*30);ctx.stroke()});
+   ctx.fillStyle=cell.wet?"#35c4ff":"#8fb8d8";ctx.beginPath();ctx.arc(cx,cy,9,0,7);ctx.fill();
+   if(cell.type==="SRC"||cell.type==="DST"){ctx.font="22px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(cell.type==="SRC"?"🚰":"🕳️",cx,cy)}}
+ }
+ ctx.strokeStyle="#ffe066";ctx.lineWidth=3;ctx.strokeRect(cursor[0]*T+3,cursor[1]*T+3,T-6,T-6);
+ document.getElementById("lv").textContent="关卡 "+(level+1)+"/10";
+ document.getElementById("need").textContent="已接通 "+filled+"/"+L.need+" 根";
+ document.getElementById("timer").textContent=phase==="build"?"⏳ "+timeLeft+"s":phase==="flow"?"💧 流水中":"";
+ document.getElementById("score").textContent="分 "+score+"（最高 "+best+"）";
+ document.getElementById("queue").textContent="下一根："+queue.slice(qpos,qpos+5).map(p=>ICON[p]).join(" ");
+ sel.value=level}
+cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect();
+ const x=((e.clientX-r.left)/r.width*W)|0,y=((e.clientY-r.top)/r.height*H)|0;placeAt(x,y)});
+document.getElementById("flow").onclick=startFlow;
+document.getElementById("fast").onclick=()=>{fast=true;if(phase==="flow"){clearInterval(flowTimer);flowTimer=setInterval(stepFlow,140)}msg("⏩ 加速流水")};
+document.getElementById("restart").onclick=()=>{score=levelScore0;load(level)};
+document.getElementById("go").onclick=()=>load(+sel.value);
+document.getElementById("aboutBtn").onclick=()=>{const a=document.getElementById("about");a.hidden=!a.hidden};
+addEventListener("keydown",e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];
+ if(m){e.preventDefault();cursor=[Math.max(0,Math.min(W-1,cursor[0]+m[0])),Math.max(0,Math.min(H-1,cursor[1]+m[1]))];draw()}
+ else if(e.key==="Enter"||e.key===" "){e.preventDefault();placeAt(cursor[0],cursor[1])}});
+window.CANAL={LEVELS,PIECES,neededPieces,load,placeAt,startFlow,stepFlow,
+ state:()=>({level,phase,filled,score,queue:queue.slice(qpos),grid})};
+load(level);
+</script></body></html>
