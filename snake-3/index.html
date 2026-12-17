@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>贪吃蛇3</title><style>
+body{margin:0;background:#10240f;color:#eaffea;font-family:sans-serif;text-align:center}
+h1{margin:8px;font-size:22px}button{background:#2e7d32;color:#fff;border:0;border-radius:8px;padding:10px 14px;margin:4px;font-size:16px}
+canvas{background:#1b3a1a;border:3px solid #66bb6a;border-radius:8px;max-width:94vw}
+.pad{display:grid;grid-template-columns:64px 64px 64px;justify-content:center;gap:4px}.pad button{padding:14px 0}
+#msg{min-height:24px;color:#ffecb3}
+</style></head><body><h1>🐍 贪吃蛇3</h1>
+<div><button onclick="start('adventure')">冒险模式</button><button onclick="start('classic')">经典模式</button><button onclick="start('custom')">自定义</button><button onclick="togglePause()">暂停</button></div>
+<div id="info"></div><div id="msg">选模式开始</div>
+<canvas id="c" width="400" height="400"></canvas>
+<div class="pad"><span></span><button ontouchstart="dir(0,-1);event.preventDefault()" onclick="dir(0,-1)">↑</button><span></span>
+<button ontouchstart="dir(-1,0);event.preventDefault()" onclick="dir(-1,0)">←</button><button ontouchstart="dir(0,1);event.preventDefault()" onclick="dir(0,1)">↓</button><button ontouchstart="dir(1,0);event.preventDefault()" onclick="dir(1,0)">→</button></div>
+<p style="font-size:13px;color:#a5d6a7">键盘方向键/WASD；冒险：吃够食物开门，进顶部金门过关，共10关。<br>
+关于：原版 Nokia Snake III 3.07.2（java.owoemu.com/2521，jar 已验 MANIFEST），原版3D视角，本版俯视还原冒险/经典/自定义三模式。</p>
+<script>
+"use strict";
+const W=20,H=20;
+function obstacles(level){const o=[];for(let i=0;i<level;i++){const y=3+i*2;for(let x=2;x<18;x+=4)o.push({x:x+(i%2),y});}return o;}
+class SnakeGame{
+ constructor(mode,seed){this.mode=mode;this.rng=seed||1;this.level=1;this.score=0;this.state='play';this.speed=mode==='custom'?7:6;this.wrap=mode==='custom';this.setup();}
+ rnd(){this.rng=(this.rng*1103515245+12345)%2147483648;return this.rng/2147483648;}
+ setup(){this.snake=[{x:10,y:14},{x:10,y:15},{x:10,y:16}];this.d={x:0,y:-1};this.nd=this.d;this.eaten=0;this.target=this.mode==='adventure'?3+this.level:Infinity;this.obs=this.mode==='adventure'?obstacles(this.level):[];this.gate={x:10,y:0};this.gateOpen=false;this.placeFood();}
+ placeFood(){while(true){const f={x:Math.floor(this.rnd()*W),y:1+Math.floor(this.rnd()*(H-1))};
+  if(!this.snake.some(s=>s.x===f.x&&s.y===f.y)&&!this.obs.some(s=>s.x===f.x&&s.y===f.y)){this.food=f;this.foodType=Math.floor(this.rnd()*4);return;}}}
+ setDir(x,y){if(this.d.x===-x&&this.d.y===-y)return;this.nd={x,y};}
+ step(){if(this.state!=='play')return;this.d=this.nd;let h={x:this.snake[0].x+this.d.x,y:this.snake[0].y+this.d.y};
+  if(this.wrap){h.x=(h.x+W)%W;h.y=(h.y+H)%H;}
+  if(this.mode==='adventure'&&this.gateOpen&&h.x===this.gate.x&&h.y===this.gate.y){this.score+=100;this.level++;
+    if(this.level>10){this.state='win';}else this.setup();return;}
+  if(h.x<0||h.x>=W||h.y<0||h.y>=H||this.obs.some(s=>s.x===h.x&&s.y===h.y)||this.snake.some(s=>s.x===h.x&&s.y===h.y)){this.state='over';return;}
+  this.snake.unshift(h);
+  if(h.x===this.food.x&&h.y===this.food.y){this.eaten++;this.score+=10+this.foodType*5;
+    if(this.eaten>=this.target)this.gateOpen=true;else this.placeFood();}
+  else this.snake.pop();}
+}
+function bfs(g,tx,ty){const key=(x,y)=>x+','+y,blocked=new Set([...g.obs,...g.snake.slice(0,-1)].map(s=>key(s.x,s.y)));
+ const q=[g.snake[0]],prev={};prev[key(g.snake[0].x,g.snake[0].y)]=null;
+ while(q.length){const c=q.shift();if(c.x===tx&&c.y===ty){let cur=c,path=[];while(prev[key(cur.x,cur.y)]){path.unshift(cur);cur=prev[key(cur.x,cur.y)];}return path[0];}
+  for(const d of[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}]){let nx=c.x+d.x,ny=c.y+d.y;
+   if(g.wrap){nx=(nx+W)%W;ny=(ny+H)%H;}
+   if(nx<0||nx>=W||ny<0||ny>=H||blocked.has(key(nx,ny))||prev[key(nx,ny)]!==undefined)continue;
+   if(g.mode==='adventure'&&!g.gateOpen&&nx===g.gate.x&&ny===g.gate.y)continue;
+   prev[key(nx,ny)]=c;q.push({x:nx,y:ny});}}return null;}
+function space(g,h){const key=(x,y)=>x+','+y,blocked=new Set([...g.obs,...g.snake].map(s=>key(s.x,s.y)));let seen=new Set([key(h.x,h.y)]),q=[h];
+ while(q.length){const c=q.pop();for(const d of[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}]){let nx=c.x+d.x,ny=c.y+d.y;if(g.wrap){nx=(nx+W)%W;ny=(ny+H)%H;}
+  if(nx<0||nx>=W||ny<0||ny>=H||blocked.has(key(nx,ny))||seen.has(key(nx,ny)))continue;seen.add(key(nx,ny));q.push({x:nx,y:ny});}}return seen.size;}
+function autoPlay(g,max){let t=0;while(g.state==='play'&&t++<max){const tgt=g.gateOpen?g.gate:g.food;const n=bfs(g,tgt.x,tgt.y);
+ let dirs=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}].filter(d=>!(g.d.x===-d.x&&g.d.y===-d.y));
+ let scored=dirs.map(d=>{let h={x:g.snake[0].x+d.x,y:g.snake[0].y+d.y};if(g.wrap){h.x=(h.x+W)%W;h.y=(h.y+H)%H;}
+  const dead=h.x<0||h.x>=W||h.y<0||h.y>=H||g.obs.some(s=>s.x===h.x&&s.y===h.y)||g.snake.some(s=>s.x===h.x&&s.y===h.y);
+  const isGate=g.gateOpen&&h.x===g.gate.x&&h.y===g.gate.y;
+  return{d,sp:dead&&!isGate?-1:(isGate?9999:space(g,h)),want:n&&h.x===n.x&&h.y===n.y};}).sort((a,b)=>b.sp-a.sp);
+ let pick=scored.find(s=>s.want&&s.sp>g.snake.length+3)||scored[0];
+ if(pick&&pick.sp>=0)g.setDir(pick.d.x,pick.d.y);g.step();}return t;}
+let game=null,timer=null,paused=false;
+const save=JSON.parse((typeof localStorage!=='undefined'&&localStorage.getItem('snake3'))||'{"best":0}');
+function start(mode){game=new SnakeGame(mode,Date.now()%100000+7);paused=false;clearInterval(timer);
+ timer=setInterval(tick,160);draw();}
+function dir(x,y){if(game)game.setDir(x,y);}
+function togglePause(){paused=!paused;}
+function tick(){if(!game||paused)return;game.step();draw();
+ if(game.state!=='play'){clearInterval(timer);save.best=Math.max(save.best,game.score);
+  if(typeof localStorage!=='undefined')localStorage.setItem('snake3',JSON.stringify(save));}}
+function draw(){const cv=document.getElementById('c');if(!cv||!game)return;const x=cv.getContext('2d'),s=20;
+ x.fillStyle='#1b3a1a';x.fillRect(0,0,400,400);
+ x.fillStyle=game.gateOpen?'gold':'#555';if(game.mode==='adventure')x.fillRect(game.gate.x*s,0,s,s);
+ x.fillStyle='#795548';game.obs.forEach(o=>x.fillRect(o.x*s,o.y*s,s,s));
+ x.fillStyle=['#ff5252','#ffeb3b','#40c4ff','#e040fb'][game.foodType];
+ x.beginPath();x.arc(game.food.x*s+10,game.food.y*s+10,8,0,7);x.fill();
+ game.snake.forEach((p,i)=>{x.fillStyle=i?'#66bb6a':'#c8e6c9';x.fillRect(p.x*s+1,p.y*s+1,s-2,s-2);});
+ document.getElementById('info').textContent=`模式:${game.mode} 关:${game.level} 分:${game.score} 吃:${game.eaten}/${game.target===Infinity?'∞':game.target} 最高:${save.best}`;
+ document.getElementById('msg').textContent=game.state==='win'?'🎉 冒险10关全通关！':game.state==='over'?'游戏结束，选模式再来':game.gateOpen?'金门开了，进门过关！':'吃食物长大';}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('keydown',e=>{
+ const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];
+ if(m){dir(m[0],m[1]);e.preventDefault();}});
+if(typeof module!=='undefined')module.exports={SnakeGame,autoPlay,obstacles};
+</script></body></html>
