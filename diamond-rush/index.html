@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>钻石狂潮 Diamond Rush</title><style>
+*{box-sizing:border-box}body{margin:0;background:#14100c;color:#f5e6c8;font-family:system-ui,sans-serif;text-align:center}h1{font-size:22px;margin:10px 0 2px}.sub{opacity:.75;font-size:13px;margin-bottom:8px}
+#hud{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:15px;margin:6px}
+canvas{background:#2a2118;border:3px solid #8a6d3b;border-radius:10px;max-width:96vw;height:auto;touch-action:none}
+button{background:#8a6d3b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;margin:4px;cursor:pointer}button:active{background:#a8864a}
+.pad{display:grid;grid-template-columns:64px 64px 64px;justify-content:center;gap:4px;margin:8px}.pad button{padding:14px 0;font-size:20px}
+#msg{min-height:22px;color:#ffd76a;font-weight:600}.small{font-size:12px;opacity:.7;max-width:560px;margin:10px auto;padding:0 12px;line-height:1.6}
+select{font-size:15px;padding:6px;border-radius:8px}
+</style></head><body>
+<h1>💎 钻石狂潮</h1><div class="sub">Diamond Rush · 吴哥窟 / 苏格兰 / 西藏 三大世界 12 关</div>
+<div id="hud"><span id="world"></span><span id="lv"></span><span id="gems"></span><span id="key"></span><span id="lives"></span><span id="score"></span></div>
+<canvas id="c" width="450" height="330"></canvas>
+<div id="msg"></div>
+<div class="pad"><span></span><button data-d="0,-1">▲</button><span></span><button data-d="-1,0">◀</button><button id="restart">↺</button><button data-d="1,0">▶</button><span></span><button data-d="0,1">▼</button><span></span></div>
+<div><select id="sel"></select><button id="go">进入关卡</button><button id="aboutBtn">关于</button></div>
+<p class="small" id="about" hidden>原版为 Nokia 内置、Gameloft 开发的 Diamond Rush 1.1.7（J2ME，jar 已验 MANIFEST，包内含吴哥窟/苏格兰/西藏三张世界地图与中文语言包）。本复刻还原收集红钻、钥匙开门、落石尖刺毒蛇与出口过关玩法，12 关布局为原创，未逐格照搬原版专有地图数据。键盘方向键/WASD 或触屏方向键移动；集齐本关红钻、拿钥匙开石门后到出口过关。</p>
+<script>
+// #=墙 .=地 P=起点 E=出口 D=钻石 K=钥匙 G=石门 ^=尖刺 O=落石 S=毒蛇
+const WORLDS=[{name:"吴哥窟",bg:"#2e2415",wall:"#6b5322",floor:"#3d2f1a"},{name:"苏格兰",bg:"#16241a",wall:"#3f5a44",floor:"#22382a"},{name:"西藏",bg:"#1d2436",wall:"#4a5878",floor:"#2a3348"}];
+const LEVELS=[
+["###############","#P..D...#.....#","#.##.##.#.##D.#","#....#....#...#","#.D..#..K.#.#.#","#....##...#.#E#","#..#....D...#G#","#..#.######.#.#","#D...^....D...#","#....#....#...#","###############"],
+["###############","#P....#...D...#","#.##..#..###..#","#..#..D.....#.#","#..#.#####..#.#","#D...#...#..K.#","###..#.#.#.##.#","#....#.#....#.#","#.^..#..O.D.#G#","#..D....^...#E#","###############"],
+["###############","#P..#.....D...#","#.#.#.#####.#.#","#.#...#...#.#.#","#.#####.#.#...#","#.....D.#.###.#","#.###.#...#K#.#","#...#.#.S.#.#G#","#D..#...#...#E#","#...^...D...#.#","###############"],
+["###############","#P.D..#...^...#","#.##..#.#####.#","#..#..D.....#.#","#..######.#.#.#","#.......#.#K#.#","#.#####.#.#.#G#","#.#...#...#.#E#","#.#.D.#####.#.#","#...S...D.....#","###############"],
+["###############","#P...D........#","#.####.##.#...#","#......#..#.#.#","#.####.#.##...#","#.#..D...#..#K#","#.#.######..#G#","#...^....D..#E#","#.#####.#####.#","#D....S.....D.#","###############"],
+["###############","#P..#....D....#","#.#.#.######..#","#.#...#....#K.#","#.#####.##.#..#","#.....#..#.#G##","#.###.#..#.#E.#","#...#.#..#.#..#","#D..#.^..D....#","#...#..O..^...#","###############"],
+["###############","#P.D....#.....#","#.#####.#.###.#","#.....#...#K#.#","#####.#.###.#G#","#...#.#...#.#E#","#.D.#.###.#.#.#","#.#...#...#...#","#.#.#####.###.#","#...S...D...D.#","###############"],
+["###############","#P....^...D...#","#.####.###....#","#....#.....#K.#","#.##.#.###.#..#","#..#...#.#.#G##","#..###.#.#.#E.#","#D...#...#.#..#","#.####.###.##.#","#....S...D....#","###############"],
+["###############","#P..D...#.....#","#.##.##.#.##..#","#....#....#K#.#","#.D..#.##.#.#G#","#....#..#...#E#","#.####..#####.#","#....#..^...#.#","#.##.#.####.#.#","#D...S....D...#","###############"],
+["###############","#P....#...D...#","#.##..#.####..#","#..#..D....#K.#","#..######..#..#","#D......#..#G##","###.###.#..#E.#","#...#...#..#..#","#.^.#.O.####..#","#...D....^..D.#","###############"],
+["###############","#P.D..#.......#","#.##..#.#####.#","#..#..D.#...#.#","#..####.#.#K#G#","#.......#.#.#E#","#.#####...#.#.#","#.#...#####.#.#","#.#.D.....#...#","#...S..^..D...#","###############"],
+["###############","#P..^...D...^.#","#.####.###....#","#....#.....#K.#","#.##.#.###.#..#","#..#...#.#.#G##","#..###.#.#.#E.#","#D...#...#.#..#","#.####.###.##.#","#..S....D...S.#","###############"]];
+let level=+localStorage.getItem("dr-level")||0,score=+localStorage.getItem("dr-score")||0,best=+localStorage.getItem("dr-best")||0;
+let grid,px,py,lives=3,need,got,hasKey,turn,over=false;
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),T=30;
+const sel=document.getElementById("sel");LEVELS.forEach((_,i)=>{let o=document.createElement("option");o.value=i;o.textContent=WORLDS[i/4|0].name+" 第"+(i%4+1)+"关";sel.appendChild(o)});
+function load(i){level=Math.max(0,Math.min(LEVELS.length-1,i));grid=LEVELS[level].map(r=>r.split(""));got=0;need=0;hasKey=false;turn=0;over=false;
+ for(let y=0;y<11;y++)for(let x=0;x<15;x++){if(grid[y][x]=="P"){px=x;py=y;grid[y][x]="."}if(grid[y][x]=="D")need++}
+ msg(WORLDS[level/4|0].name+" 第"+(level%4+1)+"关：集齐 "+need+" 颗红钻，拿钥匙开门！");draw()}
+function msg(s){document.getElementById("msg").textContent=s}
+function draw(){const w=WORLDS[level/4|0];ctx.fillStyle=w.bg;ctx.fillRect(0,0,450,330);
+ for(let y=0;y<11;y++)for(let x=0;x<15;x++){const c=grid[y][x];ctx.fillStyle=c=="#"?w.wall:w.floor;ctx.fillRect(x*T+1,y*T+1,T-2,T-2);
+  ctx.font="20px serif";ctx.textAlign="center";ctx.textBaseline="middle";const cx=x*T+15,cy=y*T+16;
+  if(c=="D")ctx.fillText("💎",cx,cy);else if(c=="K")ctx.fillText("🔑",cx,cy);else if(c=="G")ctx.fillText("🚪",cx,cy);
+  else if(c=="E")ctx.fillText("🏁",cx,cy);else if(c=="^")ctx.fillText("🔺",cx,cy);else if(c=="O")ctx.fillText("🪨",cx,cy);else if(c=="S")ctx.fillText("🐍",cx,cy)}
+ ctx.font="22px serif";ctx.fillText("🧭",px*T+15,py*T+16);
+ document.getElementById("world").textContent="🌍 "+w.name;document.getElementById("lv").textContent="关卡 "+(level+1)+"/12";
+ document.getElementById("gems").textContent="💎 "+got+"/"+need;document.getElementById("key").textContent=hasKey?"🔑 已拿":"🔑 —";
+ document.getElementById("lives").textContent="❤️×"+lives;document.getElementById("score").textContent="分 "+score+"（最高 "+best+"）";sel.value=level}
+function die(why){lives--;if(lives<=0){msg(why+" 生命耗尽，从第一关重来！");lives=3;score=0;load(0)}else{msg(why+" 还剩 "+lives+" 条命，本关重开。");const s=score;load(level);score=s;draw()}}
+function move(dx,dy){if(over)return;const nx=px+dx,ny=py+dy,c=grid[ny]&&grid[ny][nx];if(!c||c=="#")return;
+ if(c=="G"){if(!hasKey){msg("石门锁着，先拿钥匙 🔑");return}grid[ny][nx]=".";msg("石门开了！")}
+ if(c=="E"&&got<need){msg("还差 "+(need-got)+" 颗红钻才能离开！");return}
+ px=nx;py=ny;turn++;
+ if(c=="D"){grid[ny][nx]=".";got++;score+=100;msg("红钻 "+got+"/"+need)}
+ if(c=="K"){grid[ny][nx]=".";hasKey=true;score+=50;msg("拿到钥匙，去开石门！")}
+ if(c=="^"){draw();die("踩到尖刺！");return}
+ if(c=="S"){draw();die("被毒蛇咬了！");return}
+ // 落石：上方石头且下方为空则下落
+ for(let y=9;y>=0;y--)for(let x=0;x<15;x++)if(grid[y][x]=="O"&&grid[y+1][x]=="."){grid[y][x]=".";grid[y+1][x]="O";if(x==px&&y+1==py){draw();die("被落石砸中！");return}}
+ // 毒蛇每2回合横向巡逻一格
+ if(turn%2==0){const snakes=[];for(let y=0;y<11;y++)for(let x=0;x<15;x++)if(grid[y][x]=="S")snakes.push([x,y]);
+  for(const[x,y]of snakes){const d=(turn/2)%2?1:-1,nx2=x+d;if(grid[y][nx2]=="."){grid[y][x]=".";grid[y][nx2]="S";if(nx2==px&&y==py){draw();die("毒蛇扑上来了！");return}}}}
+ if(c=="E"){over=true;score+=500;best=Math.max(best,score);localStorage.setItem("dr-score",score);localStorage.setItem("dr-best",best);
+  if(level>=11){msg("🎉 三大世界全部通关！总分 "+score);localStorage.setItem("dr-level",0)}
+  else{msg("🎉 过关！进入下一关…");localStorage.setItem("dr-level",level+1);setTimeout(()=>load(level+1),900)}}
+ draw()}
+document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.d.split(",").map(Number);move(a,c)});
+document.getElementById("restart").onclick=()=>load(level);
+document.getElementById("go").onclick=()=>{lives=3;load(+sel.value)};
+document.getElementById("aboutBtn").onclick=()=>{const a=document.getElementById("about");a.hidden=!a.hidden};
+addEventListener("keydown",e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(m){e.preventDefault();move(m[0],m[1])}});
+let tx,ty;cv.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+cv.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;Math.abs(dx)>Math.abs(dy)?move(Math.sign(dx),0):move(0,Math.sign(dy))});
+load(level);
+</script></body></html>
