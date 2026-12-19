@@ -34,6 +34,8 @@
 
 | 接水管 | [canal-control/index.html](canal-control/index.html) | Nokia Canal Control 1.0.1 J2ME 版复刻（jar 已验 MANIFEST）：10关，水到之前拼最长管道、每关最少管数，触屏+键盘 |
 
+| 蹦球传说 | [bounce-tales/index.html](bounce-tales/index.html) | Nokia Bounce Tales 2.0.14 J2ME 版复刻（jar 已验 MANIFEST）：10关原创布局，红球滚动跳跃、收集圆环星星、躲尖刺水坑、踩弹簧到旗帜过关，触屏+键盘 |
+
 ## 说明
 
 - 每款都复刻自原版 JAR，剧本、数据、规则尽量按原版还原，先由作者本人完整通关验证才发布
