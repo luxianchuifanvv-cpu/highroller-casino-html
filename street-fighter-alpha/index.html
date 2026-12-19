@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>街头霸王-阿尔法 · Street Fighter Alpha</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#1a1033;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:24px;letter-spacing:2px;color:#ffd23f;text-shadow:2px 2px 0 #c0392b}
+#hud{display:flex;gap:12px;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 16px;margin:8px 0;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center}
+canvas{background:#87b5d9;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:100%;touch-action:none}
+#msg{min-height:24px;font-weight:700;color:#ffd23f;margin-top:8px;text-align:center}
+#sel{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;max-width:680px}
+button{font-size:16px;padding:12px 18px;border:none;border-radius:12px;background:#e74c3c;color:#fff;font-weight:700;box-shadow:0 4px 0 #922b21;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #922b21}
+button.on{background:#f39c12;box-shadow:0 4px 0 #9c640c}
+.small{font-size:13px;padding:8px 14px;background:#fff;color:#123;box-shadow:0 3px 0 #999}
+#pad{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+footer{font-size:12px;color:#bdb3e6;margin-top:10px;text-align:center;line-height:1.7;max-width:640px}
+</style></head><body>
+<h1>🥊 街头霸王-阿尔法</h1>
+<div id="hud"><span id="mode">超级对战</span><span id="stage">选斗士</span><span id="score">积分 0</span><span id="best">最高 0</span></div>
+<canvas id="c" width="640" height="360"></canvas>
+<div id="msg">选你的斗士，再点开始！</div>
+<div id="sel"></div>
+<div id="pad">
+<button id="bL">◀</button><button id="bD">蹲</button><button id="bR">▶</button><button id="bU">跳</button>
+<button id="bP">拳</button><button id="bK">腿</button><button id="bS" style="background:#8e44ad;box-shadow:0 4px 0 #5b2c6f">必杀</button>
+</div>
+<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+<button class="small" id="start">开始对战</button>
+<button class="small" id="modeBtn">模式：超级对战</button>
+<button class="small" id="diffBtn">难度：普通</button>
+<button class="small" id="about">关于</button>
+</div>
+<footer>键盘：A/D 或 ←/→ 移动（按反方向防守），W/↑ 跳，S/↓ 蹲防，J 轻拳 K 重腿 L 必杀；原版数字键 4/6 移 2 跳 5 蹲 7/8/9 拳 */0/# 腿也能用。近身按拳=投技。能量条满 1 级放必杀、满 3 级放超级必杀。<br>
+关于：致敬 CAPCOM《街头霸王-阿尔法》1.0.0 J2ME 中文版（原版 jar 已验 MANIFEST）；6 斗士/双模式/3 级能量/胜利台词按原版语言包，原版搓招指令简化为一键必杀，血量伤害与 AI 数值为通行口径补齐，未照搬原版帧数据与贴图。</footer>
+<script>
+"use strict";
+var FIGHTERS=[
+{id:"ryu",name:"隆",en:"RYU",color:"#f5f5f5",trim:"#c0392b",skin:"#f0c297",hp:100,spd:3.2,pow:1.0,proj:"#5dade2",special:"波动拳",superName:"真空波动拳",quote:"你要打败我的升龙拳才有机会!",stage:["#87b5d9","#d6eaf8","道场"]},
+{id:"chunli",name:"春丽",en:"CHUN-LI",color:"#2471a3",trim:"#f9e79f",skin:"#f7dcb9",hp:92,spd:3.9,pow:0.9,proj:"#82e0aa",special:"气功掌",superName:"千裂脚",quote:"我是这个世界上最强大的女人",stage:["#f5b7b1","#fdebd0","唐人街"]},
+{id:"charlie",name:"纳什",en:"CHARLIE",color:"#229954",trim:"#f4d03f",skin:"#e8b88a",hp:98,spd:3.4,pow:0.98,proj:"#f9e79f",special:"音速手刀",superName:"音速连斩",quote:"回家做个居家男人!",stage:["#aeb6bf","#eaeded","空军基地"]},
+{id:"ken",name:"肯",en:"KEN",color:"#c0392b",trim:"#f39c12",skin:"#f0c297",hp:100,spd:3.5,pow:1.02,proj:"#f5b041",special:"波动拳",superName:"升龙裂破",quote:"有胆就上啊,我会把你揍得粉碎!",stage:["#f9c784","#fdebd0","美国街头"]},
+{id:"sagat",name:"沙盖特",en:"SAGAT",color:"#7d6608",trim:"#c0392b",skin:"#c98d5e",hp:112,spd:2.8,pow:1.15,proj:"#ec7063",special:"上虎波",superName:"猛虎升空拳",quote:"除非在次获得最强者的称号,否则我是不会满足的!",stage:["#f0b27a","#fdebd0","泰国寺庙"]},
+{id:"akuma",name:"豪鬼",en:"AKUMA",color:"#2c2c54",trim:"#c0392b",skin:"#d9a066",hp:95,spd:3.7,pow:1.18,proj:"#af7ac5",special:"波动拳",superName:"瞬狱杀",quote:"太菜了! 如此不堪一击?",stage:["#4a235a","#7d3c98","鬼岛"]}
+];
+var ATK={punch:{dmg:6,range:58,frames:16,active:[5,11],kb:3,gauge:9},
+kick:{dmg:10,range:66,frames:22,active:[8,15],kb:5,gauge:11},
+throw:{dmg:11,range:40,frames:20,active:[4,8],kb:9,gauge:8}};
+var DIFFS=[{name:"简单",aiHp:0.8,aiPow:0.5,react:30,aggro:0.3,block:0.08},
+{name:"普通",aiHp:1.0,aiPow:0.9,react:16,aggro:0.6,block:0.3},
+{name:"困难",aiHp:1.15,aiPow:1.1,react:9,aggro:0.85,block:0.5}];
+var G={mode:0,diff:1,sel:0,phase:"menu",ladder:[],stageIdx:0,score:0,best:0,cleared:{},
+round:1,wins:[0,0],timer:99*60,announce:"",announceT:0,firstHit:false,combo:0,comboT:0,timeAttack:0};
+try{var sv=JSON.parse(localStorage.getItem("street-fighter-alpha")||"{}");G.best=sv.best||0;G.cleared=sv.cleared||{};}catch(e){}
+function save(){try{localStorage.setItem("street-fighter-alpha",JSON.stringify({best:G.best,cleared:G.cleared}));}catch(e){}}
+var P=null,E=null,projs=[],rngState=1234567;
+function rnd(){rngState=(rngState*1103515245+12345)%2147483648;return rngState/2147483648;}
+function mkFighter(idx,x,isPlayer){var f=FIGHTERS[idx];return{idx:idx,f:f,x:x,y:0,vy:0,vx:0,face:isPlayer?1:-1,
+hp:f.hp,maxhp:f.hp,gauge:0,atk:null,atkT:0,atkHit:false,hitT:0,blockT:0,crouch:false,air:false,walk:0,aiT:0,aiInput:{},dead:false};}
+function ladderFor(sel){var order=[1,3,2,0,4,5],out=[];order.forEach(function(i){if(i!==sel)out.push(i);});return out;}
+function startGame(){G.score=0;G.stageIdx=0;G.timeAttack=0;
+G.ladder=G.mode===0?ladderFor(G.sel):[ladderFor(G.sel)[Math.floor(rnd()*5)]];
+startMatch();}
+function startMatch(){G.wins=[0,0];G.round=1;startRound();}
+function startRound(){var foe=G.ladder[G.stageIdx];
+P=mkFighter(G.sel,150,true);E=mkFighter(foe,490,false);
+E.maxhp=Math.round(E.f.hp*DIFFS[G.diff].aiHp);E.hp=E.maxhp;
+projs=[];G.timer=99*60;G.firstHit=false;G.combo=0;G.phase="intro";
+G.announce="回合 "+G.round;G.announceT=50;syncHud();}
+function syncHud(){if(typeof document==="undefined")return;
+document.getElementById("mode").textContent=G.mode===0?"超级对战":"限时对战";
+document.getElementById("stage").textContent=G.phase==="menu"?"选斗士":("第 "+(G.stageIdx+1)+"/"+G.ladder.length+" 战 · "+FIGHTERS[G.ladder[G.stageIdx]].name);
+document.getElementById("score").textContent="积分 "+G.score;
+document.getElementById("best").textContent="最高 "+G.best;}
+function msg(t){if(typeof document!=="undefined")document.getElementById("msg").textContent=t;}
+function tryAttack(a,type){if(a.atk||a.hitT>0||a.dead)return false;
+a.atk=type;a.atkT=0;a.atkHit=false;return true;}
+function trySpecial(a){if(a.atk||a.hitT>0||a.dead||a.gauge<100)return false;
+var lvl=a.gauge>=300?3:1;a.gauge-=lvl*100;a.atk="special";a.atkT=0;a.atkHit=false;a.spLvl=lvl;
+if(a===P)msg(a.f.name+" · "+(lvl===3?a.f.superName:a.f.special)+"！");
+return true;}
+function dealDamage(att,def,dmg,kb,low){if(def.dead)return 0;
+var blocking=def.blockT>0&&!def.air&&(!low||def.crouch);
+var real=blocking?Math.max(0,Math.round(dmg*0.1)):Math.round(dmg);
+def.hp=Math.max(0,def.hp-real);
+att.gauge=Math.min(300,att.gauge+10);def.gauge=Math.min(300,def.gauge+7);
+if(blocking){def.blockT=Math.max(def.blockT,8);def.vx=att.face*kb*0.6;return real;}
+def.hitT=14;def.atk=null;def.vx=att.face*kb;
+if(def.hp<=0)def.dead=true;
+if(att===P){if(!G.firstHit){G.firstHit=true;G.score+=500;msg("首次攻击！奖励 500");}
+G.combo++;G.comboT=90;G.score+=real*10+(G.combo>1?G.combo*20:0);
+if(G.combo>1)msg("组合拳 ×"+G.combo+"！");}
+else{G.combo=0;}
+return real;}
+function aiThink(){var d=DIFFS[G.diff];E.aiT--;
+if(E.aiT>0)return;E.aiT=d.react;
+var dist=P.x-E.x,ad=Math.abs(dist),inp={};
+var toward=dist>0?"right":"left",away=dist>0?"left":"right";
+if(P.atk&&ad<110&&rnd()<d.block){inp[away]=true;if(rnd()<0.4)inp.down=true;}
+else if(ad>240&&E.gauge>=100&&rnd()<0.7){inp.special=true;}
+else if(ad>90){inp[toward]=true;if(rnd()<0.12*d.aggro)inp.up=true;
+if(ad>200&&rnd()<0.25*d.aggro)inp.punch=true;}
+else{var r=rnd();
+if(r<0.45*d.aggro)inp.punch=true;
+else if(r<0.45*d.aggro+0.3*d.aggro)inp.kick=true;
+else if(r<0.85)inp[away]=true;
+else inp.down=true;}
+E.aiInput=inp;}
+function stepFighter(a,opp,inp,isPlayer){var d=DIFFS[G.diff];
+a.face=opp.x>=a.x?1:-1;
+if(a.hitT>0)a.hitT--;if(a.blockT>0)a.blockT--;
+a.crouch=!!inp.down&&!a.air;
+var back=inp[a.face===1?"left":"right"];
+if(back&&!a.air&&!a.atk)a.blockT=Math.max(a.blockT,2);
+if(a.atk){a.atkT++;
+if(a.atk==="special"){
+if(a.atkT===10&&!a.atkHit){a.atkHit=true;
+if(a.spLvl===3&&a.f.id!=="ryu"&&a.f.id!=="charlie"&&a.f.id!=="sagat"){a.vx=a.face*11;a.dashHit=true;}
+else projs.push({x:a.x+a.face*36,y:96,vx:a.face*(a.spLvl===3?7:5),owner:a,dmg:(a.spLvl===3?20:11)*a.f.pow*(isPlayer?1:d.aiPow),super:a.spLvl===3,color:a.f.proj});}
+if(a.dashHit&&Math.abs(opp.x-a.x)<52&&Math.abs(opp.y-a.y)<70){a.dashHit=false;dealDamage(a,opp,22*a.f.pow*(isPlayer?1:d.aiPow),10,false);}
+if(a.atkT>=30){a.atk=null;a.dashHit=false;}
+}else{var spec=ATK[a.atk];
+if(!a.atkHit&&a.atkT>=spec.active[0]&&a.atkT<=spec.active[1]){
+var dx=(opp.x-a.x)*a.face;
+if(dx>0&&dx<spec.range&&Math.abs(opp.y-a.y)<72){a.atkHit=true;
+dealDamage(a,opp,spec.dmg*a.f.pow*(isPlayer?1:d.aiPow),spec.kb,a.atk==="kick"&&a.crouch);
+a.gauge=Math.min(300,a.gauge+spec.gauge);}}
+if(a.atkT>=spec.frames)a.atk=null;}
+}else if(a.hitT<=0&&!a.dead){
+if(inp.left)a.x-=a.f.spd;if(inp.right)a.x+=a.f.spd;
+if(inp.left||inp.right)a.walk++;
+if(inp.up&&!a.air){a.air=true;a.vy=-13;}
+if(inp.special)trySpecial(a);
+else if(inp.punch){if(Math.abs(opp.x-a.x)<44&&!opp.air)tryAttack(a,"throw");else tryAttack(a,"punch");}
+else if(inp.kick)tryAttack(a,"kick");}
+a.x+=a.vx;a.vx*=0.8;if(Math.abs(a.vx)<0.1)a.vx=0;
+if(a.air){a.y+=a.vy;a.vy+=0.8;if(a.y>=0){a.y=0;a.air=false;a.vy=0;}}
+a.x=Math.max(36,Math.min(604,a.x));}
+function step(inp){inp=inp||{};
+if(G.phase==="menu"||G.phase==="over"||G.phase==="clear")return;
+if(G.phase==="intro"){if(--G.announceT===25)G.announce="搏斗!";if(G.announceT<=0)G.phase="fight";return;}
+if(G.phase==="roundEnd"){if(--G.announceT<=0)afterRound();return;}
+G.timer--;if(G.mode===1)G.timeAttack++;
+if(G.comboT>0&&--G.comboT===0)G.combo=0;
+aiThink();
+stepFighter(P,E,inp,true);
+stepFighter(E,P,E.aiInput,false);
+if(Math.abs(P.x-E.x)<34&&!P.air&&!E.air){var push=(34-Math.abs(P.x-E.x))/2*(P.x<E.x?-1:1);P.x+=push;E.x-=push;}
+for(var i=projs.length-1;i>=0;i--){var pr=projs[i];pr.x+=pr.vx;
+var def=pr.owner===P?E:P;
+if(Math.abs(pr.x-def.x)<30&&Math.abs((pr.y)-(96+def.y))<64){dealDamage(pr.owner,def,pr.dmg,pr.super?8:4,false);projs.splice(i,1);continue;}
+if(pr.x<0||pr.x>640)projs.splice(i,1);}
+if(P.dead||E.dead||G.timer<=0)endRound();}
+function endRound(){var pWin=E.dead||(!P.dead&&P.hp/E.maxhp>=E.hp/E.maxhp&&P.hp>=E.hp);
+if(P.dead&&E.dead){G.announce="双杀";}else if(G.timer<=0&&!P.dead&&!E.dead){G.announce="时间到";pWin=P.hp>=E.hp;}
+else G.announce=pWin?"胜利":"失败";
+if(pWin){G.wins[0]++;G.score+=1000+P.hp*10;}else G.wins[1]++;
+G.phase="roundEnd";G.announceT=70;syncHud();}
+function afterRound(){if(G.wins[0]>=2){matchWon();return;}
+if(G.wins[1]>=2){G.phase="over";msg("失败……"+E.f.name+"：「"+E.f.quote+"」点开始再战。");finishScore();return;}
+G.round++;startRound();}
+function matchWon(){msg("胜利！"+P.f.name+"：「"+P.f.quote+"」");
+G.stageIdx++;
+if(G.stageIdx>=G.ladder.length){G.phase="clear";G.cleared[FIGHTERS[G.sel].id]=true;
+var bonus=G.mode===1?Math.max(0,6000-Math.floor(G.timeAttack/60)*50):3000;G.score+=bonus;
+msg("太棒了！"+(G.mode===0?"超级对战全通关":"限时对战完成")+"！"+P.f.name+" 称霸街头。积分 "+G.score);
+finishScore();}
+else startMatch();}
+function finishScore(){if(G.score>G.best)G.best=G.score;save();syncHud();}
+/* ---- drawing ---- */
+var cv=null,ctx=null;
+if(typeof document!=="undefined"){cv=document.getElementById("c");ctx=cv.getContext("2d");}
+function drawFighter(a){var gy=300+a.y,x=a.x,f=a.f;
+ctx.save();ctx.translate(x,gy);ctx.scale(a.face,1);
+ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(0,4,34,8,0,0,7);ctx.fill();
+var crouch=a.crouch?18:0,lean=a.hitT>0?-8:(a.atk?6:0);
+var bob=a.air?0:Math.sin(a.walk*0.6)*2;
+ctx.strokeStyle=f.color;ctx.lineWidth=13;ctx.lineCap="round";
+var legSwing=a.atk==="kick"&&a.atkT>6?44:16;
+ctx.beginPath();ctx.moveTo(0,-52+crouch);ctx.lineTo(-16,-6);ctx.stroke();
+ctx.beginPath();ctx.moveTo(0,-52+crouch);ctx.lineTo(legSwing,a.atk==="kick"&&a.atkT>6?-52+crouch:-6);ctx.stroke();
+ctx.strokeStyle=f.trim;ctx.lineWidth=15;
+ctx.beginPath();ctx.moveTo(0,-52+crouch);ctx.lineTo(lean,-96+crouch+bob);ctx.stroke();
+ctx.strokeStyle=f.skin;ctx.lineWidth=10;
+var punch=a.atk==="punch"&&a.atkT>4;
+ctx.beginPath();ctx.moveTo(lean,-90+crouch+bob);ctx.lineTo(punch?46:22,punch?-92+crouch:-66+crouch);ctx.stroke();
+ctx.beginPath();ctx.moveTo(lean,-90+crouch+bob);ctx.lineTo(a.blockT>0?20:-14,-64+crouch);ctx.stroke();
+ctx.fillStyle=f.skin;ctx.beginPath();ctx.arc(lean+4,-112+crouch+bob,15,0,7);ctx.fill();
+ctx.fillStyle=f.id==="ken"?"#f4d03f":f.id==="chunli"?"#2c1a12":f.id==="akuma"?"#c0392b":"#1a1a2e";
+ctx.beginPath();ctx.arc(lean+2,-118+crouch+bob,15,Math.PI,0);ctx.fill();
+if(f.id==="chunli"){ctx.beginPath();ctx.arc(lean-10,-122+crouch,8,0,7);ctx.arc(lean+14,-122+crouch,8,0,7);ctx.fill();}
+ctx.fillStyle=f.trim;ctx.fillRect(lean-12,-104+crouch+bob,26,6);
+if(a.atk==="special"&&a.atkT<12){ctx.fillStyle=f.proj;ctx.globalAlpha=0.7;
+ctx.beginPath();ctx.arc(30,-84+crouch,10+a.atkT*2,0,7);ctx.fill();ctx.globalAlpha=1;}
+ctx.restore();}
+function bar(x,y,w,frac,color,flip){ctx.fillStyle="#222";ctx.fillRect(x,y,w,16);
+ctx.fillStyle=color;var fw=Math.max(0,Math.min(1,frac))*w;
+ctx.fillRect(flip?x+w-fw:x,y,fw,16);ctx.strokeStyle="#fff";ctx.strokeRect(x,y,w,16);}
+function draw(){if(!ctx)return;
+var foe=G.ladder.length?FIGHTERS[G.ladder[Math.min(G.stageIdx,G.ladder.length-1)]]:FIGHTERS[5];
+var st=foe.stage,gr=ctx.createLinearGradient(0,0,0,360);
+gr.addColorStop(0,st[0]);gr.addColorStop(1,st[1]);ctx.fillStyle=gr;ctx.fillRect(0,0,640,360);
+ctx.fillStyle="rgba(0,0,0,.18)";
+for(var i=0;i<7;i++){var bw=70,bh=90+((i*53)%110);ctx.fillRect(i*95+6,300-bh,bw,bh);}
+ctx.fillStyle="#5d4037";ctx.fillRect(0,300,640,60);
+ctx.fillStyle="#795548";ctx.fillRect(0,300,640,8);
+ctx.fillStyle="rgba(255,255,255,.85)";ctx.font="bold 15px sans-serif";ctx.textAlign="center";
+ctx.fillText("舞台 · "+st[2],320,344);
+if(!P||!E){ctx.fillStyle="#1a1033";ctx.font="bold 30px sans-serif";
+ctx.fillText("STREET FIGHTER ALPHA",320,150);
+ctx.font="bold 18px sans-serif";ctx.fillText("街头霸王-阿尔法",320,185);
+FIGHTERS.forEach(function(f,i){var x=80+i*96;ctx.fillStyle=f.trim;
+ctx.beginPath();ctx.arc(x,240,30,0,7);ctx.fill();
+ctx.fillStyle="#fff";ctx.font="bold 17px sans-serif";ctx.fillText(f.name,x,246);
+if(G.cleared[f.id]){ctx.fillStyle="#ffd23f";ctx.fillText("★",x,205);}
+if(i===G.sel){ctx.strokeStyle="#ffd23f";ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,240,36,0,7);ctx.stroke();}});
+return;}
+drawFighter(E);drawFighter(P);
+projs.forEach(function(pr){ctx.fillStyle=pr.color;ctx.beginPath();
+ctx.arc(pr.x,300-pr.y,pr.super?20:13,0,7);ctx.fill();
+ctx.fillStyle="rgba(255,255,255,.8)";ctx.beginPath();ctx.arc(pr.x,300-pr.y,pr.super?9:6,0,7);ctx.fill();});
+bar(20,18,250,P.hp/P.maxhp,"#f4d03f",false);bar(370,18,250,E.hp/E.maxhp,"#f4d03f",true);
+ctx.fillStyle="#fff";ctx.font="bold 16px sans-serif";ctx.textAlign="left";
+ctx.fillText(P.f.name+" "+P.f.en,20,56);ctx.textAlign="right";ctx.fillText(E.f.en+" "+E.f.name,620,56);
+ctx.textAlign="center";ctx.font="bold 26px sans-serif";
+ctx.fillText(Math.max(0,Math.ceil(G.timer/60)),320,44);
+ctx.font="bold 15px sans-serif";
+ctx.fillText("●".repeat(G.wins[0])+"  VS  "+"●".repeat(G.wins[1]),320,66);
+bar(20,318,180,P.gauge/300,"#af7ac5",false);bar(440,318,180,E.gauge/300,"#af7ac5",true);
+ctx.fillStyle="#fff";ctx.font="bold 12px sans-serif";ctx.textAlign="left";
+ctx.fillText("能量 Lv"+Math.floor(P.gauge/100),20,314);
+ctx.textAlign="right";ctx.fillText("Lv"+Math.floor(E.gauge/100)+" 能量",620,314);
+if(G.combo>1){ctx.fillStyle="#ffd23f";ctx.font="bold 24px sans-serif";ctx.textAlign="left";
+ctx.fillText(G.combo+" 组合拳!",24,110);}
+if(G.announceT>0&&G.announce){ctx.fillStyle="#ffd23f";ctx.font="bold 44px sans-serif";
+ctx.textAlign="center";ctx.strokeStyle="#c0392b";ctx.lineWidth=6;
+ctx.strokeText(G.announce,320,170);ctx.fillText(G.announce,320,170);}}
+/* ---- input / UI ---- */
+var keys={};
+function currentInput(){return{left:!!keys.left,right:!!keys.right,up:!!keys.up,down:!!keys.down,
+punch:!!keys.punch,kick:!!keys.kick,special:!!keys.special};}
+if(typeof document!=="undefined"){
+var sel=document.getElementById("sel");
+FIGHTERS.forEach(function(f,i){var b=document.createElement("button");b.textContent=f.name;
+b.className=i===G.sel?"on":"";b.onclick=function(){G.sel=i;
+Array.prototype.forEach.call(sel.children,function(c,j){c.className=j===i?"on":"";});
+msg("斗士："+f.name+"（"+f.special+" / 超级·"+f.superName+"）");};sel.appendChild(b);});
+document.getElementById("start").onclick=function(){startGame();msg("搏斗!");};
+document.getElementById("modeBtn").onclick=function(){G.mode=1-G.mode;
+this.textContent="模式："+(G.mode===0?"超级对战":"限时对战");syncHud();};
+document.getElementById("diffBtn").onclick=function(){G.diff=(G.diff+1)%3;
+this.textContent="难度："+DIFFS[G.diff].name;};
+document.getElementById("about").onclick=function(){msg("原版 6 斗士：隆/春丽/纳什/肯/沙盖特/豪鬼。超级对战连打 5 人，限时对战单场竞速。");};
+var KEYMAP={ArrowLeft:"left",KeyA:"left",Digit4:"left",ArrowRight:"right",KeyD:"right",Digit6:"right",
+ArrowUp:"up",KeyW:"up",Digit2:"up",ArrowDown:"down",KeyS:"down",Digit5:"down",
+KeyJ:"punch",Digit7:"punch",Digit8:"punch",Digit9:"punch",
+KeyK:"kick",Digit0:"kick",KeyL:"special",Space:"special"};
+document.addEventListener("keydown",function(e){var k=KEYMAP[e.code];if(k){keys[k]=true;e.preventDefault();}});
+document.addEventListener("keyup",function(e){var k=KEYMAP[e.code];if(k)keys[k]=false;});
+[["bL","left"],["bR","right"],["bU","up"],["bD","down"],["bP","punch"],["bK","kick"],["bS","special"]].forEach(function(p){
+var el=document.getElementById(p[0]);
+el.addEventListener("pointerdown",function(e){e.preventDefault();keys[p[1]]=true;});
+["pointerup","pointerleave","pointercancel"].forEach(function(ev){el.addEventListener(ev,function(){keys[p[1]]=false;});});});
+var last=0,acc=0;
+function loop(ts){requestAnimationFrame(loop);if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
+while(acc>=16.7){step(currentInput());acc-=16.7;}draw();}
+requestAnimationFrame(loop);syncHud();}
+if(typeof module!=="undefined")module.exports={FIGHTERS:FIGHTERS,DIFFS:DIFFS,G:G,step:step,startGame:startGame,
+ladderFor:ladderFor,getP:function(){return P;},getE:function(){return E;},
+setSeed:function(s){rngState=s;}};
+</script></body></html>
