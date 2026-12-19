@@ -35,6 +35,7 @@
 | 接水管 | [canal-control/index.html](canal-control/index.html) | Nokia Canal Control 1.0.1 J2ME 版复刻（jar 已验 MANIFEST）：10关，水到之前拼最长管道、每关最少管数，触屏+键盘 |
 
 | 蹦球传说 | [bounce-tales/index.html](bounce-tales/index.html) | Nokia Bounce Tales 2.0.14 J2ME 版复刻（jar 已验 MANIFEST）：10关原创布局，红球滚动跳跃、收集圆环星星、躲尖刺水坑、踩弹簧到旗帜过关，触屏+键盘 |
+| 亲子豆腐-轰炸超人 | [tofu-bomberman/index.html](tofu-bomberman/index.html) | 奥尔资讯 Bomber 1.30.00 J2ME 版复刻（jar 已验 MANIFEST）：10关原创布局，麻辣豆腐炸弹炸木箱找道具、传送带、任意门，炸掉独眼豆腐过关，触屏+键盘 |
 
 ## 说明
 
