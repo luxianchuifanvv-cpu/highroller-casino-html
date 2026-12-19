@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>亲子豆腐-轰炸超人</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#fff3d6;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#432;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:24px;letter-spacing:2px;color:#c0392b}
+#hud{display:flex;gap:12px;background:#fff;border-radius:999px;padding:6px 16px;margin:8px 0;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center}
+canvas{background:#f7e3ae;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:100%;touch-action:none}
+#pad{display:grid;grid-template-columns:64px 64px 64px;gap:8px;margin-top:12px;align-items:center}
+button{font-size:22px;padding:14px 0;border:none;border-radius:14px;background:#e67e22;color:#fff;font-weight:700;box-shadow:0 4px 0 #935116;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #935116}
+#bomb{background:#c0392b;box-shadow:0 4px 0 #7b241c;font-size:18px}
+.small{font-size:13px;padding:8px 14px;background:#fff;color:#432;box-shadow:0 3px 0 #bbb}
+#msg{min-height:22px;font-weight:700;color:#c0392b;margin-top:8px;text-align:center}
+footer{font-size:12px;color:#765;margin-top:10px;text-align:center;line-height:1.7;max-width:560px}
+</style></head><body>
+<h1>🧈 亲子豆腐-轰炸超人</h1>
+<div id="hud"><span id="lv">第1关</span><span id="en">独眼豆腐 0</span><span id="score">分 0</span><span id="lives">❤️ 3</span><span id="pow">💣1 🔥2</span></div>
+<canvas id="c" width="520" height="440"></canvas>
+<div id="msg"></div>
+<div id="pad">
+<span></span><button id="up">▲</button><span></span>
+<button id="left">◀</button><button id="bomb">麻辣炸弹</button><button id="right">▶</button>
+<span></span><button id="down">▼</button><span></span>
+</div>
+<div style="margin-top:10px;display:flex;gap:8px"><button class="small" id="restart">重开本关</button><button class="small" id="levels">选关</button><button class="small" id="about">关于</button></div>
+<footer>方向键/WASD 移动，空格放麻辣豆腐炸弹；手机按按钮。炸开木箱找道具（加炸弹/加火力/加速/爱心），躲开自己的火柱，把独眼豆腐全炸掉过关。第3关起有传送带，第5关起有任意门。<br>
+关于：致敬奥尔资讯 2010《亲子豆腐-轰炸超人》Bomber 1.30.00 J2ME 版（原版 jar 已验 MANIFEST）；本版 10 关为原创生成布局，未照搬原版专有地图数据。</footer>
+<script>
+"use strict";
+var W=13,H=11,TILE=40;
+function rng(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+var state={level:0,unlocked:0,score:0,best:0,lives:3,over:false,won:false,grid:[],px:60,py:60,speed:2.4,
+  bombs:[],flames:[],enemies:[],maxBombs:1,range:2,time:0,portalCd:0};
+try{var sv=JSON.parse(localStorage.getItem("tofu-bomberman")||"{}");state.unlocked=sv.unlocked||0;state.best=sv.best||0;}catch(e){}
+function save(){try{localStorage.setItem("tofu-bomberman",JSON.stringify({unlocked:state.unlocked,best:state.best}));}catch(e){}}
+// grid: #墙 C木箱 .空 >传送带 A/B任意门，道具藏箱下记在power map
+function loadLevel(n){
+  state.level=n;state.over=false;state.bombs=[];state.flames=[];state.enemies=[];state.won=false;state.time=0;state.portalCd=0;
+  state.maxBombs=1;state.range=2;state.speed=2.4;
+  var r=rng(12345+n*777),g=[],power={};
+  for(var y=0;y<H;y++){g.push([]);for(var x=0;x<W;x++){
+    if(x===0||y===0||x===W-1||y===H-1||(x%2===0&&y%2===0))g[y].push("#");
+    else g[y].push(".");
+  }}
+  var density=0.32+Math.min(0.18,n*0.02);
+  for(var y2=1;y2<H-1;y2++)for(var x2=1;x2<W-1;x2++){
+    if(g[y2][x2]!==".")continue;
+    if(x2+y2<=3)continue; // 出生区
+    if(r()<density){g[y2][x2]="C";if(r()<0.28)power[x2+","+y2]=["bomb","range","speed","heart"][Math.floor(r()*4)];}
+  }
+  if(n>=2){ // 传送带一行
+    for(var x3=3;x3<=9;x3++)if(g[5][x3]===".")g[5][x3]=">";
+  }
+  if(n>=4){ // 任意门一对
+    g[3][W-2]="A";g[7][1]="B";
+  }
+  state.grid=g;state.power=power;
+  state.px=1*TILE+6;state.py=1*TILE+6;
+  var spots=[[11,9],[11,1],[1,9],[9,9],[11,5],[5,9],[9,1],[3,9]];
+  var count=Math.min(2+n,6);
+  for(var i=0;i<count;i++){var s=spots[i];state.grid[s[1]][s[0]]=".";
+    state.enemies.push({x:s[0]*TILE+6,y:s[1]*TILE+6,dir:i%4,alive:true,sp:0.9+Math.min(0.7,n*0.09),cool:0});}
+}
+function tileAt(tx,ty){if(tx<0||ty<0||tx>=W||ty>=H)return "#";return state.grid[ty][tx];}
+function bombAt(tx,ty){for(var i=0;i<state.bombs.length;i++)if(state.bombs[i].tx===tx&&state.bombs[i].ty===ty)return state.bombs[i];return null;}
+function solid(tx,ty,ignoreBomb){
+  var t=tileAt(tx,ty);if(t==="#"||t==="C")return true;
+  if(!ignoreBomb&&bombAt(tx,ty))return true;
+  return false;
+}
+function canStand(px,py,size,ignoreBomb){
+  var pts=[[px,py],[px+size-1,py],[px,py+size-1],[px+size-1,py+size-1]];
+  for(var i=0;i<4;i++)if(solid(Math.floor(pts[i][0]/TILE),Math.floor(pts[i][1]/TILE),ignoreBomb))return false;
+  return true;
+}
+function placeBomb(){
+  var tx=Math.floor((state.px+14)/TILE),ty=Math.floor((state.py+14)/TILE);
+  if(state.bombs.length>=state.maxBombs||bombAt(tx,ty))return false;
+  state.bombs.push({tx:tx,ty:ty,fuse:120,range:state.range,pass:true});
+  return true;
+}
+function explode(b){
+  var cells=[[b.tx,b.ty]];
+  var dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(var d=0;d<4;d++)for(var i=1;i<=b.range;i++){
+    var x=b.tx+dirs[d][0]*i,y=b.ty+dirs[d][1]*i,t=tileAt(x,y);
+    if(t==="#")break;
+    cells.push([x,y]);
+    if(t==="C"){state.grid[y][x]=".";state.score+=20;
+      var p=state.power[x+","+y];if(p){state.grid[y][x]="P";state.power[x+","+y]=p;}
+      break;}
+    var other=bombAt(x,y);if(other&&other.fuse>5)other.fuse=5; // 连锁
+  }
+  for(var c=0;c<cells.length;c++)state.flames.push({tx:cells[c][0],ty:cells[c][1],ttl:30});
+}
+function inFlame(px,py){
+  var tx=Math.floor((px+14)/TILE),ty=Math.floor((py+14)/TILE);
+  for(var i=0;i<state.flames.length;i++)if(state.flames[i].tx===tx&&state.flames[i].ty===ty)return true;
+  return false;
+}
+function die(){
+  state.lives--;
+  if(state.lives<=0){state.over=true;}
+  else{var keep=state.score;loadLevel(state.level);state.score=keep;}
+}
+function moveActor(a,dx,dy,size){
+  if(dx&&canStand(a.x+dx,a.y,size,a===state))a.x+=dx;
+  if(dy&&canStand(a.x,a.y+dy,size,a===state))a.y+=dy;
+}
+function step(inp){
+  if(state.over||state.won)return;
+  state.time++;
+  var dx=(inp.right?state.speed:0)-(inp.left?state.speed:0);
+  var dy=(inp.down?state.speed:0)-(inp.up?state.speed:0);
+  if(dx&&dy){dx*=0.71;dy*=0.71;}
+  // 玩家可走出自己刚放的炸弹格
+  var ptx=Math.floor((state.px+14)/TILE),pty=Math.floor((state.py+14)/TILE);
+  var myBomb=bombAt(ptx,pty);
+  var holder={x:state.px,y:state.py};
+  if(dx&&canStand(holder.x+dx,holder.y,28,true))holder.x+=dx;
+  if(dy&&canStand(holder.x,holder.y+dy,28,true))holder.y+=dy;
+  // 但不能穿进别的炸弹格
+  var ntx=Math.floor((holder.x+14)/TILE),nty=Math.floor((holder.y+14)/TILE);
+  if(!bombAt(ntx,nty)||(ntx===ptx&&nty===pty)){state.px=holder.x;state.py=holder.y;}
+  if(inp.bomb)placeBomb();
+  // 地形
+  var ctx=Math.floor((state.px+14)/TILE),cty=Math.floor((state.py+14)/TILE),ct=tileAt(ctx,cty);
+  if(ct===">"&&canStand(state.px+1.6,state.py,28,true))state.px+=1.6;
+  if(state.portalCd>0)state.portalCd--;
+  if((ct==="A"||ct==="B")&&state.portalCd===0){
+    var other=ct==="A"?"B":"A";
+    for(var y=0;y<H;y++)for(var x=0;x<W;x++)if(state.grid[y][x]===other){state.px=x*TILE+6;state.py=y*TILE+6;}
+    state.portalCd=90;
+  }
+  if(ct==="P"){
+    var kind=state.power[ctx+","+cty];
+    if(kind==="bomb")state.maxBombs=Math.min(5,state.maxBombs+1);
+    if(kind==="range")state.range=Math.min(6,state.range+1);
+    if(kind==="speed")state.speed=Math.min(4,state.speed+0.5);
+    if(kind==="heart")state.lives=Math.min(5,state.lives+1);
+    state.score+=100;state.grid[cty][ctx]=".";delete state.power[ctx+","+cty];
+  }
+  // 炸弹
+  for(var i=state.bombs.length-1;i>=0;i--){var b=state.bombs[i];b.fuse--;
+    if(b.fuse<=0){state.bombs.splice(i,1);explode(b);}}
+  for(var f=state.flames.length-1;f>=0;f--){state.flames[f].ttl--;if(state.flames[f].ttl<=0)state.flames.splice(f,1);}
+  // 敌人
+  var dirs=[[1,0],[0,1],[-1,0],[0,-1]];
+  for(var e=0;e<state.enemies.length;e++){var en=state.enemies[e];if(!en.alive)continue;
+    if(inFlame(en.x,en.y)){en.alive=false;state.score+=200;continue;}
+    if(en.cool>0)en.cool--;
+    var ex=en.x+dirs[en.dir][0]*en.sp,ey=en.y+dirs[en.dir][1]*en.sp;
+    if(canStand(ex,ey,28,false)&&!inFlame(ex,ey)){en.x=ex;en.y=ey;}
+    else if(en.cool===0){en.dir=Math.floor(Math.random()*4);en.cool=20;}
+    if(Math.abs(en.x-state.px)<24&&Math.abs(en.y-state.py)<24){die();return;}
+  }
+  if(inFlame(state.px,state.py)){die();return;}
+  if(state.enemies.every(function(en){return !en.alive;})){
+    state.won=true;state.score+=500;
+    if(state.level+1<10&&state.unlocked<state.level+1)state.unlocked=state.level+1;
+    if(state.score>state.best)state.best=state.score;save();
+  }
+}
+loadLevel(0);
+if(typeof module!=="undefined"&&module.exports){module.exports={state:state,loadLevel:loadLevel,step:step,placeBomb:placeBomb,tileAt:tileAt};}
+// ---- 浏览器部分 ----
+if(typeof document!=="undefined"){
+var cv=document.getElementById("c"),ctx2=cv.getContext("2d");
+var keys={left:false,right:false,up:false,down:false,bomb:false};
+function msg(s){document.getElementById("msg").textContent=s;}
+function hud(){
+  document.getElementById("lv").textContent="第"+(state.level+1)+"关 / 共10关";
+  document.getElementById("en").textContent="独眼豆腐 "+state.enemies.filter(function(e){return e.alive;}).length;
+  document.getElementById("score").textContent="分 "+state.score;
+  document.getElementById("lives").textContent="❤️ "+Math.max(0,state.lives);
+  document.getElementById("pow").textContent="💣"+state.maxBombs+" 🔥"+state.range;
+}
+function draw(){
+  ctx2.clearRect(0,0,520,440);
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){var t=state.grid[y][x],px=x*TILE,py=y*TILE;
+    ctx2.fillStyle=(x+y)%2?"#f7e3ae":"#f2d894";ctx2.fillRect(px,py,TILE,TILE);
+    if(t==="#"){ctx2.fillStyle="#8d6e63";ctx2.fillRect(px+2,py+2,TILE-4,TILE-4);ctx2.fillStyle="#a1887f";ctx2.fillRect(px+2,py+2,TILE-4,10);}
+    if(t==="C"){ctx2.fillStyle="#c98a3d";ctx2.fillRect(px+4,py+4,TILE-8,TILE-8);ctx2.strokeStyle="#8d5a1e";ctx2.strokeRect(px+4,py+4,TILE-8,TILE-8);ctx2.beginPath();ctx2.moveTo(px+4,py+4);ctx2.lineTo(px+TILE-4,py+TILE-4);ctx2.moveTo(px+TILE-4,py+4);ctx2.lineTo(px+4,py+TILE-4);ctx2.stroke();}
+    if(t===">"){ctx2.fillStyle="#7fb3d5";ctx2.fillRect(px+2,py+12,TILE-4,16);ctx2.fillStyle="#fff";ctx2.font="bold 16px sans-serif";ctx2.fillText(">>>",px+6,py+26);}
+    if(t==="A"||t==="B"){ctx2.fillStyle=t==="A"?"#9b59b6":"#16a085";ctx2.beginPath();ctx2.arc(px+20,py+20,15,0,7);ctx2.fill();ctx2.fillStyle="#fff";ctx2.font="bold 14px sans-serif";ctx2.fillText("门",px+13,py+25);}
+    if(t==="P"){var k=state.power[x+","+y];ctx2.font="24px sans-serif";ctx2.fillText(k==="bomb"?"💣":k==="range"?"🔥":k==="speed"?"👟":"❤️",px+7,py+29);}
+  }
+  state.flames.forEach(function(f){ctx2.fillStyle="rgba(231,76,60,.85)";ctx2.fillRect(f.tx*TILE+3,f.ty*TILE+3,TILE-6,TILE-6);ctx2.fillStyle="#f9e79f";ctx2.fillRect(f.tx*TILE+12,f.ty*TILE+12,TILE-24,TILE-24);});
+  state.bombs.forEach(function(b){ctx2.font="30px sans-serif";ctx2.fillText("🌶️",b.tx*TILE+4,b.ty*TILE+32);});
+  state.enemies.forEach(function(en){if(!en.alive)return;
+    ctx2.fillStyle="#f5f5f5";ctx2.fillRect(en.x,en.y,28,28);ctx2.strokeStyle="#999";ctx2.strokeRect(en.x,en.y,28,28);
+    ctx2.fillStyle="#c0392b";ctx2.beginPath();ctx2.arc(en.x+14,en.y+12,6,0,7);ctx2.fill();
+    ctx2.fillStyle="#000";ctx2.beginPath();ctx2.arc(en.x+14,en.y+12,2.5,0,7);ctx2.fill();});
+  // 豆腐超人
+  ctx2.fillStyle="#fffde7";ctx2.fillRect(state.px,state.py,28,28);ctx2.strokeStyle="#d4ac0d";ctx2.lineWidth=2;ctx2.strokeRect(state.px,state.py,28,28);
+  ctx2.fillStyle="#c0392b";ctx2.fillRect(state.px+4,state.py+3,20,6);
+  ctx2.fillStyle="#000";ctx2.beginPath();ctx2.arc(state.px+10,state.py+15,2,0,7);ctx2.arc(state.px+18,state.py+15,2,0,7);ctx2.fill();
+  ctx2.strokeStyle="#000";ctx2.lineWidth=1.5;ctx2.beginPath();ctx2.arc(state.px+14,state.py+19,5,0.2,2.9);ctx2.stroke();
+  if(state.won){ctx2.fillStyle="rgba(0,0,0,.45)";ctx2.fillRect(0,0,520,440);ctx2.fillStyle="#fff";ctx2.font="bold 30px sans-serif";ctx2.textAlign="center";
+    ctx2.fillText(state.level>=9?"🏆 全部通关！":"🎉 过关！点任意处下一关",260,220);ctx2.textAlign="left";}
+  if(state.over){ctx2.fillStyle="rgba(0,0,0,.5)";ctx2.fillRect(0,0,520,440);ctx2.fillStyle="#fff";ctx2.font="bold 30px sans-serif";ctx2.textAlign="center";
+    ctx2.fillText("独眼豆腐赢了…点任意处重来",260,220);ctx2.textAlign="left";}
+}
+var last=0;
+function loop(ts){requestAnimationFrame(loop);if(ts-last<16)return;last=ts;
+  step(keys);keys.bomb=false;draw();hud();
+  if(state.won)msg(state.level>=9?"全部通关！豆腐超人胜利！":"过关！点画面下一关");
+  else if(state.over)msg("游戏结束，点画面重来");
+}
+requestAnimationFrame(loop);
+cv.addEventListener("pointerdown",function(){
+  if(state.won&&state.level<9){loadLevel(state.level+1);msg("");}
+  else if(state.over){state.over=false;state.lives=3;state.score=0;loadLevel(0);msg("");}
+});
+function bind(id,key){var el=document.getElementById(id);
+  el.addEventListener("pointerdown",function(e){e.preventDefault();keys[key]=true;});
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){el.addEventListener(ev,function(){keys[key]=false;});});}
+bind("left","left");bind("right","right");bind("up","up");bind("down","down");bind("bomb","bomb");
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
+  if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
+  if(e.key==="ArrowUp"||e.key==="w")keys.up=true;
+  if(e.key==="ArrowDown"||e.key==="s")keys.down=true;
+  if(e.key===" "){keys.bomb=true;e.preventDefault();}
+});
+document.addEventListener("keyup",function(e){
+  if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
+  if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
+  if(e.key==="ArrowUp"||e.key==="w")keys.up=false;
+  if(e.key==="ArrowDown"||e.key==="s")keys.down=false;
+});
+document.getElementById("restart").onclick=function(){loadLevel(state.level);msg("");};
+document.getElementById("levels").onclick=function(){
+  var s=prompt("选关 1-"+(state.unlocked+1)+"（已解锁）",(state.level+1)+"");
+  var n=parseInt(s,10);if(n>=1&&n<=state.unlocked+1&&n<=10){loadLevel(n-1);msg("");}
+};
+document.getElementById("about").onclick=function(){alert("亲子豆腐-轰炸超人\n致敬奥尔资讯 Bomber 1.30.00 J2ME 版（jar 已验 MANIFEST）：麻辣豆腐炸弹、传送带、任意门、道具。\n本版10关原创生成布局，未照搬原版地图。炸掉全部独眼豆腐过关。");};
+}
+</script></body></html>
