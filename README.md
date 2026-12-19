@@ -5,7 +5,7 @@
 ## 作品列表
 
 | 游戏 | 入口 | 说明 |
-|---|---|---|
+| --- | --- | --- |
 | Highroller 赌城 | [index.html](index.html) | 诺基亚 2012《Highroller Casino》复刻：21 点、视频扑克、5 牌抽扑克、德州扑克、锦标赛，20 个原版角色 |
 | 逆转裁判 第一章 | [ace-attorney/index.html](ace-attorney/index.html) | 原版 5 万字中文剧本一字不改嵌入，法庭辩论完整流程 |
 | 合金装备 | [metal-gear/index.html](metal-gear/index.html) | 1987 MSX 初代实时潜入动作移植：全主线、7 武器、19 道具、Boss 连战 |
@@ -22,20 +22,17 @@
 | 涂鸦跳跃 | [doodle-jump/index.html](doodle-jump/index.html) | Mr. Goodliving 2011 J2ME 中文豪华版复刻：经典/完整/教程三模式、5 套主题（标准/圣诞/墓地/丛林/太空），弹簧/螺旋桨帽/喷气背包/直升机，怪物/UFO/黑洞，爬到 5000 米即挑战完成 |
 | 合金弹头-滴血狂花 | [metal-slug/index.html](metal-slug/index.html) | linktone 2011 J2ME 中文版复刻：横板射击闯关，女战士百合剿灭恐怖分子据点，战役 3 关（森林外围/敌军据点/首领决战）+ 无尽防线挑战模式，手枪/重机枪/散弹枪/火箭筒 + 手雷，松鼠辅助，三难度 |
 | 魂斗罗1代 | [contra/index.html](contra/index.html) | KONAMI 2010 J2ME 中文版复刻：横版射击闯关，比尔与兰斯抵抗异形侵略者，战役 8 关（丛林/基地一/瀑布/基地二/雪原/能源区/机库/异形巢穴）+ 生存挑战，步枪/机枪/火焰枪/霰弹枪/激光枪 + 隐身护罩，三难度 |
-
 | 降魔师-凌霄塔上篇 | [lingxiao-tower/index.html](lingxiao-tower/index.html) | 奥尔资讯 2008 J2ME 繁体中文版复刻（魔塔站内无条目换款）：爬塔 RPG 临/兵/斗/者四区 48 层 + 天塔 49，梁子月/语丹/姜芯/梵灵玉四人队，烈膛弹/疗愈之舞/伤魂符/天雷咒等原版技能，关主房钥匙、武防道具店、宝箱装备齐全 |
 | 罪恶都市3-雄霸迈阿密 | [gangstar-3/index.html](gangstar-3/index.html) | Gameloft 2010 J2ME 英文版复刻：俯视开放城市迈阿密五区，Johnny 救弟弟 Joey，剧情 41 个任务（原版标题顺序）+ Elimination/竞速/水上竞速挑战，步行/驾车/水上摩托/直升机，通缉星级与警察追捕，武器店/糖果店低买高卖/车行/电影店，秘密物品收集 |
 | 文明5 | [civilization-5/index.html](civilization-5/index.html) | Gameloft 2011 J2ME 版复刻：六边形回合策略，快速游戏 + 14 关文明战役 + 自定义战役，8 文明、24 科技、14 单位，征服/科技/文化胜利（本轮原版 jar 未能下载验证，数值按通行口径补齐，见游戏内关于页） |
 | 模拟人生3 | [the-sims-3/index.html](the-sims-3/index.html) | EA 2009 J2ME 版复刻：人生模拟，创建市民（3 性格特征+终生梦想）、六大需求、6 条职业线各 5 级、6 项技能、8 位镇民交际从朋友到结婚同居、愿望幸福点、购物扩建（本轮原版 jar 未能下载验证，数值按通行口径补齐，见游戏内关于页） |
 | 寂静岭 | [silent-hill/index.html](silent-hill/index.html) | Konami 2007 J2ME 版复刻：第一人称点击解谜，废弃孤儿院三位主角（本/小月/凯伦）三章，现实与里世界、红色标记、古钟罗马数字、蜡中藏钥匙、保险箱与护士日记、红鞋与教室钥匙、双石填门、画的提示开门、最终 Boss，三难度（本轮原版 jar 未能下载验证，数值按通行口径补齐，见游戏内关于页） |
-
 | 贪吃蛇3 | [snake-3/index.html](snake-3/index.html) | Nokia Snake III 3.07.2 J2ME 版复刻（jar 已验 MANIFEST）：冒险10关吃够食物开金门、经典无尽、自定义穿墙，触屏+键盘 |
 | 钻石狂潮 | [diamond-rush/index.html](diamond-rush/index.html) | Nokia Diamond Rush 1.1.7 J2ME 版复刻（jar 已验 MANIFEST）：吴哥窟/苏格兰/西藏三大世界12关，集红钻、钥匙开门、躲落石尖刺毒蛇，触屏+键盘 |
-
 | 接水管 | [canal-control/index.html](canal-control/index.html) | Nokia Canal Control 1.0.1 J2ME 版复刻（jar 已验 MANIFEST）：10关，水到之前拼最长管道、每关最少管数，触屏+键盘 |
-
 | 蹦球传说 | [bounce-tales/index.html](bounce-tales/index.html) | Nokia Bounce Tales 2.0.14 J2ME 版复刻（jar 已验 MANIFEST）：10关原创布局，红球滚动跳跃、收集圆环星星、躲尖刺水坑、踩弹簧到旗帜过关，触屏+键盘 |
 | 亲子豆腐-轰炸超人 | [tofu-bomberman/index.html](tofu-bomberman/index.html) | 奥尔资讯 Bomber 1.30.00 J2ME 版复刻（jar 已验 MANIFEST）：10关原创布局，麻辣豆腐炸弹炸木箱找道具、传送带、任意门，炸掉独眼豆腐过关，触屏+键盘 |
+| 街头霸王-阿尔法 | [street-fighter-alpha/index.html](street-fighter-alpha/index.html) | CAPCOM 1.0.0 J2ME 中文版复刻（jar 已验 MANIFEST）：6 斗士隆/春丽/纳什/肯/沙盖特/豪鬼，超级对战街机梯 + 限时对战，三局两胜、3 级能量必杀、站防蹲防投技，三难度，触屏+键盘 |
 
 ## 说明
 
