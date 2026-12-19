@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>蹦球传说 · Bounce Tales</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#87c5e8;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#123;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:24px;letter-spacing:2px;color:#fff;text-shadow:0 2px 0 #c0392b}
+#hud{display:flex;gap:14px;background:rgba(255,255,255,.85);border-radius:999px;padding:6px 16px;margin:8px 0;font-weight:700;font-size:14px}
+canvas{background:linear-gradient(#aee2ff,#e8f7ff 60%,#cdeac0);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:100%;touch-action:none}
+#btns{display:flex;gap:12px;margin-top:12px}
+button{font-size:22px;padding:14px 26px;border:none;border-radius:14px;background:#e74c3c;color:#fff;font-weight:700;box-shadow:0 4px 0 #922b21;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #922b21}
+#jump{background:#27ae60;box-shadow:0 4px 0 #145a32}
+.small{font-size:13px;padding:8px 14px;background:#fff;color:#123;box-shadow:0 3px 0 #999}
+#msg{min-height:22px;font-weight:700;color:#7b241c;margin-top:8px}
+footer{font-size:12px;color:#245;margin-top:10px;text-align:center;line-height:1.7;max-width:560px}
+</style></head><body>
+<h1>🔴 蹦球传说</h1>
+<div id="hud"><span id="lv">第1关</span><span id="rings">⭕ 0</span><span id="stars">⭐ 0</span><span id="score">分 0</span><span id="lives">❤️ 3</span></div>
+<canvas id="c" width="640" height="384"></canvas>
+<div id="msg"></div>
+<div id="btns"><button id="left">◀</button><button id="jump">跳</button><button id="right">▶</button></div>
+<div style="margin-top:10px;display:flex;gap:8px"><button class="small" id="restart">重开本关</button><button class="small" id="levels">选关</button><button class="small" id="about">关于</button></div>
+<footer>方向键/AD 移动，空格/W/↑ 跳跃；手机按按钮。收集圆环和星星，躲开尖刺与水坑，踩弹簧飞高，到达旗帜过关。<br>
+关于：致敬 Nokia《Bounce Tales》2.0.14（原版 jar 已验 MANIFEST）；本版 10 关为原创布局，未照搬原版专有地图数据。</footer>
+<script>
+"use strict";
+var TILE=32;
+// # 地面 = 平台 ^ 尖刺 ~ 水 S 弹簧 o 圆环 * 星星 G 旗帜 P 起点
+var LEVELS=[
+["                                        ",
+"                                        ",
+"                                        ",
+"                                        ",
+"                                        ",
+"          o       o        o            ",
+"                                        ",
+"        =====    =====    =====         ",
+"   o          o        o        o  *    ",
+" P                                      ",
+"################    ####################",
+"################    ####################"],
+["                                        ",
+"                                        ",
+"                                        ",
+"                                        ",
+"                                        ",
+"      o      o       o       o          ",
+"                                        ",
+"    =====  =====   =====   =====        ",
+"  o              o               o   *  ",
+" P    ^          ^                      ",
+"############   #############   #########",
+"############   #############   #########"],
+["                                        ",
+"                                        ",
+"                                        ",
+"                                        ",
+"            o         o                 ",
+"                                        ",
+"          =====     =====               ",
+"                                        ",
+"  o           o           o     o     * ",
+" P    ###       ^     ###      ^        ",
+"########################################",
+"########################################"],
+["                                        ",
+"                                        ",
+"                                        ",
+"                                        ",
+"      o        o        o        o      ",
+"                                        ",
+"    =====    =====    =====    =====    ",
+"                                        ",
+"  o                o               o *  ",
+" P       ~~~              ~~~           ",
+"########################################",
+"########################################"],
+["                                        ",
+"                                        ",
+"                                        ",
+"                 o                      ",
+"               =====                    ",
+"          o           o                 ",
+"        =====       =====               ",
+"                                        ",
+"  o                             o   *   ",
+" P     S      ^          S              ",
+"########################################",
+"########################################"],
+["                                        ",
+"                                        ",
+"                                        ",
+"                                        ",
+"     o     o      o     o      o        ",
+"                                        ",
+"   ===== =====  ===== =====  =====      ",
+"                                        ",
+" o           o            o      o  *   ",
+" P    ^        ###     ^        ###     ",
+"############   #############   #########",
+"############   #############   #########"],
+["                                        ",
+"                                        ",
+"                                        ",
+"                                        ",
+"        o        o        o             ",
+"                                        ",
+"      =====    =====    =====           ",
+"                                        ",
+"  o                              o  *   ",
+" P      ^^         ~~~        ^^        ",
+"#############   ############   #########",
+"#############   ############   #########"],
+["                                        ",
+"                                        ",
+"                    o                   ",
+"                  =====                 ",
+"             o         o                ",
+"           =====     =====              ",
+"      o                 o               ",
+"    =====             =====             ",
+"  o                        o  *         ",
+" P     S       ^      ###     S         ",
+"########################################",
+"########################################"],
+["                                        ",
+"                                        ",
+"                                        ",
+"                                        ",
+"    o      o       o      o      o      ",
+"                                        ",
+"  =====  =====   =====  =====  =====    ",
+"                                        ",
+" o                   o           o  *   ",
+" P   ^      ~~~     ^     ###    ~~~    ",
+"########################################",
+"########################################"],
+["                                        ",
+"                                        ",
+"                      o                 ",
+"                    =====               ",
+"               o         o              ",
+"             =====     =====            ",
+"        o                 o             ",
+"      =====             =====           ",
+"  o                        o *          ",
+" P     S       ^^    ###     ~~~   S    ",
+"#############   ############   #########",
+"#############   ############   #########"]
+];
+// 给每关末尾地面上放旗帜
+LEVELS=LEVELS.map(function(m){var r=m.slice();var row=r[9].split("");row[37]="G";r[9]=row.join("");return r;});
+var state={level:0,unlocked:0,score:0,best:0,lives:3,rings:0,stars:0,over:false,won:false,map:[],px:0,py:0,vx:0,vy:0,onGround:false,coyote:0,dead:0,time:0};
+try{var sv=JSON.parse(localStorage.getItem("bounce-tales")||"{}");state.unlocked=sv.unlocked||0;state.best=sv.best||0;}catch(e){}
+function save(){try{localStorage.setItem("bounce-tales",JSON.stringify({unlocked:state.unlocked,best:state.best}));}catch(e){}}
+function loadLevel(n){
+  state.level=n;state.map=LEVELS[n].map(function(r){return r.split("");});
+  state.vx=0;state.vy=0;state.dead=0;state.time=0;state.won=false;
+  for(var y=0;y<state.map.length;y++)for(var x=0;x<state.map[y].length;x++)
+    if(state.map[y][x]==="P"){state.px=x*TILE+4;state.py=y*TILE+4;state.map[y][x]=" ";}
+}
+function tileAt(tx,ty){
+  if(ty<0)return " "; if(ty>=state.map.length)return " ";
+  if(tx<0||tx>=state.map[0].length)return "#";
+  return state.map[ty][tx];
+}
+function solid(tx,ty,landing){var t=tileAt(tx,ty);return t==="#"||(landing&&t==="=");}
+function collide(){
+  var r=13,cx=state.px+r,cy=state.py+r;
+  // 横向
+  state.px+=state.vx;
+  var y0=Math.floor(state.py/TILE),y1=Math.floor((state.py+2*r-1)/TILE);
+  if(state.vx>0){var tx=Math.floor((state.px+2*r)/TILE);for(var y=y0;y<=y1;y++)if(solid(tx,y)){state.px=tx*TILE-2*r-0.01;state.vx=0;break;}}
+  if(state.vx<0){var tx2=Math.floor(state.px/TILE);for(var y2=y0;y2<=y1;y2++)if(solid(tx2,y2)){state.px=(tx2+1)*TILE+0.01;state.vx=0;break;}}
+  // 纵向
+  state.py+=state.vy;state.onGround=false;
+  var x0=Math.floor(state.px/TILE),x1=Math.floor((state.px+2*r-1)/TILE);
+  if(state.vy>=0){var ty=Math.floor((state.py+2*r)/TILE);for(var x=x0;x<=x1;x++)if(solid(x,ty,true)){state.py=ty*TILE-2*r-0.01;state.vy=0;state.onGround=true;break;}}
+  if(state.vy<0){var ty2=Math.floor(state.py/TILE);for(var x2=x0;x2<=x1;x2++)if(solid(x2,ty2)){state.py=(ty2+1)*TILE+0.01;state.vy=0;break;}}
+}
+function die(){state.lives--;state.dead=1;
+  if(state.lives<=0){state.over=true;}
+  else{var keep={rings:state.rings,stars:state.stars,score:state.score};loadLevel(state.level);state.rings=keep.rings;state.stars=keep.stars;state.score=keep.score;}
+}
+function step(inp){
+  if(state.over||state.won)return;
+  state.time++;
+  var speed=3.4;
+  if(inp.left)state.vx=-speed;else if(inp.right)state.vx=speed;else state.vx*=0.7;
+  if(state.onGround)state.coyote=6;else if(state.coyote>0)state.coyote--;
+  if(inp.jump&&state.coyote>0){state.vy=-11.5;state.coyote=0;state.onGround=false;}
+  state.vy=Math.min(state.vy+0.55,14);
+  collide();
+  var cx=state.px+13,cy=state.py+13,tx=Math.floor(cx/TILE),ty=Math.floor(cy/TILE);
+  var t=tileAt(tx,ty),below=tileAt(tx,Math.floor((state.py+26)/TILE));
+  if(t==="o"){state.map[ty][tx]=" ";state.rings++;state.score+=50;}
+  if(t==="*"){state.map[ty][tx]=" ";state.stars++;state.score+=200;}
+  if(t==="S"||below==="S"){if(state.vy>=0)state.vy=-16;}
+  if(t==="^"||below==="^"||t==="~"||below==="~"||state.py>13*TILE){die();return;}
+  if(t==="G"){state.won=true;state.score+=500+Math.max(0,300-state.time);
+    if(state.level+1<LEVELS.length&&state.unlocked<state.level+1)state.unlocked=state.level+1;
+    if(state.score>state.best)state.best=state.score;save();}
+}
+// ---- 浏览器部分 ----
+if(typeof document!=="undefined"){
+var cv=document.getElementById("c"),ctx=cv.getContext("2d");
+var keys={left:false,right:false,jump:false};
+function msg(s){document.getElementById("msg").textContent=s;}
+function hud(){
+  document.getElementById("lv").textContent="第"+(state.level+1)+"关 / 共10关";
+  document.getElementById("rings").textContent="⭕ "+state.rings;
+  document.getElementById("stars").textContent="⭐ "+state.stars;
+  document.getElementById("score").textContent="分 "+state.score;
+  document.getElementById("lives").textContent="❤️ "+Math.max(0,state.lives);
+}
+var camX=0,spin=0;
+function draw(){
+  ctx.clearRect(0,0,640,384);
+  camX=Math.max(0,Math.min(state.map[0].length*TILE-640,state.px-240));
+  // 远山
+  ctx.fillStyle="#b7dfa8";
+  for(var i=0;i<6;i++){ctx.beginPath();ctx.arc(i*140-(camX*0.3%140),384,110,Math.PI,0);ctx.fill();}
+  ctx.fillStyle="rgba(255,255,255,.9)";
+  for(var j=0;j<5;j++){var cx2=(j*180-(camX*0.5%180)+640)%640;ctx.beginPath();ctx.ellipse(cx2,50+(j%3)*26,34,13,0,0,7);ctx.fill();}
+  for(var y=0;y<state.map.length;y++)for(var x=0;x<state.map[y].length;x++){
+    var t=state.map[y][x],dx=x*TILE-camX,dy=y*TILE;
+    if(dx<-32||dx>640)continue;
+    if(t==="#"){ctx.fillStyle="#8a5a2b";ctx.fillRect(dx,dy,32,32);ctx.fillStyle="#4caf50";ctx.fillRect(dx,dy,32,9);}
+    else if(t==="="){ctx.fillStyle="#a9743f";ctx.fillRect(dx,dy+6,32,10);ctx.fillStyle="#4caf50";ctx.fillRect(dx,dy+6,32,4);}
+    else if(t==="^"){ctx.fillStyle="#78909c";ctx.beginPath();ctx.moveTo(dx+2,dy+32);ctx.lineTo(dx+10,dy+8);ctx.lineTo(dx+18,dy+32);ctx.lineTo(dx+24,dy+8);ctx.lineTo(dx+32,dy+32);ctx.fill();}
+    else if(t==="~"){ctx.fillStyle="#2196f3";ctx.fillRect(dx,dy+10,32,22);ctx.fillStyle="#bbdefb";ctx.fillRect(dx,dy+10,32,4);}
+    else if(t==="S"){ctx.fillStyle="#f39c12";ctx.fillRect(dx+4,dy+22,24,8);ctx.fillStyle="#e74c3c";ctx.fillRect(dx+4,dy+16,24,6);}
+    else if(t==="o"){ctx.strokeStyle="#f1c40f";ctx.lineWidth=4;ctx.beginPath();ctx.arc(dx+16,dy+16,9,0,7);ctx.stroke();}
+    else if(t==="*"){ctx.font="22px serif";ctx.fillText("⭐",dx+4,dy+24);}
+    else if(t==="G"){ctx.fillStyle="#555";ctx.fillRect(dx+14,dy-28,4,60);ctx.fillStyle="#e74c3c";ctx.beginPath();ctx.moveTo(dx+18,dy-28);ctx.lineTo(dx+42,dy-18);ctx.lineTo(dx+18,dy-8);ctx.fill();}
+  }
+  spin+=state.vx*0.04;
+  var bx=state.px+13-camX,by=state.py+13;
+  var g=ctx.createRadialGradient(bx-5,by-6,2,bx,by,14);
+  g.addColorStop(0,"#ff9a8a");g.addColorStop(1,"#c0392b");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(bx,by,13,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.7)";ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(bx,by,9,spin,spin+2.2);ctx.stroke();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(bx+4,by-3,3.4,0,7);ctx.fill();
+  ctx.fillStyle="#222";ctx.beginPath();ctx.arc(bx+5,by-3,1.7,0,7);ctx.fill();
+  if(state.won){ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(0,0,640,384);ctx.fillStyle="#fff";ctx.font="bold 34px sans-serif";ctx.textAlign="center";
+    ctx.fillText(state.level>=9?"🎉 全部通关！":"🎉 过关！",320,180);ctx.font="18px sans-serif";ctx.fillText("点任意处进入下一关",320,220);ctx.textAlign="left";}
+  if(state.over){ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(0,0,640,384);ctx.fillStyle="#fff";ctx.font="bold 32px sans-serif";ctx.textAlign="center";
+    ctx.fillText("球球累了…",320,180);ctx.font="18px sans-serif";ctx.fillText("点任意处重新开始",320,220);ctx.textAlign="left";}
+}
+function loop(){
+  if(!state.won&&!state.over)step(keys);
+  draw();hud();
+  requestAnimationFrame(loop);
+}
+loadLevel(Math.min(state.unlocked,9));loop();
+function next(){
+  if(state.won){if(state.level<9)loadLevel(state.level+1);else{state.score=0;state.rings=0;state.stars=0;state.lives=3;loadLevel(0);}msg("");}
+  else if(state.over){state.over=false;state.score=0;state.rings=0;state.stars=0;state.lives=3;loadLevel(state.level);msg("");}
+}
+cv.addEventListener("pointerdown",next);
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
+  if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
+  if(e.key==="ArrowUp"||e.key==="w"||e.key===" "){keys.jump=true;e.preventDefault();}
+});
+document.addEventListener("keyup",function(e){
+  if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
+  if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
+  if(e.key==="ArrowUp"||e.key==="w"||e.key===" ")keys.jump=false;
+});
+function bind(id,k){var el=document.getElementById(id);
+  el.addEventListener("pointerdown",function(e){e.preventDefault();keys[k]=true;});
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){el.addEventListener(ev,function(){keys[k]=false;});});}
+bind("left","left");bind("right","right");bind("jump","jump");
+document.getElementById("restart").onclick=function(){loadLevel(state.level);};
+document.getElementById("levels").onclick=function(){
+  var s=prompt("选关 1-"+(state.unlocked+1)+"（已解锁）",(state.level+1)+"");
+  var n=parseInt(s,10);if(n>=1&&n<=state.unlocked+1)loadLevel(n-1);};
+document.getElementById("about").onclick=function(){msg("Nokia Bounce Tales 2.0.14 复刻 · 10关原创布局 · 最高分 "+state.best);};
+}
+if(typeof module!=="undefined")module.exports={LEVELS:LEVELS,state:state,loadLevel:loadLevel,step:step,tileAt:tileAt,TILE:TILE};
+</script></body></html>
