@@ -1,37 +1,37 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智力方块 Fish Puzzle</title>
-<style>body{margin:0;background:#073b4c;color:#fff;font-family:sans-serif;text-align:center}canvas{background:#118ab2;max-width:96vw;height:auto;border:3px solid #ffd166;border-radius:10px;touch-action:none}button{font-size:18px;padding:10px 14px;margin:4px;border-radius:8px;border:0;background:#ffd166}h2{margin:8px}</style></head><body>
+<style>body{margin:0;background:#073b4c;color:#fff;font-family:sans-serif;text-align:center}canvas{background:#118ab2;max-width:96vw;height:auto;border:3px solid #ffd166;border-radius:10px;touch-action:none}button{font-size:18px;padding:12px 16px;margin:4px;border-radius:12px;border:0;background:linear-gradient(#ffe29a,#ffd166);box-shadow:0 3px 0 #b8860b;touch-action:manipulation}button:active{transform:translateY(2px)}#hud{font-size:18px;margin:6px}h2{margin:8px}</style></head><body>
 <h2>🐠 智力方块 Fish Puzzle</h2><div id="hud"></div><canvas id="c" width="480" height="400"></canvas>
-<div><button onclick="move(-1)">↑上</button><button onclick="move(1)">↓下</button><button onclick="rotate()">⟳旋转</button><button onclick="fire()">发射</button><button onclick="start()">重开</button></div>
+<div><button onclick="move(-1)">↑上</button><button onclick="move(1)">↓下</button><button onclick="rotate()">⟳旋转</button><button onclick="fire()">发射</button><button onclick="pause()">⏸暂停</button><button onclick="start()">重开</button></div>
 <p>方向键/数字键：2/8移动 4/6旋转 5/空格发射。填满矩形消除得分，别让右侧形状连到左边！</p>
 <p><small>关于：Nokia Puzzle 1.0.0 原版 jar 已验；关卡数值原创通行口径复刻。</small></p>
 <script>
 const W=12,H=10,SHAPES=[[[0,0],[1,0]],[[0,0],[0,1]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,0],[1,0],[0,1],[1,1]]];
-let grid,score,level,row,piece,next,over,timer,seed=7;
+let grid,score,level,row,piece,next,over,timer,seed=7,paused=false,best=+(localStorage.getItem('fishbest')||0);let AC;function beep(f){try{AC=AC||new(window.AudioContext||webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.09)}catch(e){}}function pause(){paused=!paused;draw()}
 function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
 function newPiece(){return SHAPES[Math.floor(rnd()*SHAPES.length)].map(p=>p.slice())}
 function start(){grid=Array.from({length:H},()=>Array(W).fill(0));score=0;level=1;row=4;piece=newPiece();next=newPiece();over=false;spawn();draw();clearInterval(timer);timer=setInterval(tick,2600)}
 function spawn(){for(let i=0;i<3;i++){let y=Math.floor(rnd()*H);grid[y][W-1]=2;if(rnd()<.6)grid[Math.min(H-1,y+1)][W-1]=2}}
 function move(d){row=Math.max(0,Math.min(H-2,row+d));draw()}
 function rotate(){piece=piece.map(([x,y])=>[y,-x]);let mx=Math.min(...piece.map(p=>p[0])),my=Math.min(...piece.map(p=>p[1]));piece=piece.map(([x,y])=>[x-mx,y-my]);draw()}
-function fire(){if(over)return;let maxx=Math.max(...piece.map(p=>p[0]));let x=0;
+function fire(){if(over||paused)return;beep(660);let maxx=Math.max(...piece.map(p=>p[0]));let x=0;
  outer:while(x+maxx<W-1){for(let [dx,dy] of piece){let yy=row+dy;if(yy>=H||grid[yy][x+dx+1])break outer} x++}
  for(let [dx,dy] of piece){let yy=row+dy;if(yy<H)grid[yy][x+dx]=1}
  clearRects();piece=next;next=newPiece();check();draw()}
-function clearRects(){let best=null;
+function clearRects(){let rect=null;
  for(let y1=0;y1<H;y1++)for(let y2=y1+1;y2<H;y2++)for(let x1=0;x1<W;x1++)for(let x2=x1+1;x2<W;x2++){
   let full=true,has=false;for(let y=y1;y<=y2&&full;y++)for(let x=x1;x<=x2;x++){if(!grid[y][x]){full=false;break}if(grid[y][x]==1)has=true}
-  if(full&&has){let a=(x2-x1+1)*(y2-y1+1);if(!best||a>best.a)best={x1,x2,y1,y2,a}}}
- if(best){for(let y=best.y1;y<=best.y2;y++)for(let x=best.x1;x<=best.x2;x++)grid[y][x]=0;score+=best.a*10;
+  if(full&&has){let a=(x2-x1+1)*(y2-y1+1);if(!rect||a>rect.a)rect={x1,x2,y1,y2,a}}}
+ if(rect){for(let y=rect.y1;y<=rect.y2;y++)for(let x=rect.x1;x<=rect.x2;x++)grid[y][x]=0;score+=rect.a*10;beep(880);
   if(score>=level*300&&level<5){level++;clearInterval(timer);timer=setInterval(tick,Math.max(900,2600-level*350))} }}
-function tick(){if(over)return;let ng=Array.from({length:H},()=>Array(W).fill(0));
+function tick(){if(over||paused)return;let ng=Array.from({length:H},()=>Array(W).fill(0));
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(grid[y][x]==2){if(x==0){over=true}else if(grid[y][x-1]==1){ng[y][x]=2}else ng[y][x-1]=2}else if(grid[y][x]==1&&!ng[y][x])ng[y][x]=1}
  grid=ng;if(rnd()<.8)spawn();check();draw()}
 function check(){if(grid.some(r=>r[0]==2))over=true}
 function draw(){let c=document.getElementById('c'),g=c.getContext('2d');g.clearRect(0,0,480,400);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){g.fillStyle=grid[y][x]==2?'#ef476f':grid[y][x]==1?'#ffd166':'rgba(255,255,255,.15)';g.fillRect(x*40+2,y*40+2,36,36)}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){g.fillStyle=grid[y][x]==2?'#ef476f':grid[y][x]==1?'#ffd166':'rgba(255,255,255,.15)';g.beginPath();g.roundRect(x*40+2,y*40+2,36,36,7);g.fill()}
  g.fillStyle='#06d6a0';piece.forEach(([dx,dy])=>g.fillRect(dx*40+6,(row+dy)*40+6,28,28));
- document.getElementById('hud').textContent=`分数 ${score} 关卡 ${level}/5 目标 ${level*300} 下一块 ${next.length}格 ${over?'游戏结束':''} ${score>=1500?'通关！':''}`;
- localStorage.setItem('fishpuzzle',JSON.stringify({score,level}))}
+ document.getElementById('hud').textContent=`分数 ${score} 最高 ${Math.max(best,score)} 关卡 ${level}/5 目标 ${level*300} 下一块 ${next.length}格 ${paused?'已暂停':''} ${over?'游戏结束':''} ${score>=1500?'通关！':''}`;
+ if(score>best){best=score;localStorage.setItem('fishbest',best)}localStorage.setItem('fishpuzzle',JSON.stringify({score,level}))}
 document.addEventListener('keydown',e=>{if(e.key=='ArrowUp'||e.key=='2')move(-1);if(e.key=='ArrowDown'||e.key=='8')move(1);if(e.key=='ArrowLeft'||e.key=='4'||e.key=='ArrowRight'||e.key=='6')rotate();if(e.key==' '||e.key=='5')fire()});
 start();
 </script></body></html>
