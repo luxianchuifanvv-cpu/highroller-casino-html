@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>热舞革命 DDR Mobius · 复刻</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#120826;color:#fff;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:center}
+#wrap{max-width:460px;margin:0 auto;padding:8px}
+h1{font-size:24px;margin:6px 0 2px;letter-spacing:2px;background:linear-gradient(90deg,#ff5da2,#ffd166,#4cc9f0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:12px;color:#cbb8ff;margin-bottom:6px}
+canvas{width:100%;max-width:420px;background:linear-gradient(#1b0f3a,#2a1052 60%,#170a30);border:2px solid #7b2ff7;border-radius:14px;touch-action:none}
+button{background:#3b1470;color:#fff;border:1px solid #9d4edd;border-radius:10px;padding:9px 12px;font-size:15px;margin:3px;cursor:pointer}
+button.on{background:#ff5da2;border-color:#ffd166;font-weight:700}
+button:disabled{opacity:.38}
+.row{display:flex;justify-content:center;flex-wrap:wrap;align-items:center}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:420px;margin:6px auto}
+#pads button{font-size:30px;padding:14px 0;border-radius:14px;background:#241047}
+#pads button:active,#pads button.held{background:#ff5da2}
+#powerBtn{background:#7b2ff7;font-weight:700}
+.panel{background:#1e0f42;border:1px solid #5a189a;border-radius:12px;padding:10px;margin:8px auto;max-width:420px;text-align:left;font-size:14px;line-height:1.65}
+.song{display:flex;justify-content:space-between;width:100%;text-align:left}
+.bar{height:8px;background:#33165e;border-radius:4px;overflow:hidden;display:inline-block;width:110px;vertical-align:middle}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#4cc9f0,#ff5da2)}
+#hud{font-size:14px;min-height:22px}
+#judge{font-size:26px;font-weight:900;min-height:34px;text-shadow:0 2px 8px #000}
+small{color:#cbb8ff}
+</style></head><body><div id="wrap">
+<h1>热舞革命</h1><div class="sub">DANCE DANCE REVOLUTION MOBIUS · 豆包复刻第30款</div>
+<div id="hud"></div><div id="judge"></div>
+<canvas id="cv" width="420" height="520"></canvas>
+<div id="pads">
+<button data-lane="0">◀</button><button data-lane="1">▼</button><button data-lane="2">▲</button><button data-lane="3">▶</button>
+</div>
+<div class="row"><button id="powerBtn">⚡ Dance Power（5）</button><button id="pauseBtn">⏸ 暂停</button></div>
+<div id="menu" class="panel"></div>
+<div class="panel"><b>玩法</b>：箭头升到顶部判定圈时按对应方向（触屏四键 / 方向键 / 数字键 4·8·2·6，专家双踩可用 1·3·7·9）。绿色冻结箭头要<b>按住</b>到尾，提前松开判 N.G.。踩准积攒 Dance Power，按 5 释放。Dance Gauge 耗尽失败；街机连打三首，练习模式不会输。<br>
+<button onclick="showAbout()">关于</button><span id="about"></span></div>
+</div>
+<script>
+"use strict";
+// lanes: 0 left 1 down 2 up 3 right (DDR order)
+const SONGS=[
+ {name:"霓虹开场 Neon Kickoff",bpm:118,root:57,mode:0,seed:11},
+ {name:"午夜电台 Midnight Radio",bpm:126,root:55,mode:1,seed:23},
+ {name:"彩虹跑道 Rainbow Runway",bpm:134,root:60,mode:0,seed:37},
+ {name:"地下铁派对 Subway Party",bpm:142,root:53,mode:1,seed:41},
+ {name:"激光雨 Laser Rain",bpm:150,root:59,mode:0,seed:53},
+ {name:"终幕烟花 Finale Fireworks",bpm:160,root:62,mode:1,seed:67}];
+const DIFFS=["BASIC","DIFFICULT","EXPERT"];
+const POWERS=[
+ {id:"none",name:"NONE 不用",cost:0,desc:"不带 Dance Power。"},
+ {id:"life",name:"LIFE SAVER",cost:30,desc:"8秒内回血翻倍、扣血减半。"},
+ {id:"score2",name:"SCORE 2X",cost:40,desc:"8秒得分×2。"},
+ {id:"easy",name:"EASY STEPPER",cost:40,desc:"8秒判定窗变宽。"},
+ {id:"lane",name:"LANE ERASER",cost:50,desc:"消除接下来8秒两列箭头。"},
+ {id:"screen",name:"SCREEN ERASER",cost:60,desc:"清除屏上箭头并得分。"},
+ {id:"auto",name:"AUTO STEPPER",cost:70,desc:"8秒自动踩踏。"},
+ {id:"score4",name:"SCORE 4X",cost:80,desc:"8秒得分×4。"}];
+const BEATS=72; // chart length in beats
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function chartFor(si,diff){
+ const s=SONGS[si],r=rng(s.seed*97+diff*1313),spb=60/s.bpm,notes=[];let last=-1;
+ const pBeat=[.72,.92,1][diff],pHalf=[0,.34,.68][diff],pDouble=[0,.16,.34][diff],pFreeze=[.07,.09,.11][diff];
+ function lane(){let l;do{l=(r()*4)|0}while(l===last&&r()<.7);last=l;return l}
+ for(let b=4;b<BEATS-2;b++){
+  if(r()<pBeat){const l=lane(),fr=r()<pFreeze;
+   notes.push({beat:b,time:b*spb,lane:l,dur:fr?2:0,hit:false,judged:false,holding:false,done:false});
+   if(!fr&&r()<pDouble){let l2=(l+1+((r()*3)|0))%4;notes.push({beat:b,time:b*spb,lane:l2,dur:0,hit:false,judged:false,holding:false,done:false})}}
+  if(r()<pHalf){const l=lane();notes.push({beat:b+.5,time:(b+.5)*spb,lane:l,dur:0,hit:false,judged:false,holding:false,done:false});
+   if(diff===2&&r()<.18){let l2=(l+1+((r()*3)|0))%4;notes.push({beat:b+.5,time:(b+.5)*spb,lane:l2,dur:0,hit:false,judged:false,holding:false,done:false})}}
+ }
+ notes.sort((a,b)=>a.time-b.time||a.lane-b.lane);
+ return notes;
+}
+function groove(si,diff){const n=chartFor(si,diff),spb=60/SONGS[si].bpm;
+ const perBeat={};let doubles=0,freezes=0,chaos=0;
+ for(const x of n){perBeat[x.beat]=(perBeat[x.beat]||0)+1;if(x.dur)freezes++;if(x.beat%1)chaos++}
+ for(const k in perBeat)if(perBeat[k]>1)doubles+=perBeat[k];
+ const peak=Math.max(...Object.values(perBeat));
+ const cap=v=>Math.max(4,Math.min(100,Math.round(v)));
+ return{stream:cap(n.length/BEATS*95),voltage:cap(peak*38+(diff*14)),air:cap(doubles/Math.max(1,n.length)*260),freeze:cap(freezes*11),chaos:cap(chaos/Math.max(1,n.length)*190),notes:n.length};
+}
+// ---- save ----
+let save={powers:["none","life","score2"],expert:false,slow:false,fast:false,remix:false,best:{},clears:0};
+try{const s=localStorage.getItem("ddr-mobius-save");if(s)save=Object.assign(save,JSON.parse(s))}catch(e){}
+function persist(){try{localStorage.setItem("ddr-mobius-save",JSON.stringify(save))}catch(e){}}
+// ---- state ----
+const S={screen:"menu",mode:"arcade",song:0,diff:0,power:"none",speed:1,remix:false,
+ playing:false,paused:false,time:0,notes:[],score:0,combo:0,maxCombo:0,gauge:50,meter:0,
+ counts:{perfect:0,great:0,good:0,almost:0,miss:0,ng:0,ok:0},held:[false,false,false,false],
+ fx:null,fxUntil:0,arcadeQueue:[],arcadeIdx:0,arcadeScore:0,result:null,lastJudge:"",beatPlayed:-1,failed:false};
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d");
+let AC=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function tone(f,t0,dur,type,vol){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);o.connect(g).connect(AC.destination);o.start(t0);o.stop(t0+dur)}
+function playBeat(b){if(!AC)return;const s=SONGS[S.song],t=AC.currentTime+.02;
+ const scale=s.mode?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],shift=S.remix?5:0;
+ const mf=m=>440*Math.pow(2,(m-69)/12);
+ if(b%1===0){tone(120,t,.12,"sine",.5);tone(mf(s.root-12+scale[(b/2|0)%7]+shift),t,.22,S.remix?"square":"triangle",.20)}
+ else tone(6000,t,.03,"square",.05);
+ if(b%2===0){const seq=[0,2,4,7,4,2,5,4];tone(mf(s.root+12+scale[seq[(b/2|0)%8]%7]+shift),t,.18,S.remix?"sawtooth":"square",.10)}}
+function judgeWindow(){return (S.fx==="easy"&&S.time<S.fxUntil)?.34:.22}
+function mult(){if(S.time<S.fxUntil){if(S.fx==="score2")return 2;if(S.fx==="score4")return 4}return 1}
+function applyJudge(kind,note){
+ S.counts[kind]++;S.lastJudge=kind.toUpperCase();
+ const base={perfect:1000,great:700,good:400,almost:100,miss:0}[kind]||0;
+ S.score+=Math.round(base*mult()*(1+Math.min(S.combo,100)/200));
+ const life=S.fx==="life"&&S.time<S.fxUntil;
+ let g={perfect:2.2,great:1.6,good:.7,almost:-2,miss:-4.5}[kind]||0;
+ if(g>0&&life)g*=2;if(g<0&&life)g/=2;
+ S.gauge=Math.max(0,Math.min(100,S.gauge+g));
+ if(kind==="perfect"||kind==="great"||kind==="good"){S.combo++;S.maxCombo=Math.max(S.maxCombo,S.combo);
+   S.meter=Math.min(100,S.meter+(kind==="perfect"?4:kind==="great"?3:2))}
+ else S.combo=0;
+ if(note){note.judged=true;note.hit=kind!=="miss"&&kind!=="almost"}
+}
+function press(lane){
+ S.held[lane]=true;syncPads();
+ if(!S.playing||S.paused)return;
+ const w=judgeWindow();let best=null,bd=1e9;
+ for(const n of S.notes){if(n.lane!==lane||n.judged)continue;const d=Math.abs(n.time-S.time);if(d<bd){bd=d;best=n}}
+ if(!best||bd>w)return;
+ const scale=S.fx==="easy"&&S.time<S.fxUntil?1.55:1;
+ const kind=bd<=.05*scale?"perfect":bd<=.10*scale?"great":bd<=.16*scale?"good":"almost";
+ applyJudge(kind,best);
+ if(best.dur&&kind!=="almost")best.holding=true;
+}
+function release(lane){
+ S.held[lane]=false;syncPads();
+ if(!S.playing)return;
+ for(const n of S.notes)if(n.lane===lane&&n.holding&&!n.done){
+   const spb=60/SONGS[S.song].bpm/S.speed;
+   if(S.time<n.time+n.dur*spb-.12){n.done=true;n.holding=false;S.counts.ng++;S.combo=0;
+     S.gauge=Math.max(0,S.gauge-3);S.lastJudge="N.G.!"} }
+}
+function activatePower(){
+ const p=POWERS.find(x=>x.id===S.power);if(!p||p.id==="none"||!S.playing)return false;
+ if(S.meter<p.cost)return false;
+ S.meter-=p.cost;S.fx=p.id;S.fxUntil=S.time+8;S.lastJudge=p.name+"!";
+ if(p.id==="lane"){const lanes=[(Math.random()*4)|0];let l2;do{l2=(Math.random()*4)|0}while(l2===lanes[0]);lanes.push(l2);
+   for(const n of S.notes)if(!n.judged&&lanes.includes(n.lane)&&n.time>=S.time&&n.time<S.time+8){n.judged=true;n.erased=true}}
+ if(p.id==="screen"){for(const n of S.notes)if(!n.judged&&n.time>=S.time&&n.time<S.time+2.2){n.judged=true;n.erased=true;S.score+=300*mult()}}
+ return true;
+}
+function startSong(si,diff,mode,power){
+ S.song=si;S.diff=diff;S.mode=mode||S.mode;S.power=power||S.power;
+ S.notes=chartFor(si,diff);const spb=60/SONGS[si].bpm/S.speed;
+ for(const n of S.notes)n.time=n.beat*spb;
+ S.playing=true;S.paused=false;S.failed=false;S.time=-1.2;S.score=0;S.combo=0;S.maxCombo=0;
+ S.gauge=50;S.meter=0;S.fx=null;S.fxUntil=0;S.beatPlayed=-1;S.result=null;S.screen="play";
+ S.counts={perfect:0,great:0,good:0,almost:0,miss:0,ng:0,ok:0};S.held=[false,false,false,false];
+ audio();renderMenu();
+}
+function grade(){const t=S.notes.length||1;
+ const acc=(S.counts.perfect+S.counts.great*.8+S.counts.good*.5+S.counts.almost*.2)/t;
+ if(S.failed)return"E";
+ return acc>=.95?"SS":acc>=.88?"S":acc>=.78?"A":acc>=.65?"B":acc>=.5?"C":acc>=.35?"D":"E"}
+function finishSong(){
+ S.playing=false;const g=grade(),cleared=!S.failed;
+ S.result={song:S.song,diff:S.diff,score:S.score,grade:g,cleared,maxCombo:S.maxCombo,counts:{...S.counts},unlocks:[]};
+ if(cleared){
+  save.clears++;
+  const next=POWERS.find(p=>!save.powers.includes(p.id));
+  if(next){save.powers.push(next.id);S.result.unlocks.push("Dance Power: "+next.name)}
+  if(S.diff===1&&!save.expert){save.expert=true;S.result.unlocks.push("EXPERT 难度")}
+  const key=S.song+"-"+S.diff;
+  if(!save.best[key]||S.score>save.best[key].score)save.best[key]={score:S.score,grade:g};
+ }
+ if(S.mode==="arcade"){
+  S.arcadeScore+=S.score;
+  if(cleared&&S.arcadeIdx>=2){ // arcade clear
+   for(const m of["slow","fast","remix"])if(!save[m]){save[m]=true;S.result.unlocks.push(m.toUpperCase()+" MODE")}
+   S.result.arcadeDone=true;S.result.arcadeScore=S.arcadeScore;
+  }
+ }
+ persist();S.screen="result";renderMenu();
+}
+function nextArcade(){
+ if(S.arcadeIdx>=2||S.failed)return false;
+ S.arcadeIdx++;startSong(S.arcadeQueue[S.arcadeIdx],S.diff,"arcade",S.power);return true;
+}
+function startArcade(si,diff,power){
+ const rest=SONGS.map((_,i)=>i).filter(i=>i!==si);
+ // deterministic-ish shuffle
+ for(let i=rest.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[rest[i],rest[j]]=[rest[j],rest[i]]}
+ S.arcadeQueue=[si,rest[0],rest[1]];S.arcadeIdx=0;S.arcadeScore=0;
+ startSong(si,diff,"arcade",power);
+}
+function step(dt){
+ if(!S.playing||S.paused)return;
+ S.time+=dt;
+ const s=SONGS[S.song],spb=60/s.bpm/S.speed;
+ const beat=S.time/spb;
+ if(beat>=0&&Math.floor(beat*2)>S.beatPlayed){S.beatPlayed=Math.floor(beat*2);playBeat(S.beatPlayed/2)}
+ const auto=S.fx==="auto"&&S.time<S.fxUntil;
+ for(const n of S.notes){
+  if(n.holding&&!n.done){
+   if(S.time>=n.time+n.dur*spb){n.done=true;n.holding=false;S.counts.ok++;S.score+=500*mult();
+     S.gauge=Math.min(100,S.gauge+2);S.lastJudge="O.K.!"}
+   continue;
+  }
+  if(n.judged)continue;
+  if(auto&&S.time>=n.time){applyJudge("great",n);if(n.dur){n.holding=true;S.held[n.lane]=true}
+    if(n.dur&&S.time>=n.time+n.dur*spb){} continue}
+  if(auto&&n.dur&&n.holding){}
+  if(S.time>n.time+judgeWindow())applyJudge("miss",n);
+ }
+ // auto-held freezes release
+ if(auto)for(const n of S.notes)if(n.done&&n.dur)S.held[n.lane]=S.notes.some(m=>m.holding&&m.lane===n.lane);
+ if(S.gauge<=0&&S.mode!=="practice"&&S.time>0){S.failed=true;finishSong();return}
+ if(S.time>(BEATS+1)*spb)finishSong();
+}
+// ---- drawing ----
+const ARROWS=["◀","▼","▲","▶"],COLORS=["#4cc9f0","#ffd166","#06d6a0","#ff5da2"];
+function draw(){
+ ctx.clearRect(0,0,420,520);
+ for(let l=0;l<4;l++){const x=60+l*80;
+  ctx.fillStyle=S.held[l]?"rgba(255,93,162,.25)":"rgba(255,255,255,.05)";ctx.fillRect(x-34,0,68,520);
+  ctx.font="44px sans-serif";ctx.textAlign="center";ctx.fillStyle="#8d7bb8";
+  ctx.fillText(ARROWS[l],x,64);
+  if(S.held[l]){ctx.fillStyle=COLORS[l];ctx.fillText(ARROWS[l],x,64)}}
+ // gauges
+ ctx.fillStyle="#33165e";ctx.fillRect(10,8,400,12);ctx.fillRect(10,24,400,8);
+ ctx.fillStyle=S.gauge>30?"#06d6a0":"#ef476f";ctx.fillRect(10,8,400*S.gauge/100,12);
+ ctx.fillStyle="#ffd166";ctx.fillRect(10,24,400*S.meter/100,8);
+ ctx.font="11px sans-serif";ctx.fillStyle="#fff";ctx.textAlign="left";
+ ctx.fillText("DANCE GAUGE",12,18);ctx.fillText("POWER",12,32);
+ if(S.playing||S.screen==="result"){
+  const spb=60/SONGS[S.song].bpm/S.speed,pxPerBeat=150;
+  for(const n of S.notes){
+   if(n.judged&&!n.holding)continue;
+   const beats=(n.time-S.time)/spb;if(beats>3.4||beats<-1)continue;
+   const x=60+n.lane*80,y=52+beats*pxPerBeat;
+   if(n.dur){ctx.fillStyle=n.holding?"#7bf1a8":"#2ec4b6";
+     ctx.fillRect(x-10,y,20,n.dur*pxPerBeat)}
+   ctx.font="46px sans-serif";ctx.textAlign="center";ctx.fillStyle=n.dur?"#7bf1a8":COLORS[n.lane];
+   ctx.fillText(ARROWS[n.lane],x,y+16);
+  }
+  ctx.font="bold 20px sans-serif";ctx.fillStyle="#fff";ctx.textAlign="center";
+  if(S.combo>1)ctx.fillText(S.combo+" COMBO",210,300);
+  if(S.time<0)ctx.fillText("READY…",210,260);
+ }
+ $("hud").textContent=S.playing?`${SONGS[S.song].name} · ${DIFFS[S.diff]} · 分数 ${S.score}`:"";
+ $("judge").textContent=S.playing?S.lastJudge:"";
+ $("judge").style.color={PERFECT:"#ffd166",GREAT:"#06d6a0",GOOD:"#4cc9f0",ALMOST:"#cbb8ff",MISS:"#ef476f"}[S.lastJudge]||"#fff";
+}
+function syncPads(){document.querySelectorAll("#pads button").forEach(b=>b.classList.toggle("held",S.held[+b.dataset.lane]))}
+// ---- menu UI ----
+let sel={song:0,diff:0,mode:"arcade",power:"none"};
+function renderMenu(){
+ const m=$("menu");
+ if(S.screen==="result"&&S.result){const r=S.result,c=r.counts;
+  m.innerHTML=`<b>${r.cleared?"CLEARED!":"FAILED"}</b> ${SONGS[r.song].name}（${DIFFS[r.diff]}）<br>
+  评级 <b style="font-size:30px;color:#ffd166">${r.grade}</b> 分数 ${r.score} 最大连击 ${r.maxCombo}<br>
+  PERFECT ${c.perfect} · GREAT ${c.great} · GOOD ${c.good} · ALMOST ${c.almost} · MISS ${c.miss} · 冻结OK ${c.ok} · N.G. ${c.ng}
+  ${r.unlocks.length?"<br>🔓 解锁："+r.unlocks.join("、"):""}
+  ${r.arcadeDone?`<br>🏆 街机三曲完成！总分 ${r.arcadeScore}`:""}
+  <div class="row">${S.mode==="arcade"&&r.cleared&&S.arcadeIdx<2?`<button onclick="nextArcade()">下一首（${S.arcadeIdx+2}/3）▶</button>`:""}
+  <button onclick="S.screen='menu';renderMenu()">回选歌</button></div>`;
+  return}
+ if(S.screen==="play"){m.innerHTML=`<small>${S.mode==="arcade"?`街机第 ${S.arcadeIdx+1}/3 首`:"练习模式（不会输）"} · Dance Power：${POWERS.find(p=>p.id===S.power).name}${S.speed!==1?" · 速度×"+S.speed:""}${S.remix?" · REMIX":""}</small>`;return}
+ const g=groove(sel.song,sel.diff);
+ m.innerHTML=`
+ <div class="row"><button class="${sel.mode==="arcade"?"on":""}" onclick="sel.mode='arcade';renderMenu()">🕹 街机（三曲）</button>
+ <button class="${sel.mode==="practice"?"on":""}" onclick="sel.mode='practice';renderMenu()">🎧 练习</button></div>
+ ${SONGS.map((s,i)=>`<button class="song ${sel.song===i?"on":""}" onclick="sel.song=${i};renderMenu()"><span>${i+1}. ${s.name}</span><span>${s.bpm} BPM</span></button>`).join("")}
+ <div class="row">${DIFFS.map((d,i)=>`<button class="${sel.diff===i?"on":""}" ${i===2&&!save.expert?"disabled":""} onclick="sel.diff=${i};renderMenu()">${d}${i===2&&!save.expert?" 🔒":""}</button>`).join("")}</div>
+ <div>Groove Gauge（${g.notes} 箭头）<br>
+ STREAM <span class="bar"><i style="width:${g.stream}%"></i></span> VOLTAGE <span class="bar"><i style="width:${g.voltage}%"></i></span><br>
+ AIR <span class="bar"><i style="width:${g.air}%"></i></span> FREEZE <span class="bar"><i style="width:${g.freeze}%"></i></span>
+ CHAOS <span class="bar"><i style="width:${g.chaos}%"></i></span></div>
+ <div>Dance Power：${POWERS.map(p=>`<button class="${sel.power===p.id?"on":""}" ${save.powers.includes(p.id)?"":"disabled"} title="${p.desc}" onclick="sel.power='${p.id}';renderMenu()">${p.name}${save.powers.includes(p.id)?"":" 🔒"}</button>`).join("")}</div>
+ <div class="row">
+ <button class="${S.speed===0.8?"on":""}" ${save.slow?"":"disabled"} onclick="S.speed=S.speed===0.8?1:0.8;renderMenu()">SLOW${save.slow?"":" 🔒"}</button>
+ <button class="${S.speed===1.25?"on":""}" ${save.fast?"":"disabled"} onclick="S.speed=S.speed===1.25?1:1.25;renderMenu()">FAST${save.fast?"":" 🔒"}</button>
+ <button class="${S.remix?"on":""}" ${save.remix?"":"disabled"} onclick="S.remix=!S.remix;renderMenu()">REMIX${save.remix?"":" 🔒"}</button></div>
+ <div class="row"><button style="font-size:19px;background:#ff5da2" onclick="go()">▶ 开始跳舞</button></div>
+ <small>通关解锁 Dance Power；通关 DIFFICULT 解锁 EXPERT；街机三曲通关解锁 SLOW/FAST/REMIX。已通关 ${save.clears} 首。</small>`;
+}
+function go(){audio();if(sel.mode==="arcade")startArcade(sel.song,sel.diff,sel.power);
+ else startSong(sel.song,sel.diff,"practice",sel.power)}
+function showAbout(){$("about").innerHTML=`<br><small>原版：Konami《Dance Dance Revolution Mobius》（2008，Connect2Media 移植），jar 已验 MANIFEST（MIDlet-Name: DDR Mobius）。本复刻保留四键+冻结箭头、判定与评级、Dance Gauge/Power 七种技能、街机三曲、练习模式、Groove Gauge 五维与解锁流程；6 首曲目为原创合成、谱面程序生成、数值按通行口径补齐，未照搬原版曲目与谱面数据。联网下载曲包未复刻。</small>`}
+// ---- input ----
+document.querySelectorAll("#pads button").forEach(b=>{const l=+b.dataset.lane;
+ b.addEventListener("pointerdown",e=>{e.preventDefault();audio();press(l)});
+ b.addEventListener("pointerup",()=>release(l));b.addEventListener("pointerleave",()=>release(l));
+ b.addEventListener("pointercancel",()=>release(l))});
+$("powerBtn").onclick=()=>activatePower();
+$("pauseBtn").onclick=()=>{if(S.playing){S.paused=!S.paused;S.lastJudge=S.paused?"PAUSE":""}};
+const KEYMAP={ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3,"4":0,"8":1,"2":2,"6":3};
+const DIAG={"1":[2,0],"3":[2,3],"7":[1,0],"9":[1,3]}; // 原版斜角键 1=上左 3=上右 7=下左 9=下右
+window.addEventListener("keydown",e=>{if(e.repeat)return;
+ if(KEYMAP[e.key]!==undefined){e.preventDefault();press(KEYMAP[e.key])}
+ else if(DIAG[e.key])DIAG[e.key].forEach(press);
+ else if(e.key==="5"||e.key===" ")activatePower();
+ else if(e.key==="p"||e.key==="P")$("pauseBtn").click()});
+window.addEventListener("keyup",e=>{
+ if(KEYMAP[e.key]!==undefined)release(KEYMAP[e.key]);
+ else if(DIAG[e.key])DIAG[e.key].forEach(release)});
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);draw();requestAnimationFrame(loop)}
+renderMenu();requestAnimationFrame(loop);
+window.__game={state:S,songs:SONGS,powers:POWERS,chartFor,groove,startSong,startArcade,nextArcade,step,press,release,activatePower,save:()=>save,grade};
+</script></body></html>
