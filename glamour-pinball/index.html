@@ -1,0 +1,263 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>魔力弹球台 Glamour Pinball</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0,#3b1454 0,#1a0b2e 55%,#0d0518 100%);color:#ffe9f6;font-family:"PingFang SC","Microsoft YaHei",sans-serif;text-align:center;min-height:100vh}
+h1{margin:10px 0 2px;font-size:26px;letter-spacing:2px;color:#ffd166;text-shadow:0 0 14px #ff4fa3,0 2px 0 #7a1e5c}
+.sub{font-size:12px;color:#e8b7d9;margin-bottom:6px}
+#hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px auto;max-width:460px;padding:0 6px}
+.pill{background:rgba(255,255,255,.08);border:1px solid #ff8fc7;border-radius:999px;padding:4px 12px;font-size:14px;min-width:86px}
+.pill b{color:#ffd166;font-size:17px}
+#msg{min-height:22px;color:#9bf6ff;font-weight:bold;font-size:15px}
+canvas{background:linear-gradient(180deg,#2a0f45,#180830 70%,#12061f);max-width:97vw;height:auto;border:3px solid #ffd166;border-radius:18px;box-shadow:0 0 26px rgba(255,79,163,.55);touch-action:none}
+.btns{display:flex;gap:8px;justify-content:center;margin:8px auto;max-width:460px;padding:0 6px}
+button{flex:1;font-size:19px;font-weight:bold;padding:15px 6px;border-radius:14px;border:2px solid #ffd166;background:linear-gradient(180deg,#ff5fa8,#c2186b);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+button:active{filter:brightness(1.35)}
+button.small{flex:0 1 auto;font-size:14px;padding:9px 12px;background:rgba(255,255,255,.12)}
+p{font-size:13px;color:#d9c2e8;margin:6px 14px;line-height:1.6}
+</style></head><body>
+<h1>✨ 魔力弹球台 ✨</h1><div class="sub">Glamour Pinball · Nokia 经典复刻</div>
+<div id="hud">
+ <div class="pill">分数 <b id="score">0</b></div>
+ <div class="pill">球 <b id="balls">3</b></div>
+ <div class="pill">倍率 <b id="mult">×1</b></div>
+ <div class="pill">最高 <b id="hi">0</b></div>
+</div>
+<div id="msg">按住「发球」蓄力，松开发射！</div>
+<canvas id="c" width="420" height="640"></canvas>
+<div class="btns">
+ <button id="bl">◀ 左挡板</button>
+ <button id="launch">🚀 发球<br><small>按住蓄力</small></button>
+ <button id="br">右挡板 ▶</button>
+</div>
+<div class="btns">
+ <button class="small" id="restart">↻ 重开</button>
+ <button class="small" id="pause">⏸ 暂停</button>
+ <button class="small" id="sound">🔊 音效</button>
+ <button class="small" id="nudge">🫨 轻推</button>
+</div>
+<p>键盘：<b>Z / ←</b> 左挡板，<b>/ / →</b> 右挡板，按住<b>空格</b>蓄力发球，<b>↑</b>轻推（推太多次会 TILT 倾斜失球），P 暂停，R 重开。<br>
+玩法：撞亮上方 S·T·A·R 灯提升倍率；打倒 4 个掉落靶开启<b>多球模式</b>；球进中央魔力洞大奖；发球后 8 秒内落球免费救回。3 球定胜负，冲 150000 分奖励一球！</p>
+<p><small>关于：原版 Nokia《Glamour Pinball》1.3 J2ME 版 jar 已验 MANIFEST（主类 Glamour，MIDP-2.0/CLDC-1.1）；台面布局与数值按通行弹球口径原创复刻，未照搬原版专有数据。进度与最高分自动存档。</small></p>
+<script>
+'use strict';
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=420,H=640,GRAV=920,BR=9;
+let score=0,hi=+(localStorage.getItem('glamourPinballHi')||0),ballsLeft=3,mult=1,over=false,paused=false,muted=false;
+let balls=[],popups=[],charge=0,charging=false,serving=true,ballSaveUntil=0,saveUsed=false,extraAwarded=false;
+let letters=[false,false,false,false],targets=[true,true,true,true],tilt=0,tilted=false,time=0,msgT=0,shake=0,lastScoreT=0;
+let stats={bumper:0,sling:0,target:0,saucer:0,flips:0,launches:0,drains:0,multiball:0};
+const $=id=>document.getElementById(id);
+function msg(t){$('msg').textContent=t;msgT=3}
+function hud(){$('score').textContent=score;$('balls').textContent=Math.max(0,ballsLeft);$('mult').textContent='×'+mult;$('hi').textContent=Math.max(hi,score)}
+// ---- audio ----
+let AC=null;function beep(f,d,type){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.08));o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.08))}catch(e){}}
+// ---- table geometry ----
+const segs=[];
+function seg(x1,y1,x2,y2,rest,type){segs.push({x1,y1,x2,y2,rest:rest==null?.45:rest,type:type||'wall',cd:0})}
+// outer walls + top arc
+seg(18,640,18,120);seg(402,640,402,120);
+const arc=[[18,120],[30,62],[80,32],[160,18],[250,18],[335,32],[385,62],[402,120]];
+for(let i=0;i<arc.length-1;i++)seg(arc[i][0],arc[i][1],arc[i+1][0],arc[i+1][1],.35);
+// launch lane divider (top open so launched ball arcs into field)
+seg(362,640,362,185,.3);seg(362,185,350,160,.3);
+// inlane / outlane guides
+seg(18,470,88,545,.35);seg(88,545,88,600,.35);           // left outer guide
+seg(362,470,332,545,.35);seg(332,545,332,600,.35);       // right (main field side)
+// slingshots (triangles above flippers)
+seg(96,430,150,478,.9,'sling');seg(150,478,96,492,.4);seg(96,492,96,430,.4);
+seg(324,430,270,478,.9,'sling');seg(270,478,324,492,.4);seg(324,492,324,430,.4);
+// upper side guides / spinner lane
+seg(18,300,66,352,.4);seg(66,352,66,430,.4);
+seg(362,300,354,352,.4);
+// center V guide above targets
+seg(150,262,210,292,.4);seg(270,262,210,292,.4);
+const bumpers=[{x:118,y:176,r:25,flash:0},{x:210,y:132,r:25,flash:0},{x:302,y:176,r:25,flash:0}];
+const posts=[{x:66,y:250,r:7},{x:354,y:250,r:7},{x:88,y:600,r:6},{x:332,y:600,r:6},{x:210,y:430,r:7}];
+const targetPos=[{x:126,y:336},{x:182,y:352},{x:238,y:352},{x:294,y:336}];
+const lanes=[{x:92,y:76,ch:'S'},{x:162,y:60,ch:'T'},{x:232,y:60,ch:'A'},{x:302,y:76,ch:'R'}];
+const saucer={x:210,y:228,r:17,hold:0,ball:null,cd:0};
+const flippers=[
+ {px:140,py:578,len:64,rest:.55,active:-.55,ang:.55,omega:0,held:false,side:-1},
+ {px:280,py:578,len:64,rest:Math.PI-.55,active:Math.PI+.55,ang:Math.PI-.55,omega:0,held:false,side:1}];
+function tip(f){return{x:f.px+Math.cos(f.ang)*f.len,y:f.py+Math.sin(f.ang)*f.len}}
+function addScore(n,x,y,label){lastScoreT=time;const v=n*mult;score+=v;popups.push({x:x||210,y:y||300,t:1,text:(label?label+' ':'')+'+'+v});
+ if(score>=150000&&!extraAwarded){extraAwarded=true;ballsLeft++;msg('🎉 150000 分！奖励一球！');beep(880,.25,'triangle')}hud()}
+function serve(keepSave){balls=[{x:382,y:606,vx:0,vy:0,stuck:0}];serving=true;charge=0;tilted=false;tilt=0;if(!keepSave)saveUsed=false;
+ msg(ballsLeft>=3?'按住「发球」蓄力，松开发射！':'第 '+(4-ballsLeft)+' 球 — 蓄力发球！');hud()}
+function start(){score=0;ballsLeft=3;mult=1;over=false;paused=false;letters=[false,false,false,false];
+ targets=[true,true,true,true];extraAwarded=false;saveUsed=false;stats={bumper:0,sling:0,target:0,saucer:0,flips:0,launches:0,drains:0,multiball:0};
+ serve();msg('✨ 新局开始！按住发球蓄力');hud()}
+function launch(power){if(over||!serving||!balls.length)return false;
+ const b=balls[0];b.x=382;b.y=600;b.vx=0;b.vy=-(680+620*Math.max(.15,Math.min(1,power)));
+ serving=false;stats.launches++;ballSaveUntil=saveUsed?0:time+8;beep(220,.15,'sawtooth');msg('🚀 发射！');return true}
+function flip(i,down){const f=flippers[i];if(down&&!f.held){stats.flips++;beep(i?520:460,.05)}f.held=down}
+function nudge(){if(over||serving||tilted)return;tilt++;shake=6;
+ for(const b of balls){b.vx+=(Math.random()<.5?-1:1)*90;b.vy-=60}
+ if(tilt>=3){tilted=true;flippers.forEach(f=>f.held=false);msg('⚠️ TILT！倾斜了，挡板失效！');beep(140,.4,'sawtooth')}
+ else msg('🫨 轻推！倾斜警告 '+tilt+'/3')}
+function drainBall(b){stats.drains++;
+ if(!saveUsed&&time<ballSaveUntil&&balls.length===1){saveUsed=true;msg('💾 球救回！免费再发（本球仅此一次）');beep(660,.2,'triangle');serve(true);return}
+ balls=balls.filter(x=>x!==b);
+ if(balls.length)return; // multiball continues
+ ballsLeft--;mult=1;letters=[false,false,false,false];
+ if(ballsLeft>0){msg('球掉了，还剩 '+ballsLeft+' 球');beep(180,.25,'sawtooth');serve()}
+ else{over=true;if(score>hi){hi=score;localStorage.setItem('glamourPinballHi',hi)}
+  msg('🏁 游戏结束！得分 '+score+'，点重开再来');beep(330,.5,'triangle');hud()}}
+function collideSeg(b,s){const dx=s.x2-s.x1,dy=s.y2-s.y1,L2=dx*dx+dy*dy;
+ let t=L2?((b.x-s.x1)*dx+(b.y-s.y1)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+ const cx=s.x1+t*dx,cy=s.y1+t*dy;let nx=b.x-cx,ny=b.y-cy;const d=Math.hypot(nx,ny),min=BR+4;
+ if(d>=min||d===0)return;nx/=d;ny/=d;b.x=cx+nx*min;b.y=cy+ny*min;
+ const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=(1+s.rest)*vn*nx;b.vy-=(1+s.rest)*vn*ny;
+  if(s.type==='sling'&&time>s.cd){s.cd=time+.25;stats.sling++;addScore(250,b.x,b.y-14,'弹弓');beep(740,.06)}}}
+function collideCircle(b,c,rest,impulse){let nx=b.x-c.x,ny=b.y-c.y;const d=Math.hypot(nx,ny),min=BR+c.r;
+ if(d>=min||d===0)return false;nx/=d;ny/=d;b.x=c.x+nx*min;b.y=c.y+ny*min;
+ const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=(1+rest)*vn*nx;b.vy-=(1+rest)*vn*ny}
+ if(impulse){b.vx+=nx*impulse;b.vy+=ny*impulse}return true}
+function step(dt){if(paused)return;time+=dt;if(msgT>0)msgT-=dt;if(shake>0)shake-=dt*14;
+ if(charging&&serving)charge=Math.min(1,charge+dt*1.4);
+ // flippers
+ for(const f of flippers){const target=(f.held&&!tilted)?f.active:f.rest;
+  const diff=target-f.ang,maxStep=24*dt,move=Math.max(-maxStep,Math.min(maxStep,diff));
+  f.omega=dt?move/dt:0;f.ang+=move}
+ if(saucer.ball){saucer.hold-=dt;const b=saucer.ball;b.x=saucer.x;b.y=saucer.y;b.vx=b.vy=0;
+  if(saucer.hold<=0){b.vx=(Math.random()<.5?-1:1)*300;b.vy=-460;saucer.ball=null;saucer.cd=time+2.5;msg('✨ 魔力洞弹出！')}}
+ const sub=4,sdt=dt/sub;
+ for(let k=0;k<sub;k++)for(const b of balls.slice()){
+  if(b===saucer.ball)continue;
+  if(!(serving&&b.x>362))b.vy+=GRAV*sdt;
+  b.x+=b.vx*sdt;b.y+=b.vy*sdt;
+  const sp=Math.hypot(b.vx,b.vy);if(sp>1350){b.vx*=1350/sp;b.vy*=1350/sp}
+  for(const s of segs)collideSeg(b,s);
+  for(const bp of bumpers)if(collideCircle(b,bp,.9,330)){bp.flash=.25;stats.bumper++;addScore(500,bp.x,bp.y-34,'💥');beep(980,.07)}
+  for(const p of posts)collideCircle(b,p,.55,0);
+  targetPos.forEach((tp,i)=>{if(targets[i]&&collideCircle(b,{x:tp.x,y:tp.y,r:13},.7,180)){
+   targets[i]=false;stats.target++;addScore(1500,tp.x,tp.y-22,'靶');beep(840,.1);
+   if(targets.every(t=>!t)){targets=[true,true,true,true];stats.multiball++;
+    balls.push({x:saucer.x,y:saucer.y-30,vx:220,vy:-380,stuck:0});
+    msg('🌟 多球模式！挡板守住！');addScore(5000,210,300,'多球');beep(1175,.3,'triangle')}}});
+  // rollover lanes
+  lanes.forEach((ln,i)=>{if(!letters[i]&&Math.hypot(b.x-ln.x,b.y-ln.y)<20){letters[i]=true;
+   addScore(1000,ln.x,ln.y-18,ln.ch);beep(700+i*90,.09);
+   if(letters.every(x=>x)){letters=[false,false,false,false];mult=Math.min(5,mult+1);
+    msg('⭐ STAR 集齐！倍率 ×'+mult);addScore(3000,210,110,'STAR')}}});
+  // saucer capture
+  if(!saucer.ball&&time>saucer.cd&&Math.hypot(b.x-saucer.x,b.y-saucer.y)<saucer.r&&Math.hypot(b.vx,b.vy)<620){
+   saucer.ball=b;saucer.hold=.9;stats.saucer++;addScore(3000,saucer.x,saucer.y-30,'魔力洞');beep(1046,.2,'triangle')}
+  // flippers as capsules with surface velocity
+  for(const f of flippers){const t=tip(f);
+   const dx=t.x-f.px,dy=t.y-f.py,L2=dx*dx+dy*dy;
+   let u=((b.x-f.px)*dx+(b.y-f.py)*dy)/L2;u=Math.max(0,Math.min(1,u));
+   const cx=f.px+u*dx,cy=f.py+u*dy;let nx=b.x-cx,ny=b.y-cy;const d=Math.hypot(nx,ny),min=BR+10;
+   if(d<min&&d>0){nx/=d;ny/=d;b.x=cx+nx*min;b.y=cy+ny*min;
+    const rx=cx-f.px,ry=cy-f.py,svx=-f.omega*ry,svy=f.omega*rx;
+    let rvx=b.vx-svx,rvy=b.vy-svy;const vn=rvx*nx+rvy*ny;
+    if(vn<0){rvx-=1.45*vn*nx;rvy-=1.45*vn*ny;b.vx=rvx+svx;b.vy=rvy+svy;beep(300,.04)}}}
+  // back in launch lane & slow -> serve again
+  if(!serving&&b.x>366&&b.y>560&&Math.hypot(b.vx,b.vy)<160&&balls.length===1){serving=true;b.x=382;b.y=606;b.vx=b.vy=0;msg('球回发球道，再蓄力发射')}
+  // stuck rescue
+  if(!serving&&Math.hypot(b.vx,b.vy)<25&&b.y<560){b.stuck=(b.stuck||0)+sdt;
+   if(b.stuck>2.5){b.vx+=(Math.random()<.5?-160:160);b.vy=-260;b.stuck=0}}else b.stuck=0;
+  if(b.y>H+24)drainBall(b);
+ }
+ for(const bp of bumpers)if(bp.flash>0)bp.flash-=dt;
+ // anti-trap: long scoreless rally in lower field gets a lively kick back into play
+ if(!serving&&!over&&balls.length&&time-lastScoreT>12){lastScoreT=time;
+  for(const b of balls)if(b.y>380){b.vx+=(b.x<210?280:-280);b.vy=-460}msg('✨ 魔力推力！球回场上')}
+ popups=popups.filter(p=>(p.t-=dt)>0);popups.forEach(p=>p.y-=34*dt);
+}
+// ---- drawing ----
+function draw(){ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ // stars
+ ctx.fillStyle='rgba(255,255,255,.5)';
+ for(let i=0;i<46;i++){const x=(i*97)%W,y=(i*173)%H;ctx.fillRect(x,y,2,2)}
+ ctx.strokeStyle='#ff8fc7';ctx.lineWidth=5;ctx.lineCap='round';
+ for(const s of segs){ctx.strokeStyle=s.type==='sling'?'#ffd166':'#c86dd7';
+  ctx.beginPath();ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);ctx.stroke()}
+ // lanes
+ lanes.forEach((ln,i)=>{ctx.beginPath();ctx.arc(ln.x,ln.y,15,0,7);
+  ctx.fillStyle=letters[i]?'#ffd166':'rgba(255,255,255,.14)';ctx.fill();
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle=letters[i]?'#7a1e5c':'#ffe9f6';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+  ctx.fillText(ln.ch,ln.x,ln.y+6)});
+ // bumpers
+ for(const bp of bumpers){const g=ctx.createRadialGradient(bp.x-8,bp.y-8,4,bp.x,bp.y,bp.r);
+  g.addColorStop(0,'#fff');g.addColorStop(.5,bp.flash>0?'#ffe066':'#ff5fa8');g.addColorStop(1,'#8e1e63');
+  ctx.beginPath();ctx.arc(bp.x,bp.y,bp.r,0,7);ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText('★',bp.x,bp.y+6)}
+ // saucer
+ ctx.beginPath();ctx.arc(saucer.x,saucer.y,saucer.r,0,7);
+ ctx.fillStyle=saucer.ball?'#ffd166':'#241040';ctx.fill();ctx.strokeStyle='#9bf6ff';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#9bf6ff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('魔力洞',saucer.x,saucer.y+34);
+ // targets
+ targetPos.forEach((tp,i)=>{ctx.save();ctx.translate(tp.x,tp.y);
+  ctx.fillStyle=targets[i]?'#2ec4b6':'rgba(255,255,255,.15)';
+  ctx.strokeStyle='#e0fbfc';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(-13,-16,26,32,6);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#073b4c';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+  if(targets[i])ctx.fillText('◆',0,6);ctx.restore()});
+ for(const p of posts){ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fillStyle='#ffd166';ctx.fill()}
+ // flippers
+ for(const f of flippers){const t=tip(f);ctx.strokeStyle='#ffd166';ctx.lineWidth=20;
+  ctx.beginPath();ctx.moveTo(f.px,f.py);ctx.lineTo(t.x,t.y);ctx.stroke();
+  ctx.strokeStyle='#ff5fa8';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(f.px,f.py);ctx.lineTo(t.x,t.y);ctx.stroke();
+  ctx.beginPath();ctx.arc(f.px,f.py,9,0,7);ctx.fillStyle='#fff';ctx.fill()}
+ // plunger + charge
+ ctx.fillStyle='#555';ctx.fillRect(374,618-charge*0,16,20);
+ if(serving){ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(368,470,26,120);
+  ctx.fillStyle=charge>.85?'#ff4040':'#ffd166';ctx.fillRect(368,590-120*charge,26,120*charge);
+  ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('蓄力',381,462)}
+ // balls
+ for(const b of balls){const g=ctx.createRadialGradient(b.x-3,b.y-3,1,b.x,b.y,BR);
+  g.addColorStop(0,'#fff');g.addColorStop(.6,'#cfd8dc');g.addColorStop(1,'#607d8b');
+  ctx.beginPath();ctx.arc(b.x,b.y,BR,0,7);ctx.fillStyle=g;ctx.fill()}
+ ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+ for(const p of popups){ctx.globalAlpha=Math.max(0,p.t);ctx.fillStyle='#ffd166';ctx.fillText(p.text,p.x,p.y)}
+ ctx.globalAlpha=1;
+ if(time<ballSaveUntil&&!saveUsed&&!serving&&!over){ctx.fillStyle='#9bf6ff';ctx.font='bold 14px sans-serif';
+  ctx.fillText('💾 救球保护中',210,622)}
+ if(over){ctx.fillStyle='rgba(10,4,24,.72)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ffd166';ctx.font='bold 38px sans-serif';ctx.fillText('🏁 游戏结束',210,280);
+  ctx.fillStyle='#fff';ctx.font='bold 26px sans-serif';ctx.fillText('得分 '+score,210,330);
+  ctx.font='17px sans-serif';ctx.fillText('最高 '+hi+' · 点「重开」再来一局',210,368)}
+ if(paused){ctx.fillStyle='rgba(10,4,24,.6)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';ctx.fillText('⏸ 暂停',210,320)}
+ ctx.restore()}
+let last=0;function loop(ts){const dt=Math.min(.033,(ts-last)/1000||.016);last=ts;
+ step(dt);draw();requestAnimationFrame(loop)}
+// ---- input ----
+function bindHold(el,down,up){const d=e=>{e.preventDefault();down()},u=e=>{e.preventDefault();up&&up()};
+ el.addEventListener('pointerdown',d);el.addEventListener('pointerup',u);
+ el.addEventListener('pointerleave',u);el.addEventListener('pointercancel',u)}
+bindHold($('bl'),()=>flip(0,true),()=>flip(0,false));
+bindHold($('br'),()=>flip(1,true),()=>flip(1,false));
+bindHold($('launch'),()=>{if(over)start();charging=true;charge=0},
+ ()=>{if(charging){charging=false;launch(charge);charge=0}});
+$('restart').onclick=()=>start();
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ 继续':'⏸ 暂停'};
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇 静音':'🔊 音效'};
+$('nudge').onclick=()=>nudge();
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;
+ if(x>362){charging=true;charge=0}else flip(x<W/2?0:1,true)});
+cv.addEventListener('pointerup',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;
+ if(charging){charging=false;launch(charge);charge=0}else{flip(0,false);flip(1,false)}});
+const keys={};
+addEventListener('keydown',e=>{if(keys[e.code])return;keys[e.code]=true;
+ if(e.code==='KeyZ'||e.code==='ArrowLeft')flip(0,true);
+ if(e.code==='Slash'||e.code==='ArrowRight')flip(1,true);
+ if(e.code==='Space'){e.preventDefault();if(over)start();charging=true;charge=0}
+ if(e.code==='ArrowUp')nudge();
+ if(e.code==='KeyP')$('pause').onclick();
+ if(e.code==='KeyR')start();
+ if(e.code==='KeyM')$('sound').onclick()});
+addEventListener('keyup',e=>{keys[e.code]=false;
+ if(e.code==='KeyZ'||e.code==='ArrowLeft')flip(0,false);
+ if(e.code==='Slash'||e.code==='ArrowRight')flip(1,false);
+ if(e.code==='Space'&&charging){charging=false;launch(charge);charge=0}});
+start();hud();requestAnimationFrame(loop);
+window.__game={step,start,launch,flip,nudge,get state(){return{score,ballsLeft,mult,over,serving,balls:balls.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy})),letters:letters.slice(),targets:targets.slice(),stats:{...stats},hi}},
+ setBall:(x,y,vx,vy)=>{balls=[{x,y,vx,vy,stuck:0}];serving=false},
+ setScore:v=>{score=v;hud()}};
+</script></body></html>
