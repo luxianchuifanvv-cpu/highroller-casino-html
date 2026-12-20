@@ -35,6 +35,7 @@
 | 街头霸王-阿尔法 | [street-fighter-alpha/index.html](street-fighter-alpha/index.html) | CAPCOM 1.0.0 J2ME 中文版复刻（jar 已验 MANIFEST）：6 斗士隆/春丽/纳什/肯/沙盖特/豪鬼，超级对战街机梯 + 限时对战，三局两胜、3 级能量必杀、站防蹲防投技，三难度，触屏+键盘 |
 | 智力方块 | [fish-puzzle/index.html](fish-puzzle/index.html) | Nokia Puzzle 1.0.0 J2ME 版复刻（jar 已验 MANIFEST）：旋转移动发射障碍块、填满矩形消除、右侧形状推进，5关，触屏+键盘 |
 | 魔力弹球台 | [glamour-pinball/index.html](glamour-pinball/index.html) | Nokia Glamour Pinball 1.3 J2ME 版复刻（jar 已验 MANIFEST）：蓄力发球、双挡板、碰撞圈弹弓、STAR倍率灯、掉落靶开多球、魔力洞大奖，触屏+键盘 |
+| 热舞革命 | [ddr-mobius/index.html](ddr-mobius/index.html) | Konami DDR Mobius 2008 J2ME 版复刻（jar 已验 MANIFEST）：6首原创合成曲、三难度谱面、冻结箭头、街机三曲+练习、Dance Power七技能、Groove Gauge五维、E–SS评级，触屏+键盘 |
 
 ## 说明
 
