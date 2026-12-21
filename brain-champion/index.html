@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>智力王 Brain Champion · 豆包复刻</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#101826;--card:#1b2740;--card2:#243353;--line:#35497a;--tx:#eef3ff;--mut:#9db1d8;--acc:#ffd34d;--acc2:#5ee0a0;--bad:#ff7a7a;--blue:#5aa9ff}
+body{min-height:100vh;color:var(--tx);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:radial-gradient(700px 420px at 15% -5%,rgba(90,169,255,.22),transparent 60%),radial-gradient(800px 520px at 110% 110%,rgba(255,211,77,.14),transparent 60%),var(--bg);padding:14px 12px 34px;touch-action:manipulation}
+.wrap{max-width:760px;margin:0 auto}
+header{text-align:center;padding:10px 0 4px;animation:rise .5s both}
+h1{font-size:34px;letter-spacing:4px}h1 .g{color:var(--acc)}
+.sub{color:var(--mut);font-size:13px;margin-top:6px;line-height:1.7}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes flyup{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-56px)}}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+button{font:inherit;color:var(--tx);background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;padding:12px 16px;min-height:50px;min-width:52px;cursor:pointer;transition:transform .12s,border-color .12s}
+button:active{transform:scale(.96)}button:disabled{opacity:.45}
+button.primary{background:linear-gradient(165deg,#ffe08a,#ffb52e);color:#3a2703;font-weight:700;border-color:#ffcf5e}
+button.good{border-color:var(--acc2);background:rgba(94,224,160,.18)}
+button.wrong{border-color:var(--bad);background:rgba(255,122,122,.2);animation:shake .35s}
+.card{background:linear-gradient(165deg,var(--card2),var(--card) 65%);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 14px 34px rgba(0,0,0,.35);animation:rise .45s both}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
+.ex{text-align:left;padding:15px;min-height:118px}.ex .ico{font-size:30px}.ex b{display:block;font-size:17px;margin:7px 0 4px}.ex span{color:var(--mut);font-size:12px;line-height:1.5;display:block}
+.cat{font-size:18px;margin:18px 2px 9px;color:var(--acc);letter-spacing:2px}
+.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--mut);font-size:14px;margin-bottom:8px}
+.hud b{color:var(--tx)}
+.prompt{font-size:20px;text-align:center;line-height:1.6;margin:10px 0}
+.visual{text-align:center;font-size:34px;line-height:1.55;min-height:96px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;position:relative}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-top:14px}
+.opts button{font-size:20px;padding:16px 8px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:330px;margin:14px auto 0}
+.pad button{font-size:24px;padding:15px 0}
+.answer{font-size:34px;text-align:center;letter-spacing:4px;min-height:48px;color:var(--acc);font-weight:700}
+#status{text-align:center;min-height:26px;color:var(--acc2);font-size:16px;margin-top:10px}
+.cells{display:grid;gap:7px;justify-content:center;margin:12px auto}
+.cell{width:54px;height:54px;font-size:24px;padding:0;border-radius:12px}
+.cell.on{background:linear-gradient(165deg,#ffe08a,#ffb52e);color:#3a2703}
+.cell.sel{outline:3px solid var(--acc)}
+.cell.given{color:var(--acc);font-weight:700}
+.sudoku .cell{width:38px;height:38px;font-size:19px;border-radius:7px}
+@media(max-width:430px){.sudoku .cell{width:34px;height:34px}.cell{width:48px;height:48px}}
+.moving{display:inline-block;animation:floaty 1.1s ease-in-out infinite;color:var(--acc);font-weight:700}
+.still{color:var(--mut)}
+.star{position:absolute;color:#ffe9a3;text-shadow:0 0 8px #ffd34d}
+.seqpad{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.seqpad button{font-size:30px;padding:18px 0}
+.flash{outline:4px solid #fff;transform:scale(1.1)}
+.meter{height:12px;background:#0c1322;border-radius:99px;overflow:hidden;margin:6px 0 12px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--acc2),var(--acc));border-radius:99px;transition:width .6s}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07)}
+.small{color:var(--mut);font-size:13px;line-height:1.75}
+.big{font-size:46px;text-align:center;animation:pop .5s both}
+.particle{position:fixed;pointer-events:none;font-size:20px;animation:flyup .9s ease-out both;z-index:9}
+.overlay{position:fixed;inset:0;background:rgba(6,10,20,.82);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.overlay .card{max-width:440px;width:100%;text-align:center}
+.hidden{display:none!important}
+canvas{max-width:100%;border-radius:14px;background:rgba(255,255,255,.05)}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:22px;line-height:1.8}
+</style></head><body><div class="wrap">
+<header><h1>🧠 智力<span class="g">王</span></h1>
+<div class="sub">Brain Champion · 诺基亚经典智力训练复刻<br>眼力 · 记忆 · 计算 · 逻辑 —— 16 练习 + 数独/数谜奖励</div></header>
+<div class="bar">
+<button id="btnHome">🏠 主页</button><button id="btnDaily" class="primary">📅 每日练习</button>
+<button id="btnList">🎯 单人练习</button><button id="btnStats">📊 统计</button>
+<button id="btnHelp">❓ 教程</button><button id="btnMute">🔊 音效开</button></div>
+<div id="app"></div>
+<footer>复刻自原版 JAR（Nokia Brain Champion 1.1.22）· 作者：豆包<br>题目程序生成 · 自动存档 · 触屏与数字键均可玩</footer>
+</div><div id="overlay" class="overlay hidden"></div>
+<script>
+/*LOGIC_START*/
+"use strict";
+function mulberry(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,lo,hi){return lo+Math.floor(r()*(hi-lo+1))}
+function pick(r,arr){return arr[Math.floor(r()*arr.length)]}
+function shuffle(r,arr){arr=arr.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+const CATS=["眼力","记忆","计算","逻辑"];
+const EX=[
+{id:"alien",name:"外星人入侵",cat:"计算",ico:"🛸",desc:"跟踪进出 UFO 的人数，报出还留在里面的人数"},
+{id:"balls",name:"弹跳球",cat:"眼力",ico:"🏀",desc:"看一串弹跳球，指出跳得最高或最低的那只"},
+{id:"calc",name:"计算",cat:"计算",ico:"➗",desc:"算出屏幕上的等式"},
+{id:"colors",name:"颜色排序",cat:"记忆",ico:"🎨",desc:"记住颜色序列，再原样复现"},
+{id:"stars",name:"星座",cat:"眼力",ico:"✨",desc:"数出星群里星星的数量"},
+{id:"pairs",name:"配对",cat:"记忆",ico:"🃏",desc:"翻开卡片，找出所有匹配对"},
+{id:"movsum",name:"移动求和",cat:"计算",ico:"🎈",desc:"只把正在移动的数字加起来"},
+{id:"sequence",name:"序列",cat:"逻辑",ico:"🔢",desc:"推导数列的下一个数字"},
+{id:"farm",name:"农场上",cat:"眼力",ico:"🐄",desc:"数清农场上指定动物的数量"},
+{id:"picnic",name:"野餐篮",cat:"眼力",ico:"🧺",desc:"记住水果数量，按从多到少排序"},
+{id:"slide",name:"拼图",cat:"逻辑",ico:"🧩",desc:"滑动图块，把拼图还原"},
+{id:"shapes",name:"图形排序",cat:"记忆",ico:"🔷",desc:"记住图形序列，再原样复现"},
+{id:"quicksudoku",name:"快打数独",cat:"逻辑",ico:"⚡",desc:"限时填满 4×4 数独"},
+{id:"spider",name:"蜘蛛网",cat:"逻辑",ico:"🕷️",desc:"蜘蛛遇丝转向，猜它从哪个出口出去"},
+{id:"lights",name:"仍旧未眠？",cat:"记忆",ico:"🌃",desc:"记住亮着的窗，重绘图案"},
+{id:"timediff",name:"时差",cat:"计算",ico:"🕰️",desc:"算出左右两面钟的时差"},
+{id:"sudoku",name:"数独（奖励）",cat:"逻辑",ico:"9️⃣",desc:"奖励练习：9×9 数独，无奖牌",bonus:1},
+{id:"kakuro",name:"数谜（奖励）",cat:"逻辑",ico:"➕",desc:"奖励练习：填 1–9 使行列和等于线索且不重复",bonus:1}];
+const DIFFS=["初级","大师级","天才级"];
+function numOpts(r,ans,spread){const s=new Set([ans]);let g=0;while(s.size<4&&g++<99){const v=ans+pick(r,[-1,1])*ri(r,1,spread);if(v>=0)s.add(v)}return shuffle(r,[...s])}
+function clockSVG(h,m){const ha=(h%12+m/60)*30-90,ma=m*6-90;const x1=50+26*Math.cos(ha*Math.PI/180),y1=50+26*Math.sin(ha*Math.PI/180),x2=50+38*Math.cos(ma*Math.PI/180),y2=50+38*Math.sin(ma*Math.PI/180);
+return `<svg width="110" height="110" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f7efda" stroke="#8a6d3b" stroke-width="4"/>${[0,3,6,9].map(k=>{const a=k*30-90;return `<text x="${50+36*Math.cos(a*Math.PI/180)}" y="${54+36*Math.sin(a*Math.PI/180)}" font-size="13" text-anchor="middle" fill="#5a4517">${k===0?12:k}</text>`}).join("")}<line x1="50" y1="50" x2="${x1}" y2="${y1}" stroke="#333" stroke-width="5" stroke-linecap="round"/><line x1="50" y1="50" x2="${x2}" y2="${y2}" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="#333"/></svg>`}
+function genSudoku(r,size,blanks){
+ const base=size===4?[1,2,3,4]:[1,2,3,4,5,6,7,8,9];
+ const box=size===4?2:3;
+ // pattern solution then shuffle bands/rows/cols/digits
+ let sol=[];for(let i=0;i<size;i++){sol.push([]);for(let j=0;j<size;j++)sol[i].push(base[(box*(i%box)+Math.floor(i/box)+j)%size])}
+ const dig=shuffle(r,base),map={};base.forEach((v,i)=>map[v]=dig[i]);
+ sol=sol.map(row=>row.map(v=>map[v]));
+ const bands=shuffle(r,[...Array(box).keys()]);
+ let rows=[];bands.forEach(b=>rows.push(...shuffle(r,[...Array(box).keys()]).map(x=>b*box+x)));
+ const stacks=shuffle(r,[...Array(box).keys()]);
+ let cols=[];stacks.forEach(b=>cols.push(...shuffle(r,[...Array(box).keys()]).map(x=>b*box+x)));
+ sol=rows.map(i=>cols.map(j=>sol[i][j]));
+ const cells=shuffle(r,[...Array(size*size).keys()]),puz=sol.map(rw=>rw.slice());
+ cells.slice(0,blanks).forEach(k=>puz[Math.floor(k/size)][k%size]=0);
+ return{puz,sol}}
+function validSudoku(grid,sol){return grid.every((row,i)=>row.every((v,j)=>v===sol[i][j]))}
+function spiderExit(n,rungs,start){let pos=start;const sorted=rungs.slice().sort((a,b)=>a.y-b.y);
+ for(const rg of sorted){if(rg.x===pos)pos++;else if(rg.x===pos-1)pos--}return pos}
+function genRound(id,diff,r){
+ const d=diff;
+ switch(id){
+ case "alien":{let inside=0;const steps=[];const n=5+d*3;
+   for(let i=0;i<n;i++){const inn=r()<0.55||inside===0;const c=inn?ri(r,1,3+d):ri(r,1,Math.max(1,Math.min(inside,3+d)));
+     inside+=inn?c:-c;steps.push({inn,c})} 
+   return{kind:"alien",prompt:"🛸 外星人进进出出……最后还留在 UFO 里几人？",steps,start:steps.length?undefined:0,answer:inside,options:numOpts(r,inside,4)}}
+ case "balls":{const n=4+d;const hs=shuffle(r,[...Array(n).keys()].map(i=>30+i*16+ri(r,0,8)));
+   const askMax=r()<0.5;const target=askMax?Math.max(...hs):Math.min(...hs);
+   return{kind:"balls",prompt:askMax?"哪只球跳得最高？（按编号）":"哪只球跳得最低？（按编号）",heights:hs,answer:hs.indexOf(target)+1,options:hs.map((_,i)=>i+1)}}
+ case "calc":{const ops=d===0?["+","-"]:d===1?["+","-","×"]:["+","-","×","÷"];const op=pick(r,ops);let a,b,ans;
+   if(op==="+"){a=ri(r,3,40+d*60);b=ri(r,3,40+d*60);ans=a+b}
+   else if(op==="-"){a=ri(r,10,60+d*80);b=ri(r,2,a-1);ans=a-b}
+   else if(op==="×"){a=ri(r,2,9+d*6);b=ri(r,2,9+d*4);ans=a*b}
+   else{b=ri(r,2,12);ans=ri(r,2,15);a=b*ans}
+   return{kind:"num",prompt:"算一算",visual:`${a} ${op} ${b} = ?`,answer:ans}}
+ case "colors":{const cols=["🔴","🟡","🔵","🟢"];const seq=Array.from({length:3+d*2},()=>ri(r,0,3));
+   return{kind:"seq",prompt:"记住颜色序列，再按顺序点出来",pads:cols,seq,answer:seq.join(",")}}
+ case "shapes":{const sh=["🔺","🟦","⭐","❤️"];const seq=Array.from({length:3+d*2},()=>ri(r,0,3));
+   return{kind:"seq",prompt:"记住图形序列，再按顺序点出来",pads:sh,seq,answer:seq.join(",")}}
+ case "stars":{const n=ri(r,6+d*4,12+d*8);const pts=Array.from({length:n},()=>({x:ri(r,2,94),y:ri(r,2,88)}));
+   return{kind:"num",prompt:"数一数：星群里有几颗星？",stars:pts,answer:n}}
+ case "pairs":{const icons=shuffle(r,["🍎","🚀","🐶","🎸","🌻","⚽","🍩","🦋","🚗","🎈"]).slice(0,4+d*2);
+   const deck=shuffle(r,icons.concat(icons));return{kind:"pairs",prompt:"翻卡找出所有配对",deck,answer:icons.length}}
+ case "movsum":{const n=5+d*2;const items=Array.from({length:n},()=>({v:ri(r,1,9+d*6),moving:r()<0.55}));
+   if(!items.some(i=>i.moving))items[0].moving=true;
+   const ans=items.filter(i=>i.moving).reduce((s,i)=>s+i.v,0);
+   return{kind:"num",prompt:"只把正在飘动的数字加起来（静止的不算）",items,answer:ans}}
+ case "sequence":{const type=ri(r,0,2+d);let seq,ans;
+   if(type===0){const a=ri(r,1,20),k=ri(r,2,9+d*4);seq=[0,1,2,3].map(i=>a+i*k);ans=a+4*k}
+   else if(type===1){const a=ri(r,1,6),k=ri(r,2,3+d);seq=[0,1,2,3].map(i=>a*Math.pow(k,i));ans=a*Math.pow(k,4)}
+   else if(type===2){const a=ri(r,1,9),b=ri(r,1,9);seq=[a,b,a+b,a+2*b];ans=2*a+3*b}
+   else{const a=ri(r,1,10);seq=[0,1,2,3].map(i=>(a+i)*(a+i));ans=(a+4)*(a+4)}
+   return{kind:"num",prompt:"下一个数字是？",visual:seq.join(" ， ")+" ， ?",answer:ans}}
+ case "farm":{const animals=["🐄","🐷","🐔","🐑","🦆"];const target=pick(r,animals);
+   const n=10+d*7;const herd=Array.from({length:n},()=>pick(r,animals));
+   if(!herd.includes(target))herd[0]=target;
+   return{kind:"num",prompt:`农场上有几只 ${target} ？`,visual:herd.join(" "),answer:herd.filter(x=>x===target).length}}
+ case "picnic":{const fruits=shuffle(r,["🍎苹果","🍌香蕉","🍐梨","🍇葡萄","🍊橙子"]).slice(0,3+(d>0?1:0));
+   const counts=shuffle(r,[2,5,8,11].slice(0,fruits.length).map(v=>v+ri(r,0,2)));
+   const order=fruits.map((f,i)=>({f,c:counts[i]})).sort((a,b)=>b.c-a.c).map(x=>x.f);
+   return{kind:"picnic",prompt:"记住数量，按从多到少点水果",fruits,counts,answer:order.join(",")}}
+ case "slide":{const size=3;let tiles=[1,2,3,4,5,6,7,8,0];
+   // random walk from solved = always solvable
+   let blank=8;const moves=12+d*22;
+   for(let i=0;i<moves;i++){const x=blank%3,y=Math.floor(blank/3);const opts=[];
+     if(x>0)opts.push(blank-1);if(x<2)opts.push(blank+1);if(y>0)opts.push(blank-3);if(y<2)opts.push(blank+3);
+     const nb=pick(r,opts);[tiles[blank],tiles[nb]]=[tiles[nb],tiles[blank]];blank=nb}
+   if(tiles.every((v,i)=>v===(i+1)%9)){[tiles[7],tiles[8]]=[tiles[8],tiles[7]]}
+   return{kind:"slide",prompt:"点空格旁的图块滑动，还原 1–8",tiles,answer:"1,2,3,4,5,6,7,8,0"}}
+ case "quicksudoku":{const{puz,sol}=genSudoku(r,4,6+d*3);
+   return{kind:"sudoku",size:4,prompt:"快打数独：每行、每列、每 2×2 宫填 1–4 不重复",puz,sol,answer:sol.flat().join(",")}}
+ case "sudoku":{const{puz,sol}=genSudoku(r,9,32+d*10);
+   return{kind:"sudoku",size:9,prompt:"数独：每行、每列、每 3×3 宫填 1–9 不重复",puz,sol,answer:sol.flat().join(",")}}
+ case "kakuro":{ // 2x2 / 3x3 distinct digits, row+col sums as clues
+   const size=d===0?2:3;let sol,tries=0;
+   do{sol=Array.from({length:size},()=>Array.from({length:size},()=>ri(r,1,9)));tries++}
+   while(tries<500&&!(sol.every(row=>new Set(row).size===size)&&sol[0].every((_,j)=>new Set(sol.map(row=>row[j])).size===size)));
+   const rowSums=sol.map(row=>row.reduce((a,b)=>a+b,0));
+   const colSums=sol[0].map((_,j)=>sol.reduce((a,row)=>a+row[j],0));
+   return{kind:"kakuro",size,prompt:"数谜：填 1–9，每行每列不重复，行和/列和等于线索",rowSums,colSums,sol,answer:sol.flat().join(",")}}
+ case "spider":{const n=4+d;const rungs=[];const rows=5+d*3;
+   for(let y=0;y<rows;y++){const used=new Set();const cnt=ri(r,1,Math.max(1,n-2));
+     for(let k=0;k<cnt;k++){const x=ri(r,0,n-2);if(used.has(x)||used.has(x-1)||used.has(x+1))continue;used.add(x);rungs.push({x,y})}}
+   const start=ri(r,0,n-1);
+   return{kind:"spider",prompt:`🕷️ 蜘蛛从 ${start+1} 号口出发，遇横丝就转向。它从哪个出口出去？`,n,rungs,start,answer:spiderExit(n,rungs,start)+1,options:Array.from({length:n},(_,i)=>i+1)}}
+ case "lights":{const size=3+(d>0?1:0);const pat=Array.from({length:size*size},()=>r()<0.42?1:0);
+   if(!pat.includes(1))pat[0]=1;
+   return{kind:"lights",size,prompt:"记住亮着的窗，熄灯后重绘图案",pat,answer:pat.join(",")}}
+ case "timediff":{const lh=ri(r,1,12),lm=pick(r,[0,15,30,45]);let diffH=ri(r,1,11),diffM=pick(r,[0,15,30,45]);
+   if(diffH===11)diffM=0;
+   let total=(lh*60+lm)-(diffH*60+diffM);total=((total%720)+720)%720;
+   const rh=Math.floor(total/60)||12,rm=total%60;
+   const ansTxt=diffM?`${diffH}小时${diffM}分`:`${diffH}小时`;
+   const opts=new Set([ansTxt]);let g=0;
+   while(opts.size<4&&g++<99){const h=ri(r,1,11),m=pick(r,[0,15,30,45]);opts.add(m?`${h}小时${m}分`:`${h}小时`)}
+   return{kind:"choice",prompt:"右边的钟比左边的早多少？（时差不超过 11 小时）",
+     visual:`<span style="text-align:center">左<br>${clockSVG(lh,lm)}</span><span style="text-align:center">右<br>${clockSVG(rh,rm)}</span>`,
+     answer:ansTxt,options:shuffle(r,[...opts])}}
+ }throw new Error("unknown "+id)}
+function roundsFor(id,diff){if(["pairs","slide","sudoku","quicksudoku","kakuro"].includes(id))return 1;
+ if(id==="lights")return 3;return 5}
+function medalFor(ratio,bonus){if(bonus)return null;return ratio>=0.9?"🥇金牌":ratio>=0.7?"🥈银牌":ratio>=0.5?"🥉铜牌":null}
+const SAGES=["孔子","苏格拉底","柏拉图","阿基米德","哥白尼","伽利略","达尔文","帕斯卡尔","牛顿","米开朗基罗","达芬奇","爱因斯坦"];
+function sageFor(level){return SAGES[Math.min(SAGES.length-1,Math.max(0,level-1))]}
+/*LOGIC_END*/
+
+/* ---------- UI ---------- */
+const $=s=>document.querySelector(s),app=$("#app");
+let save;try{save=JSON.parse(localStorage.getItem("brain-champion-v1"))||{}}catch(e){save={}}
+save.medals=save.medals||{};save.best=save.best||{};save.ability=save.ability||{"眼力":0,"记忆":0,"计算":0,"逻辑":0};
+save.level=save.level||1;save.plays=save.plays||0;save.dailyDone=save.dailyDone||{};save.muted=!!save.muted;
+function persist(){try{localStorage.setItem("brain-champion-v1",JSON.stringify(save))}catch(e){}}
+let AC=null;
+function beep(f,t=0.12,type="sine",delay=0){if(save.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(.16,AC.currentTime+delay);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+delay+t);
+ o.connect(g).connect(AC.destination);o.start(AC.currentTime+delay);o.stop(AC.currentTime+delay+t)}catch(e){}}
+const SFX={tap:()=>beep(620,.07),good:()=>{beep(880,.12);beep(1320,.16,"sine",.09)},bad:()=>beep(180,.25,"sawtooth"),
+ flip:()=>beep(440,.08,"triangle"),win:()=>[523,659,784,1047].forEach((f,i)=>beep(f,.2,"triangle",i*.13)),
+ start:()=>{beep(523,.12);beep(784,.16,"triangle",.1)},tick:()=>beep(980,.05)};
+function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function particles(txt){for(let i=0;i<10;i++){const s=document.createElement("div");s.className="particle";s.textContent=txt;
+ s.style.left=(30+Math.random()*40)+"vw";s.style.top=(45+Math.random()*15)+"vh";s.style.animationDelay=(i*0.05)+"s";
+ document.body.appendChild(s);setTimeout(()=>s.remove(),1200)}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function unlocked(id,diff){const ex=EX.find(e=>e.id===id);if(ex.bonus||diff===0)return true;
+ return (save.medals[id+":"+(diff-1)]||"").includes("金")}
+function medalTxt(id,diff){return save.medals[id+":"+diff]||""}
+
+function home(){stopTimer();SFX.tap();
+ const today=new Date().toISOString().slice(0,10);
+ app.innerHTML=`<div class="card" style="text-align:center">
+ <div class="big">🧠</div><h2 style="margin:8px 0">欢迎，智力王挑战者！</h2>
+ <p class="small">Tzimorotas 博士主持：每天四领域各练一项，填满智力图就升级。<br>
+ 当前智力等级 <b style="color:var(--acc)">${save.level}</b> 级 · 博士说您的智力让他想起了 <b style="color:var(--acc)">${sageFor(save.level)}</b><br>
+ 已训练 ${Object.keys(save.dailyDone).length} 天 · 共练习 ${save.plays} 次 · 今日每日练习 ${save.dailyDone[today]?"✅ 已完成":"尚未完成"}</p>
+ ${CATS.map(c=>`<div class="row"><span>${c}</span><span class="small">${Math.min(100,save.ability[c])}/100</span></div>
+ <div class="meter"><i style="width:${Math.min(100,save.ability[c])}%"></i></div>`).join("")}
+ <div class="bar"><button class="primary" onclick="startDaily()">📅 开始今日每日练习</button>
+ <button onclick="listScreen()">🎯 单人练习（18 项）</button></div></div>
+ <div class="card"><h3>🏆 奖牌墙</h3><p class="small">${EX.filter(e=>!e.bonus).map(e=>`${e.ico}${e.name}：${[0,1,2].map(d=>medalTxt(e.id,d)||"·").join(" ")}`).join("<br>")}</p></div>`}
+function listScreen(){stopTimer();
+ app.innerHTML=CATS.map(c=>`<div class="cat">${c}领域</div><div class="grid">${
+  EX.filter(e=>e.cat===c).map(e=>`<button class="ex" onclick="diffScreen('${e.id}')">
+  <span class="ico">${e.ico}</span><b>${e.name}</b><span>${e.desc}</span>
+  <span>${[0,1,2].map(d=>medalTxt(e.id,d)||(unlocked(e.id,d)?"○":"🔒")).join(" ")}${save.best[e.id]?` · 最佳 ${save.best[e.id]}`:""}</span></button>`).join("")}</div>`).join("")}
+function diffScreen(id){const ex=EX.find(e=>e.id===id);
+ app.innerHTML=`<div class="card" style="text-align:center"><div class="big">${ex.ico}</div>
+ <h2>${ex.name}</h2><p class="small" style="margin:10px 0">${ex.desc}<br>共 ${roundsFor(id,0)} 轮 · 答对得分，越快分越高${ex.bonus?" · 奖励练习无奖牌":" · 金牌解锁下一难度"}</p>
+ <div class="bar">${DIFFS.map((dn,d)=>`<button ${unlocked(id,d)?"":"disabled"} class="${d===0?"primary":""}"
+   onclick="startExercise('${id}',${d})">${unlocked(id,d)?"":"🔒 "}${dn} ${medalTxt(id,d)}</button>`).join("")}</div>
+ <button onclick="listScreen()">← 返回列表</button></div>`}
+function helpScreen(){stopTimer();app.innerHTML=`<div class="card"><h2>❓ 教程</h2>
+ <p class="small" style="margin-top:10px">
+ <b>每日练习</b>：眼力、记忆、计算、逻辑各一项（按日期出题），可交换一次；完成涨四领域能力，填满升级，博士拿名人跟您比。<br><br>
+ <b>单人练习</b>：16 个练习 + 数独/数谜奖励练习，三难度 初级→大师级→天才级，上一难度拿<b>金牌</b>才解锁下一难度（奖励练习全开、无奖牌）。<br><br>
+ <b>操作</b>：点大按钮作答；数字题可用屏幕键盘或实体数字键，回车提交；序列题先看演示再复现；配对/拼图/数独直接点格子。<br><br>
+ <b>暂停</b>：练习中点 ⏸ 真暂停（计时冻结），切到后台自动暂停。进度、奖牌、最佳分自动存档。</p>
+ <div class="bar"><button class="primary" onclick="home()">知道了</button></div></div>`}
+function statsScreen(){stopTimer();
+ const days=Object.keys(save.dailyDone).sort();
+ app.innerHTML=`<div class="card"><h2>📊 统计</h2>
+ <div class="row"><span>智力等级</span><b>${save.level} 级（${sageFor(save.level)}）</b></div>
+ <div class="row"><span>已训练天数</span><b>${days.length} 天</b></div>
+ <div class="row"><span>完成练习次数</span><b>${save.plays}</b></div>
+ ${CATS.map(c=>`<div class="row"><span>${c}能力</span><b>${Math.min(100,save.ability[c])}/100</b></div>`).join("")}
+ <p class="small" style="margin-top:10px">练习日历：${days.length?days.join("、"):"还没训练过，今天开始吧！"}</p>
+ <p class="small">关于：复刻自 Nokia Brain Champion 1.1.22 原版 JAR（语言包实证 16 练习/四领域/三难度/每日练习/数独数谜奖励）；题目、图形与数值均为程序原创生成，不冒充原版数据。领域归类按玩法复刻归类。</p></div>`}
+
+/* ----- play engine ----- */
+let G=null,timerRAF=null;
+function startTimer(){stopTimer();const loop=()=>{if(!G)return;
+ if(!G.paused){const el=$("#elapsed");if(el)el.textContent=((Date.now()-G.t0-G.pausedMs)/1000).toFixed(1)+"s"}
+ timerRAF=requestAnimationFrame(loop)};timerRAF=requestAnimationFrame(loop)}
+function stopTimer(){if(timerRAF)cancelAnimationFrame(timerRAF);timerRAF=null}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&G&&!G.done&&!G.paused)pauseGame(true)});
+function startDaily(){const today=new Date().toISOString().slice(0,10);
+ const seed=parseInt(today.replace(/-/g,""),10);const r=mulberry(seed);
+ const queue=CATS.map(c=>pick(r,EX.filter(e=>e.cat===c&&!e.bonus).map(e=>e.id)));
+ G={daily:true,queue,qi:0,swapUsed:false,totalScore:0,results:[],today};
+ nextDaily()}
+function nextDaily(){if(G.qi>=G.queue.length)return dailyDone();
+ const id=G.queue[G.qi],ex=EX.find(e=>e.id===id);
+ app.innerHTML=`<div class="card" style="text-align:center"><div class="big">${ex.ico}</div>
+ <h2>每日练习 ${G.qi+1}/4 · ${ex.cat}领域</h2><p class="small" style="margin:10px 0">接下来训练：<b>${ex.name}</b><br>${ex.desc}</p>
+ <div class="bar"><button class="primary" onclick="startExercise('${id}',0,true)">开始</button>
+ ${G.swapUsed?"":`<button onclick="swapDaily()">🔀 交换练习（每天一次）</button>`}</div></div>`}
+function swapDaily(){const cur=EX.find(e=>e.id===G.queue[G.qi]);
+ const pool=EX.filter(e=>e.cat===cur.cat&&!e.bonus&&e.id!==cur.id);
+ G.queue[G.qi]=pool[Math.floor(Math.random()*pool.length)].id;G.swapUsed=true;SFX.flip();nextDaily()}
+function dailyDone(){const today=G.today;const first=!save.dailyDone[today];
+ if(first){save.dailyDone[today]=G.totalScore;
+  CATS.forEach(c=>save.ability[c]=Math.min(100,save.ability[c]+12));
+  if(CATS.every(c=>save.ability[c]>=100)){save.level++;CATS.forEach(c=>save.ability[c]=20)}}
+ persist();SFX.win();particles("⭐");
+ app.innerHTML=`<div class="card" style="text-align:center"><div class="big">🏆</div>
+ <h2>今日结果</h2><p class="small" style="margin:10px 0">${G.results.map(r=>`${r.ico} ${r.name}：${r.score} 分 ${r.medal||""}`).join("<br>")}
+ <br><br>总分 <b style="color:var(--acc)">${G.totalScore}</b> · 智力等级 ${save.level} 级（${sageFor(save.level)}）
+ ${first?"<br>四领域能力已提升，明天接着练！":"<br>今天已训练过，本次为加练，不重复计天数。"}</p>
+ <div class="bar"><button class="primary" onclick="home()">回主页</button><button onclick="listScreen()">单人练习</button></div></div>`;
+ G=null}
+function startExercise(id,diff,inDaily){
+ const ex=EX.find(e=>e.id===id);const seed=inDaily?parseInt(G.today.replace(/-/g,""),10)*31+G.qi*7:(Date.now()%100000000);
+ const r=mulberry(seed);const total=roundsFor(id,diff);
+ const rounds=Array.from({length:total},()=>genRound(id,diff,r));
+ const keepDaily=inDaily?G:null;
+ G={id,diff,ex,rounds,ri:0,score:0,correct:0,mistakes:0,t0:Date.now(),pausedMs:0,paused:false,done:false,daily:keepDaily,roundT0:Date.now()};
+ SFX.start();startTimer();renderRound()}
+function hud(){return `<div class="hud"><span>${G.ex.ico} <b>${G.ex.name}</b> · ${DIFFS[G.diff]}</span>
+ <span>第 <b>${G.ri+1}/${G.rounds.length}</b> 轮</span><span>得分 <b>${G.score}</b></span>
+ <span>⏱ <b id="elapsed">0.0s</b></span><button style="min-height:40px;padding:6px 12px" onclick="pauseGame()">⏸ 暂停</button></div>
+ <div class="meter"><i style="width:${G.ri/G.rounds.length*100}%"></i></div>`}
+function status(txt,ok){const s=$("#status");if(s){s.textContent=txt;s.style.color=ok?"var(--acc2)":"var(--bad)"}}
+function award(ok,partial){const dt=(Date.now()-G.roundT0)/1000;
+ if(ok){const pts=Math.round(100*Math.max(.3,1-dt/60))+(partial?0:0);G.score+=pts;G.correct++;
+  SFX.good();vib(30);particles("✨");status(`✅ 答对了！+${pts} 分`,true)}
+ else{G.mistakes++;SFX.bad();vib([60,40,60]);status("❌ 不对，再想想",false)}}
+function nextRound(delay=900){setTimeout(()=>{if(!G||G.done)return;G.ri++;
+ if(G.ri>=G.rounds.length)finishExercise();else{G.roundT0=Date.now();renderRound()}},delay)}
+function finishExercise(){G.done=true;stopTimer();
+ const ratio=G.correct/G.rounds.length;const medal=medalFor(ratio,G.ex.bonus);
+ const key=G.id+":"+G.diff;const rank={"🥇金牌":3,"🥈银牌":2,"🥉铜牌":1};
+ if(medal&&(!save.medals[key]||rank[medal]>rank[save.medals[key]]))save.medals[key]=medal;
+ if(!save.best[G.id]||G.score>save.best[G.id])save.best[G.id]=G.score;
+ save.plays++;save.ability[G.ex.cat]=Math.min(100,save.ability[G.ex.cat]+Math.round(ratio*6));persist();
+ const secs=((Date.now()-G.t0-G.pausedMs)/1000).toFixed(1);
+ if(medal)SFX.win();particles(medal?"🏅":"💪");
+ const daily=G.daily,score=G.score;
+ app.innerHTML=`<div class="card" style="text-align:center"><div class="big">${medal?medal.slice(0,2):"💪"}</div>
+ <h2>${G.ex.name} · 最终结果</h2>
+ <p class="small" style="margin:10px 0">答对 ${G.correct}/${G.rounds.length} 轮 · 得分 <b style="color:var(--acc)">${score}</b> · 用时 ${secs}s
+ ${medal?`<br>获得 <b>${medal}</b>${medal.includes("金")&&G.diff<2&&!G.ex.bonus?`，已解锁${DIFFS[G.diff+1]}！`:""}`:G.ex.bonus?"<br>奖励练习无奖牌":"<br>未达奖牌线（答对五成得铜牌），再练一次！"}</p>
+ <div class="bar">${daily?`<button class="primary" onclick="continueDaily(${score},'${medal||""}')">继续每日练习 →</button>`
+  :`<button class="primary" onclick="startExercise('${G.id}',${G.diff})">🔁 再来一次</button>
+    <button onclick="listScreen()">选其他练习</button><button onclick="home()">主页</button>`}</div></div>`;
+ if(daily){G._pending={score,medal,ex:G.ex}} }
+function continueDaily(score,medal){const d=G.daily;d.totalScore+=score;
+ d.results.push({ico:G.ex.ico,name:G.ex.name,score,medal});d.qi++;G=d;nextDaily()}
+function pauseGame(auto){if(!G||G.done||G.paused)return;G.paused=true;G.pauseT0=Date.now();
+ const o=$("#overlay");o.classList.remove("hidden");
+ o.innerHTML=`<div class="card"><div class="big">⏸</div><h2>已暂停${auto?"（切到后台自动暂停）":""}</h2>
+ <p class="small" style="margin:10px 0">计时已冻结，放心歇口气。</p>
+ <div class="bar"><button class="primary" onclick="resumeGame()">▶ 继续</button>
+ <button onclick="quitGame()">退出练习</button></div></div>`}
+function resumeGame(){if(!G)return;G.pausedMs+=Date.now()-G.pauseT0;G.paused=false;
+ $("#overlay").classList.add("hidden");SFX.tap()}
+function quitGame(){$("#overlay").classList.add("hidden");const daily=G&&G.daily;G=null;stopTimer();
+ if(daily){/* abandoning daily */}home()}
+
+function renderRound(){const rd=G.rounds[G.ri];G.rd=rd;G.locked=false;
+ let body="";
+ if(rd.kind==="num"||rd.kind==="choice"||rd.kind==="alien"||rd.kind==="balls"||rd.kind==="spider"){
+   let visual="";
+   if(rd.kind==="alien")visual=`<div id="alienStage" style="font-size:44px">🛸</div><div id="alienTxt" class="small">看好啦……</div>`;
+   else if(rd.kind==="balls")visual=`<canvas id="ballCv" width="640" height="240"></canvas>`;
+   else if(rd.kind==="spider")visual=spiderSVG(rd);
+   else if(rd.stars)visual=`<div style="position:relative;width:min(92vw,520px);height:220px;background:radial-gradient(circle at 50% 40%,#1d2c52,#0a1122);border-radius:16px">${rd.stars.map(p=>`<span class="star" style="left:${p.x}%;top:${p.y}%">★</span>`).join("")}</div>`;
+   else if(rd.items)visual=rd.items.map(i=>`<span class="${i.moving?"moving":"still"}" style="margin:0 12px;font-size:40px">${i.v}</span>`).join("");
+   else visual=rd.visual||"";
+   const opts=rd.options?`<div class="opts" id="opts">${rd.options.map(o=>`<button onclick="answerChoice(this,'${esc(o)}')">${esc(o)}</button>`).join("")}</div>`
+     :`<div class="answer" id="ansBox">?</div><div class="pad">${[1,2,3,4,5,6,7,8,9,"⌫",0,"✔"].map(k=>`<button onclick="padKey('${k}')">${k}</button>`).join("")}</div>`;
+   body=`<div class="visual">${visual}</div>${opts}`;
+   if(rd.kind==="alien"||rd.kind==="balls")body=`<div class="visual">${visual}</div><div id="optsWrap" class="hidden">${opts}</div>`;
+ }
+ else if(rd.kind==="seq"){body=`<div class="visual" id="seqStage" style="font-size:56px">👀 看好顺序…</div>
+   <div class="seqpad" id="seqPad">${rd.pads.map((p,i)=>`<button disabled onclick="seqTap(${i},this)">${p}</button>`).join("")}</div>
+   <div class="small" style="text-align:center" id="seqProg"></div>`}
+ else if(rd.kind==="picnic"){body=`<div class="visual" id="picStage">${rd.fruits.map((f,i)=>`<span style="margin:0 14px">${f.slice(0,2)}×${rd.counts[i]}<br><span class="small">${f.slice(2)}</span></span>`).join("")}</div>
+   <div class="opts" id="opts">${rd.fruits.map(f=>`<button disabled onclick="picnicTap(this,'${f}')">${f}</button>`).join("")}</div>`}
+ else if(rd.kind==="lights"){body=`<div class="visual" id="lightStage"></div>
+   <div class="cells" id="lightGrid" style="grid-template-columns:repeat(${rd.size},54px)"></div>
+   <div class="bar"><button id="lightSubmit" class="primary hidden" onclick="submitLights()">✔ 就这样</button></div>`}
+ else if(rd.kind==="pairs"){const cols=rd.deck.length<=8?4:rd.deck.length<=12?4:5;
+   body=`<div class="cells" style="grid-template-columns:repeat(${cols},54px)">${rd.deck.map((c,i)=>`<button class="cell" id="pair${i}" onclick="pairTap(${i})">❓</button>`).join("")}</div>`}
+ else if(rd.kind==="slide"){body=`<div class="cells" style="grid-template-columns:repeat(3,64px)">${rd.tiles.map((t,i)=>`<button class="cell" style="width:64px;height:64px;font-size:28px;${t?"":"opacity:.25"}" onclick="slideTap(${i})">${t||"·"}</button>`).join("")}</div>
+   <p class="small" style="text-align:center">目标：1 2 3 / 4 5 6 / 7 8 ·</p>`}
+ else if(rd.kind==="sudoku"){const n=rd.size;
+   body=`<div class="cells sudoku" style="grid-template-columns:repeat(${n},38px)">${rd.puz.flatMap((row,i)=>row.map((v,j)=>
+     `<button class="cell ${v?"given":""}" id="su${i}_${j}" ${v?"disabled":""} onclick="sudokuTap(${i},${j})">${v||""}</button>`)).join("")}</div>
+   <div class="pad" style="grid-template-columns:repeat(${n===9?5:4},1fr);max-width:420px">${Array.from({length:n},(_,k)=>k+1).map(k=>`<button onclick="sudokuFill(${k})">${k}</button>`).join("")}<button onclick="sudokuFill(0)">⌫</button></div>
+   <div class="bar"><button class="primary" onclick="submitSudoku()">✔ 交卷</button></div>`}
+ else if(rd.kind==="kakuro"){const n=rd.size;
+   body=`<div class="cells" style="grid-template-columns:repeat(${n+1},54px)">
+   <span class="cell" style="display:flex;align-items:center;justify-content:center;color:var(--mut)">↘</span>
+   ${rd.colSums.map(s=>`<span class="cell" style="display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:700">${s}</span>`).join("")}
+   ${rd.rowSums.map((s,i)=>`<span class="cell" style="display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:700">${s}</span>`+
+     Array.from({length:n},(_,j)=>`<button class="cell" id="ka${i}_${j}" onclick="kakuroTap(${i},${j})"></button>`).join("")).join("")}</div>
+   <div class="pad" style="grid-template-columns:repeat(5,1fr);max-width:420px">${[1,2,3,4,5,6,7,8,9,0].map(k=>`<button onclick="kakuroFill(${k})">${k||"⌫"}</button>`).join("")}</div>
+   <div class="bar"><button class="primary" onclick="submitKakuro()">✔ 交卷</button></div>`}
+ app.innerHTML=`<div class="card">${hud()}<div class="prompt">${rd.prompt}</div>${body}<div id="status"></div></div>`;
+ G.input="";G.seqInput=[];G.picInput=[];G.openPair=null;G.matched=0;G.sel=null;
+ if(rd.kind==="sudoku")G.grid=rd.puz.map(r=>r.slice());
+ if(rd.kind==="kakuro")G.grid=Array.from({length:rd.size},()=>Array(rd.size).fill(0));
+ if(rd.kind==="lights")initLights(rd);
+ if(rd.kind==="alien")playAlien(rd);
+ if(rd.kind==="balls")playBalls(rd);
+ if(rd.kind==="seq")playSeq(rd);
+ if(rd.kind==="picnic")setTimeout(()=>{if(!G||G.rd!==rd)return;$("#picStage").innerHTML="🧺 篮子盖上啦，凭记忆排序！";
+   document.querySelectorAll("#opts button").forEach(b=>b.disabled=false)},2600);
+}
+function spiderSVG(rd,revealPath){const n=rd.n,W=90*n,H=300,x=i=>45+i*90;
+ let s=`<svg width="${Math.min(W,560)}" height="${H+50}" viewBox="0 0 ${W} ${H+50}" style="max-width:100%">`;
+ for(let i=0;i<n;i++){s+=`<line x1="${x(i)}" y1="34" x2="${x(i)}" y2="${H}" stroke="#9db1d8" stroke-width="3"/>
+  <text x="${x(i)}" y="22" fill="${i===rd.start?"#ffd34d":"#9db1d8"}" font-size="17" text-anchor="middle">${i===rd.start?"🕷️":""}${i+1}</text>
+  <text x="${x(i)}" y="${H+30}" fill="#eef3ff" font-size="17" text-anchor="middle">出口${i+1}</text>`}
+ const rows=Math.max(...rd.rungs.map(r=>r.y),0)+1;
+ rd.rungs.forEach(rg=>{const y=60+rg.y*(H-90)/Math.max(1,rows-1||1);
+  s+=`<line x1="${x(rg.x)}" y1="${y}" x2="${x(rg.x+1)}" y2="${y}" stroke="#ffd34d" stroke-width="4"/>`});
+ if(revealPath){let pos=rd.start,pts=`${x(pos)},34`;const sorted=rd.rungs.slice().sort((a,b)=>a.y-b.y);
+  sorted.forEach(rg=>{const y=60+rg.y*(H-90)/Math.max(1,rows-1||1);
+   if(rg.x===pos){pts+=` ${x(pos)},${y} ${x(pos+1)},${y}`;pos++}
+   else if(rg.x===pos-1){pts+=` ${x(pos)},${y} ${x(pos-1)},${y}`;pos--}});
+  pts+=` ${x(pos)},${H}`;s+=`<polyline points="${pts}" fill="none" stroke="#5ee0a0" stroke-width="5" stroke-linejoin="round"/>`}
+ return s+"</svg>"}
+function playAlien(rd){let i=0;const stage=()=>$("#alienStage"),txt=()=>$("#alienTxt");
+ const step=()=>{if(!G||G.rd!==rd||G.paused){if(G&&G.rd===rd)setTimeout(step,400);return}
+  if(i>=rd.steps.length){if(txt())txt().textContent="🛸 飞走了！还剩几人？";const w=$("#optsWrap");if(w)w.classList.remove("hidden");return}
+  const s=rd.steps[i++];SFX.flip();
+  if(stage())stage().textContent=s.inn?"🛸⬆️🧑":"🛸⬇️🧑";
+  if(txt())txt().innerHTML=s.inn?`<b style="color:var(--acc2)">${s.c} 人被吸进 UFO</b>`:`<b style="color:var(--bad)">${s.c} 人被放了出来</b>`;
+  setTimeout(step,1150)};
+ if(txt())txt().textContent="🛸 UFO 来了，盯紧进出人数…";setTimeout(step,900)}
+function playBalls(rd){const cv=$("#ballCv");if(!cv)return;const ctx=cv.getContext("2d");
+ const cols=["#ff7a7a","#ffd34d","#5aa9ff","#5ee0a0","#c792ff","#ff9f5a"];let t0=performance.now();
+ const draw=now=>{if(!G||G.rd!==rd)return;const t=(now-t0)/1000;
+  ctx.clearRect(0,0,640,240);ctx.strokeStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.moveTo(0,205);ctx.lineTo(640,205);ctx.stroke();
+  rd.heights.forEach((h,i)=>{const x=70+i*(500/Math.max(1,rd.heights.length-1||1));
+   const y=205-Math.abs(Math.sin(t*3.2+i*.7))*h*1.55;
+   ctx.fillStyle=cols[i%6];ctx.beginPath();ctx.arc(x,y,26,0,7);ctx.fill();
+   ctx.fillStyle="#101826";ctx.font="bold 22px sans-serif";ctx.textAlign="center";ctx.fillText(i+1,x,y+8)});
+  if(t<3.4)requestAnimationFrame(draw);
+  else{const w=$("#optsWrap");if(w)w.classList.remove("hidden");status("球停啦，凭眼力选编号！",true)}};
+ requestAnimationFrame(draw)}
+function playSeq(rd){let i=0;const stage=$("#seqStage");
+ const step=()=>{if(!G||G.rd!==rd)return;
+  if(i>=rd.seq.length){stage.textContent="👉 轮到你复现！";
+   document.querySelectorAll("#seqPad button").forEach(b=>b.disabled=false);return}
+  stage.innerHTML=`<span style="animation:pop .4s both;display:inline-block">${rd.pads[rd.seq[i]]}</span>`;
+  beep(500+rd.seq[i]*160,.18,"triangle");i++;setTimeout(step,780)};
+ setTimeout(step,600)}
+function seqTap(i,btn){if(G.locked)return;SFX.tap();btn.classList.add("flash");setTimeout(()=>btn.classList.remove("flash"),220);
+ G.seqInput.push(i);$("#seqProg").textContent="已输入 "+G.seqInput.length+" / "+G.rd.seq.length;
+ if(G.seqInput.length>=G.rd.seq.length){G.locked=true;
+  const ok=G.seqInput.join(",")===G.rd.answer;award(ok);
+  if(!ok)status("❌ 正确顺序："+G.rd.seq.map(k=>G.rd.pads[k]).join(" "),false);
+  nextRound(ok?800:1900)}}
+function picnicTap(btn,f){if(G.locked||btn.disabled)return;btn.disabled=true;SFX.tap();
+ G.picInput.push(f);btn.textContent="✔ "+f;
+ if(G.picInput.length>=G.rd.fruits.length){G.locked=true;
+  const ok=G.picInput.join(",")===G.rd.answer;award(ok);
+  if(!ok)status("❌ 正确顺序："+G.rd.answer.split(",").join(" ＞ "),false);
+  nextRound(ok?800:2200)}}
+function initLights(rd){const grid=$("#lightGrid");G.lightState=Array(rd.size*rd.size).fill(0);
+ grid.innerHTML=rd.pat.map((v,i)=>`<button class="cell ${v?"on":""}" disabled>${v?"💡":"🌑"}</button>`).join("");
+ setTimeout(()=>{if(!G||G.rd!==rd)return;
+  grid.innerHTML=rd.pat.map((v,i)=>`<button class="cell" id="li${i}" onclick="lightTap(${i})">🌑</button>`).join("");
+  $("#lightSubmit").classList.remove("hidden");status("熄灯啦，点亮你记住的窗！",true)},2400+G.diff*500)}
+function lightTap(i){G.lightState[i]^=1;const b=$("#li"+i);
+ b.className="cell"+(G.lightState[i]?" on":"");b.textContent=G.lightState[i]?"💡":"🌑";SFX.flip()}
+function submitLights(){if(G.locked)return;G.locked=true;
+ const ok=G.lightState.join(",")===G.rd.answer;award(ok);
+ if(!ok){G.rd.pat.forEach((v,i)=>{const b=$("#li"+i);if(b){b.className="cell"+(v?" on":"");b.textContent=v?"💡":"🌑"}});
+  status("❌ 这才是原来的图案",false)}
+ nextRound(ok?800:2200)}
+function pairTap(i){if(G.locked)return;const b=$("#pair"+i);if(!b||b.disabled||b.dataset.open)return;
+ b.textContent=G.rd.deck[i];b.dataset.open=1;SFX.flip();
+ if(G.openPair===null){G.openPair=i;return}
+ const j=G.openPair;G.openPair=null;
+ if(G.rd.deck[i]===G.rd.deck[j]){b.disabled=true;$("#pair"+j).disabled=true;
+  b.classList.add("good");$("#pair"+j).classList.add("good");G.matched++;SFX.good();vib(25);
+  status(`✅ 配对成功 ${G.matched}/${G.rd.answer}`,true);
+  if(G.matched>=G.rd.answer){G.locked=true;G.correct++;G.score+=Math.max(40,160-G.mistakes*15);
+   status("🎉 全部配对完成！",true);nextRound(900)}}
+ else{G.mistakes++;SFX.bad();vib(50);b.classList.add("wrong");$("#pair"+j).classList.add("wrong");
+  setTimeout(()=>{[i,j].forEach(k=>{const el=$("#pair"+k);if(el){el.textContent="❓";el.dataset.open="";el.classList.remove("wrong")}})},750)}}
+function slideTap(i){if(G.locked)return;const t=G.rd.tiles,blank=t.indexOf(0);
+ const dx=Math.abs(i%3-blank%3),dy=Math.abs(Math.floor(i/3)-Math.floor(blank/3));
+ if(dx+dy!==1){status("只能滑动空格旁边的图块",false);return}
+ [t[blank],t[i]]=[t[i],t[blank]];SFX.flip();G.moves=(G.moves||0)+1;
+ const cells=document.querySelectorAll(".cells .cell");
+ t.forEach((v,k)=>{cells[k].textContent=v||"·";cells[k].style.opacity=v?1:.25});
+ if(t.join(",")===G.rd.answer){G.locked=true;G.correct++;
+  const pts=Math.max(50,220-G.moves*4);G.score+=pts;SFX.win();particles("🧩");
+  status(`🎉 拼图还原！${G.moves} 步，+${pts} 分`,true);nextRound(1100)}}
+function sudokuTap(i,j){G.sel=[i,j];document.querySelectorAll(".sudoku .cell").forEach(c=>c.classList.remove("sel"));
+ $("#su"+i+"_"+j).classList.add("sel");SFX.tap()}
+function sudokuFill(k){if(!G.sel){status("先点一个空格",false);return}
+ const[i,j]=G.sel;G.grid[i][j]=k;$("#su"+i+"_"+j).textContent=k||"";SFX.tap()}
+function submitSudoku(){if(G.locked)return;
+ if(G.grid.flat().includes(0)){status("还有空格没填完",false);SFX.bad();return}
+ G.locked=true;const ok=validSudoku(G.grid,G.rd.sol);
+ if(ok){G.correct++;G.score+=200;SFX.win();particles("⭐");status("🎉 数独完成！+200 分",true)}
+ else{G.mistakes++;SFX.bad();status("❌ 有格子不对，已标出正确数字对照",false);
+  G.rd.sol.forEach((row,i)=>row.forEach((v,j)=>{const b=$("#su"+i+"_"+j);
+   if(G.grid[i][j]!==v){b.textContent=v;b.classList.add("wrong")}}))}
+ nextRound(ok?1000:2600)}
+function kakuroTap(i,j){G.sel=[i,j];document.querySelectorAll("[id^=ka]").forEach(c=>c.classList.remove("sel"));
+ $("#ka"+i+"_"+j).classList.add("sel");SFX.tap()}
+function kakuroFill(k){if(!G.sel){status("先点一个空格",false);return}
+ const[i,j]=G.sel;G.grid[i][j]=k;$("#ka"+i+"_"+j).textContent=k||"";SFX.tap()}
+function submitKakuro(){if(G.locked)return;const n=G.rd.size;
+ if(G.grid.flat().includes(0)){status("还有空格没填完",false);SFX.bad();return}
+ const rowOk=G.grid.every((row,i)=>row.reduce((a,b)=>a+b,0)===G.rd.rowSums[i]&&new Set(row).size===n);
+ const colOk=G.grid[0].every((_,j)=>{const col=G.grid.map(r=>r[j]);
+   return col.reduce((a,b)=>a+b,0)===G.rd.colSums[j]&&new Set(col).size===n});
+ G.locked=true;const ok=rowOk&&colOk;
+ if(ok){G.correct++;G.score+=200;SFX.win();particles("⭐");status("🎉 数谜解开！+200 分",true)}
+ else{G.mistakes++;SFX.bad();status("❌ 行列和或不重复没满足，再检查（参考解已显示）",false);
+  G.rd.sol.forEach((row,i)=>row.forEach((v,j)=>{const b=$("#ka"+i+"_"+j);b.textContent=v;b.classList.add("wrong")}))}
+ nextRound(ok?1000:2600)}
+function answerChoice(btn,val){if(G.locked)return;G.locked=true;
+ const ok=String(val)===String(G.rd.answer);btn.classList.add(ok?"good":"wrong");award(ok);
+ if(!ok){status(`❌ 正确答案是 ${G.rd.answer}`,false);
+  if(G.rd.kind==="spider"){const v=document.querySelector(".visual");if(v)v.innerHTML=spiderSVG(G.rd,true)}}
+ else if(G.rd.kind==="spider"){const v=document.querySelector(".visual");if(v)v.innerHTML=spiderSVG(G.rd,true)}
+ nextRound(ok?850:2000)}
+function padKey(k){if(G.locked)return;SFX.tap();
+ if(k==="⌫")G.input=G.input.slice(0,-1);
+ else if(k==="✔"){if(G.input==="")return;G.locked=true;
+   const ok=parseInt(G.input,10)===G.rd.answer;award(ok);
+   if(!ok)status(`❌ 正确答案是 ${G.rd.answer}`,false);
+   nextRound(ok?850:2000);return}
+ else if(G.input.length<6)G.input+=k;
+ const box=$("#ansBox");if(box)box.textContent=G.input||"?"}
+document.addEventListener("keydown",e=>{if(!G||G.done||G.paused)return;
+ if(/^[0-9]$/.test(e.key)&&$("#ansBox"))padKey(e.key);
+ else if(e.key==="Enter"&&$("#ansBox"))padKey("✔");
+ else if(e.key==="Backspace"&&$("#ansBox"))padKey("⌫");
+ else if(e.key==="Escape")pauseGame()});
+$("#btnHome").onclick=home;$("#btnDaily").onclick=startDaily;$("#btnList").onclick=listScreen;
+$("#btnStats").onclick=statsScreen;$("#btnHelp").onclick=helpScreen;
+function muteLabel(){$("#btnMute").textContent=save.muted?"🔇 音效关":"🔊 音效开"}
+$("#btnMute").onclick=()=>{save.muted=!save.muted;persist();muteLabel();if(!save.muted)SFX.tap()};
+muteLabel();home();
+</script></body></html>
