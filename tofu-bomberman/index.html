@@ -4,36 +4,73 @@
 <title>亲子豆腐-轰炸超人</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{background:#fff3d6;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#432;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:24px;letter-spacing:2px;color:#c0392b}
-#hud{display:flex;gap:12px;background:#fff;border-radius:999px;padding:6px 16px;margin:8px 0;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center}
-canvas{background:#f7e3ae;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:100%;touch-action:none}
+body{background:linear-gradient(160deg,#fff8e1 0%,#ffe0b2 45%,#ffccbc 100%);font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#432;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:24px;letter-spacing:2px;background:linear-gradient(90deg,#c0392b,#e67e22,#d4ac0d);-webkit-background-clip:text;background-clip:text;color:transparent;animation:floaty 2.6s ease-in-out infinite}
+#hud{display:flex;gap:12px;background:linear-gradient(90deg,#fff,#fff3d6);border:1px solid #f0d9a0;border-radius:999px;padding:6px 16px;margin:8px 0;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center;box-shadow:0 4px 14px rgba(192,57,43,.15)}
+#stage{position:relative;max-width:100%}
+canvas{display:block;background:linear-gradient(180deg,#fbeec2,#f2d894);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:100%;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(67,34,17,.55);border-radius:14px;z-index:5;padding:14px}
+.card{background:linear-gradient(165deg,#fffdf5,#ffe9c4);border-radius:18px;padding:20px 22px;max-width:440px;width:100%;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.35);animation:popIn .35s ease both;line-height:1.75;font-size:14px}
+.card h2{color:#c0392b;margin-bottom:8px;font-size:21px}
+.card p{text-align:left;margin:4px 0}
+.card button{margin-top:12px;padding:12px 30px;font-size:17px}
 #pad{display:grid;grid-template-columns:64px 64px 64px;gap:8px;margin-top:12px;align-items:center}
-button{font-size:22px;padding:14px 0;border:none;border-radius:14px;background:#e67e22;color:#fff;font-weight:700;box-shadow:0 4px 0 #935116;cursor:pointer}
+button{font-size:22px;padding:14px 0;border:none;border-radius:14px;background:linear-gradient(180deg,#f39c4a,#e67e22);color:#fff;font-weight:700;box-shadow:0 4px 0 #935116;cursor:pointer;transition:transform .08s,box-shadow .08s,filter .15s}
+button:hover{filter:brightness(1.07)}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 #935116}
-#bomb{background:#c0392b;box-shadow:0 4px 0 #7b241c;font-size:18px}
-.small{font-size:13px;padding:8px 14px;background:#fff;color:#432;box-shadow:0 3px 0 #bbb}
+#bomb{background:linear-gradient(180deg,#e74c3c,#c0392b);box-shadow:0 4px 0 #7b241c;font-size:18px;animation:pulse 1.6s ease-in-out infinite}
+.small{font-size:13px;padding:8px 14px;background:linear-gradient(180deg,#fff,#ffeecb);color:#432;box-shadow:0 3px 0 #bbb}
 #msg{min-height:22px;font-weight:700;color:#c0392b;margin-top:8px;text-align:center}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:linear-gradient(90deg,#7b241c,#c0392b);color:#fff;font-weight:700;font-size:14px;padding:10px 20px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.3);opacity:0;pointer-events:none;z-index:20;transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0);animation:toastIn .3s ease both}
 footer{font-size:12px;color:#765;margin-top:10px;text-align:center;line-height:1.7;max-width:560px}
+@keyframes popIn{from{opacity:0;transform:scale(.88) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,16px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 </style></head><body>
 <h1>🧈 亲子豆腐-轰炸超人</h1>
 <div id="hud"><span id="lv">第1关</span><span id="en">独眼豆腐 0</span><span id="score">分 0</span><span id="lives">❤️ 3</span><span id="pow">💣1 🔥2</span></div>
+<div id="stage">
 <canvas id="c" width="520" height="440"></canvas>
+<div class="overlay" id="tutorial">
+<div class="card">
+<h2>🧈 怎么玩</h2>
+<p>🎯 <b>目标：</b>放麻辣豆腐炸弹，把独眼豆腐全部炸掉过关（共 10 关）。</p>
+<p>🕹️ <b>移动：</b>方向键 / WASD，或点下方按钮；<b>空格</b>放炸弹（手机点「麻辣炸弹」）。</p>
+<p>🌶️ 炸弹约 2 秒后十字爆炸，会连锁引爆旁边的炸弹——放完赶紧跑出火柱！</p>
+<p>🎁 炸开木箱找道具：💣加炸弹 🔥加火力 👟加速 ❤️加命。</p>
+<p>🌀 第 3 关起有传送带（&gt;&gt;&gt;），第 5 关起有任意门（门），踩上就传送。</p>
+<p>⏸️ <b>P / Esc</b> 暂停，<b>M</b> 静音，<b>?</b> 重看教程。切到后台会自动暂停。</p>
+<button id="tutStart">开始游戏 ▶</button>
+</div>
+</div>
+<div class="overlay" id="pauseOverlay" style="display:none">
+<div class="card">
+<h2>⏸️ 已暂停</h2>
+<p style="text-align:center">炸弹计时已冻结，放心歇口气。</p>
+<button id="resumeBtn">继续游戏 ▶</button>
+</div>
+</div>
+</div>
 <div id="msg"></div>
+<div id="toast" aria-live="polite"></div>
 <div id="pad">
 <span></span><button id="up">▲</button><span></span>
 <button id="left">◀</button><button id="bomb">麻辣炸弹</button><button id="right">▶</button>
 <span></span><button id="down">▼</button><span></span>
 </div>
-<div style="margin-top:10px;display:flex;gap:8px"><button class="small" id="restart">重开本关</button><button class="small" id="levels">选关</button><button class="small" id="about">关于</button></div>
+<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="small" id="pauseBtn">⏸️ 暂停</button><button class="small" id="muteBtn">🔊 音效开</button><button class="small" id="helpBtn">? 教程</button><button class="small" id="restart">重开本关</button><button class="small" id="levels">选关</button><button class="small" id="about">关于</button></div>
 <footer>方向键/WASD 移动，空格放麻辣豆腐炸弹；手机按按钮。炸开木箱找道具（加炸弹/加火力/加速/爱心），躲开自己的火柱，把独眼豆腐全炸掉过关。第3关起有传送带，第5关起有任意门。<br>
 关于：致敬奥尔资讯 2010《亲子豆腐-轰炸超人》Bomber 1.30.00 J2ME 版（原版 jar 已验 MANIFEST）；本版 10 关为原创生成布局，未照搬原版专有地图数据。</footer>
 <script>
 "use strict";
 var W=13,H=11,TILE=40;
 function rng(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
-var state={level:0,unlocked:0,score:0,best:0,lives:3,over:false,won:false,grid:[],px:60,py:60,speed:2.4,
+var state={level:0,unlocked:0,score:0,best:0,lives:3,over:false,won:false,paused:false,grid:[],px:60,py:60,speed:2.4,
   bombs:[],flames:[],enemies:[],maxBombs:1,range:2,time:0,portalCd:0};
+// 音效/震动钩子：逻辑层只发事件，浏览器层注入实现；Node 测试时为无操作
+var fx={place:function(){},explode:function(){},power:function(){},hurt:function(){},clear:function(){}};
 try{var sv=JSON.parse(localStorage.getItem("tofu-bomberman")||"{}");state.unlocked=sv.unlocked||0;state.best=sv.best||0;}catch(e){}
 function save(){try{localStorage.setItem("tofu-bomberman",JSON.stringify({unlocked:state.unlocked,best:state.best}));}catch(e){}}
 // grid: #墙 C木箱 .空 >传送带 A/B任意门，道具藏箱下记在power map
@@ -80,9 +117,11 @@ function placeBomb(){
   var tx=Math.floor((state.px+14)/TILE),ty=Math.floor((state.py+14)/TILE);
   if(state.bombs.length>=state.maxBombs||bombAt(tx,ty))return false;
   state.bombs.push({tx:tx,ty:ty,fuse:120,range:state.range,pass:true});
+  fx.place();
   return true;
 }
 function explode(b){
+  fx.explode();
   var cells=[[b.tx,b.ty]];
   var dirs=[[1,0],[-1,0],[0,1],[0,-1]];
   for(var d=0;d<4;d++)for(var i=1;i<=b.range;i++){
@@ -102,6 +141,7 @@ function inFlame(px,py){
   return false;
 }
 function die(){
+  fx.hurt();
   state.lives--;
   if(state.lives<=0){state.over=true;}
   else{var keep=state.score;loadLevel(state.level);state.score=keep;}
@@ -111,7 +151,7 @@ function moveActor(a,dx,dy,size){
   if(dy&&canStand(a.x,a.y+dy,size,a===state))a.y+=dy;
 }
 function step(inp){
-  if(state.over||state.won)return;
+  if(state.over||state.won||state.paused)return; // 真暂停：炸弹引线/火焰/敌人计时全部冻结
   state.time++;
   var dx=(inp.right?state.speed:0)-(inp.left?state.speed:0);
   var dy=(inp.down?state.speed:0)-(inp.up?state.speed:0);
@@ -141,7 +181,7 @@ function step(inp){
     if(kind==="range")state.range=Math.min(6,state.range+1);
     if(kind==="speed")state.speed=Math.min(4,state.speed+0.5);
     if(kind==="heart")state.lives=Math.min(5,state.lives+1);
-    state.score+=100;state.grid[cty][ctx]=".";delete state.power[ctx+","+cty];
+    state.score+=100;state.grid[cty][ctx]=".";delete state.power[ctx+","+cty];fx.power(kind);
   }
   // 炸弹
   for(var i=state.bombs.length-1;i>=0;i--){var b=state.bombs[i];b.fuse--;
@@ -161,16 +201,123 @@ function step(inp){
   if(state.enemies.every(function(en){return !en.alive;})){
     state.won=true;state.score+=500;
     if(state.level+1<10&&state.unlocked<state.level+1)state.unlocked=state.level+1;
-    if(state.score>state.best)state.best=state.score;save();
+    if(state.score>state.best)state.best=state.score;save();fx.clear();
   }
 }
 loadLevel(0);
-if(typeof module!=="undefined"&&module.exports){module.exports={state:state,loadLevel:loadLevel,step:step,placeBomb:placeBomb,tileAt:tileAt};}
+if(typeof module!=="undefined"&&module.exports){module.exports={state:state,loadLevel:loadLevel,step:step,placeBomb:placeBomb,tileAt:tileAt,fx:fx};}
 // ---- 浏览器部分 ----
 if(typeof document!=="undefined"){
 var cv=document.getElementById("c"),ctx2=cv.getContext("2d");
 var keys={left:false,right:false,up:false,down:false,bomb:false};
 function msg(s){document.getElementById("msg").textContent=s;}
+// ---- Toast ----
+var toastTimer=null;
+function showToast(s){
+  var el=document.getElementById("toast");el.textContent=s;el.className="show";
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.className="";},1900);
+}
+// ---- WebAudio 音效（6 种：按钮/放弹/爆炸/吃道具/受伤/过关）----
+var AC=null,muted=false;
+try{muted=localStorage.getItem("tofu-bomberman-muted")==="1";}catch(e){}
+function ac(){
+  if(muted)return null;
+  try{
+    if(!AC){var Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)return null;AC=new Ctor();}
+    if(AC.state==="suspended")AC.resume();
+    return AC;
+  }catch(e){return null;}
+}
+function tone(freq,dur,type,vol,delay,slideTo){
+  var a=ac();if(!a)return;
+  var t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();
+  o.type=type||"sine";o.frequency.setValueAtTime(freq,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t+dur);
+  g.gain.setValueAtTime(vol||0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+0.02);
+}
+function noiseBurst(dur,vol){
+  var a=ac();if(!a)return;
+  var n=Math.floor(a.sampleRate*dur),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  var src=a.createBufferSource();src.buffer=buf;
+  var f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=900;
+  var g=a.createGain();g.gain.value=vol||0.35;
+  src.connect(f);f.connect(g);g.connect(a.destination);src.start();
+}
+var sfx={
+  button:function(){tone(660,0.08,"square",0.08);},
+  place:function(){tone(240,0.16,"sine",0.22,0,90);tone(120,0.12,"triangle",0.15,0.02,70);},
+  explode:function(){
+    if(navigator.vibrate)navigator.vibrate([90,40,140]); // 爆炸震动（静音时也震）
+    noiseBurst(0.45,0.4);tone(160,0.4,"sine",0.3,0,40);
+  },
+  power:function(){[523,659,784].forEach(function(f,i){tone(f,0.14,"triangle",0.16,i*0.07);});},
+  hurt:function(){
+    if(navigator.vibrate)navigator.vibrate(70);
+    tone(420,0.35,"sawtooth",0.14,0,90);
+  },
+  clear:function(){[523,659,784,1046].forEach(function(f,i){tone(f,0.22,"triangle",0.18,i*0.11);});}
+};
+var powerName={bomb:"💣 炸弹 +1",range:"🔥 火力 +1",speed:"👟 速度 +",heart:"❤️ 生命 +1"};
+fx.place=function(){sfx.place();};
+fx.explode=function(){sfx.explode();};
+fx.power=function(kind){sfx.power();showToast("吃到道具："+(powerName[kind]||kind));};
+fx.hurt=function(){sfx.hurt();showToast(state.lives>1?"💥 受伤了！小心火柱":"💥 受伤了！");};
+fx.clear=function(){sfx.clear();showToast(state.level>=9?"🏆 全部通关！":"🎉 过关！");};
+function updateMuteBtn(){document.getElementById("muteBtn").textContent=muted?"🔇 已静音":"🔊 音效开";}
+function toggleMute(){
+  muted=!muted;
+  try{localStorage.setItem("tofu-bomberman-muted",muted?"1":"0");}catch(e){}
+  updateMuteBtn();showToast(muted?"🔇 音效已关":"🔊 音效已开");
+  if(!muted)sfx.button();
+}
+// ---- 真暂停：停 rAF + step 冻结（炸弹引线不走）----
+var rafId=null,running=false,tutorialOpen=false;
+function clearKeys(){keys.left=keys.right=keys.up=keys.down=keys.bomb=false;}
+function startLoop(){
+  if(running||state.paused||tutorialOpen)return;
+  running=true;last=0;rafId=requestAnimationFrame(loop);
+}
+function stopLoop(){
+  if(rafId!==null)cancelAnimationFrame(rafId);
+  rafId=null;running=false;
+}
+function updatePauseBtn(){document.getElementById("pauseBtn").textContent=state.paused?"▶ 继续":"⏸️ 暂停";}
+function pauseGame(auto){
+  if(state.paused||tutorialOpen||state.over||state.won)return;
+  state.paused=true;clearKeys();stopLoop();
+  document.getElementById("pauseOverlay").style.display="flex";
+  updatePauseBtn();draw();hud();
+  if(auto)showToast("⏸️ 切到后台，已自动暂停");
+}
+function resumeGame(){
+  if(tutorialOpen)return;
+  state.paused=false;clearKeys();
+  document.getElementById("pauseOverlay").style.display="none";
+  updatePauseBtn();startLoop();
+}
+function togglePause(){
+  if(tutorialOpen)return;
+  sfx.button();
+  if(state.paused){resumeGame();showToast("▶ 继续游戏");}
+  else pauseGame(false);
+}
+function openTutorial(){
+  tutorialOpen=true;state.paused=true;clearKeys();stopLoop();
+  document.getElementById("pauseOverlay").style.display="none";
+  document.getElementById("tutorial").style.display="flex";
+  updatePauseBtn();draw();hud();
+}
+function closeTutorial(){
+  tutorialOpen=false;
+  document.getElementById("tutorial").style.display="none";
+  sfx.button();resumeGame();
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)pauseGame(true);
+});
 function hud(){
   document.getElementById("lv").textContent="第"+(state.level+1)+"关 / 共10关";
   document.getElementById("en").textContent="独眼豆腐 "+state.enemies.filter(function(e){return e.alive;}).length;
@@ -179,9 +326,11 @@ function hud(){
   document.getElementById("pow").textContent="💣"+state.maxBombs+" 🔥"+state.range;
 }
 function draw(){
-  ctx2.clearRect(0,0,520,440);
+  var bg=ctx2.createLinearGradient(0,0,0,440);
+  bg.addColorStop(0,"#fbeec2");bg.addColorStop(1,"#f0cf8a");
+  ctx2.fillStyle=bg;ctx2.fillRect(0,0,520,440);
   for(var y=0;y<H;y++)for(var x=0;x<W;x++){var t=state.grid[y][x],px=x*TILE,py=y*TILE;
-    ctx2.fillStyle=(x+y)%2?"#f7e3ae":"#f2d894";ctx2.fillRect(px,py,TILE,TILE);
+    ctx2.fillStyle=(x+y)%2?"rgba(247,227,174,.65)":"rgba(242,216,148,.65)";ctx2.fillRect(px,py,TILE,TILE);
     if(t==="#"){ctx2.fillStyle="#8d6e63";ctx2.fillRect(px+2,py+2,TILE-4,TILE-4);ctx2.fillStyle="#a1887f";ctx2.fillRect(px+2,py+2,TILE-4,10);}
     if(t==="C"){ctx2.fillStyle="#c98a3d";ctx2.fillRect(px+4,py+4,TILE-8,TILE-8);ctx2.strokeStyle="#8d5a1e";ctx2.strokeRect(px+4,py+4,TILE-8,TILE-8);ctx2.beginPath();ctx2.moveTo(px+4,py+4);ctx2.lineTo(px+TILE-4,py+TILE-4);ctx2.moveTo(px+TILE-4,py+4);ctx2.lineTo(px+4,py+TILE-4);ctx2.stroke();}
     if(t===">"){ctx2.fillStyle="#7fb3d5";ctx2.fillRect(px+2,py+12,TILE-4,16);ctx2.fillStyle="#fff";ctx2.font="bold 16px sans-serif";ctx2.fillText(">>>",px+6,py+26);}
@@ -189,7 +338,7 @@ function draw(){
     if(t==="P"){var k=state.power[x+","+y];ctx2.font="24px sans-serif";ctx2.fillText(k==="bomb"?"💣":k==="range"?"🔥":k==="speed"?"👟":"❤️",px+7,py+29);}
   }
   state.flames.forEach(function(f){ctx2.fillStyle="rgba(231,76,60,.85)";ctx2.fillRect(f.tx*TILE+3,f.ty*TILE+3,TILE-6,TILE-6);ctx2.fillStyle="#f9e79f";ctx2.fillRect(f.tx*TILE+12,f.ty*TILE+12,TILE-24,TILE-24);});
-  state.bombs.forEach(function(b){ctx2.font="30px sans-serif";ctx2.fillText("🌶️",b.tx*TILE+4,b.ty*TILE+32);});
+  state.bombs.forEach(function(b){var s=28+Math.round(3*Math.sin(state.time/5));ctx2.font=s+"px sans-serif";ctx2.fillText("🌶️",b.tx*TILE+5,b.ty*TILE+31);});
   state.enemies.forEach(function(en){if(!en.alive)return;
     ctx2.fillStyle="#f5f5f5";ctx2.fillRect(en.x,en.y,28,28);ctx2.strokeStyle="#999";ctx2.strokeRect(en.x,en.y,28,28);
     ctx2.fillStyle="#c0392b";ctx2.beginPath();ctx2.arc(en.x+14,en.y+12,6,0,7);ctx2.fill();
@@ -205,26 +354,35 @@ function draw(){
     ctx2.fillText("独眼豆腐赢了…点任意处重来",260,220);ctx2.textAlign="left";}
 }
 var last=0;
-function loop(ts){requestAnimationFrame(loop);if(ts-last<16)return;last=ts;
+function loop(ts){
+  if(state.paused||tutorialOpen){running=false;rafId=null;return;} // 真暂停：不再排下一帧
+  rafId=requestAnimationFrame(loop);
+  if(ts-last<16)return;last=ts;
   step(keys);keys.bomb=false;draw();hud();
   if(state.won)msg(state.level>=9?"全部通关！豆腐超人胜利！":"过关！点画面下一关");
   else if(state.over)msg("游戏结束，点画面重来");
 }
-requestAnimationFrame(loop);
 cv.addEventListener("pointerdown",function(){
-  if(state.won&&state.level<9){loadLevel(state.level+1);msg("");}
-  else if(state.over){state.over=false;state.lives=3;state.score=0;loadLevel(0);msg("");}
+  if(state.paused||tutorialOpen)return;
+  if(state.won&&state.level<9){sfx.button();loadLevel(state.level+1);msg("");showToast("第 "+(state.level+1)+" 关");startLoop();}
+  else if(state.over){sfx.button();state.over=false;state.lives=3;state.score=0;loadLevel(0);msg("");startLoop();}
 });
 function bind(id,key){var el=document.getElementById(id);
-  el.addEventListener("pointerdown",function(e){e.preventDefault();keys[key]=true;});
+  el.addEventListener("pointerdown",function(e){e.preventDefault();if(state.paused||tutorialOpen)return;keys[key]=true;});
   ["pointerup","pointerleave","pointercancel"].forEach(function(ev){el.addEventListener(ev,function(){keys[key]=false;});});}
 bind("left","left");bind("right","right");bind("up","up");bind("down","down");bind("bomb","bomb");
 document.addEventListener("keydown",function(e){
-  if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
-  if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
-  if(e.key==="ArrowUp"||e.key==="w")keys.up=true;
-  if(e.key==="ArrowDown"||e.key==="s")keys.down=true;
-  if(e.key===" "){keys.bomb=true;e.preventDefault();}
+  var k=e.key;
+  if(tutorialOpen){if(k==="Enter"||k==="Escape")closeTutorial();return;}
+  if(k==="p"||k==="P"||k==="Escape"){togglePause();return;}
+  if(k==="m"||k==="M"){toggleMute();return;}
+  if(k==="?"||k==="h"||k==="H"){sfx.button();openTutorial();return;}
+  if(state.paused)return;
+  if(k==="ArrowLeft"||k==="a"){keys.left=true;e.preventDefault();}
+  if(k==="ArrowRight"||k==="d"){keys.right=true;e.preventDefault();}
+  if(k==="ArrowUp"||k==="w"){keys.up=true;e.preventDefault();}
+  if(k==="ArrowDown"||k==="s"){keys.down=true;e.preventDefault();}
+  if(k===" "){keys.bomb=true;e.preventDefault();}
 });
 document.addEventListener("keyup",function(e){
   if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
@@ -232,11 +390,26 @@ document.addEventListener("keyup",function(e){
   if(e.key==="ArrowUp"||e.key==="w")keys.up=false;
   if(e.key==="ArrowDown"||e.key==="s")keys.down=false;
 });
-document.getElementById("restart").onclick=function(){loadLevel(state.level);msg("");};
-document.getElementById("levels").onclick=function(){
-  var s=prompt("选关 1-"+(state.unlocked+1)+"（已解锁）",(state.level+1)+"");
-  var n=parseInt(s,10);if(n>=1&&n<=state.unlocked+1&&n<=10){loadLevel(n-1);msg("");}
+document.getElementById("tutStart").onclick=closeTutorial;
+document.getElementById("resumeBtn").onclick=function(){sfx.button();resumeGame();showToast("▶ 继续游戏");};
+document.getElementById("pauseBtn").onclick=togglePause;
+document.getElementById("muteBtn").onclick=toggleMute;
+document.getElementById("helpBtn").onclick=function(){sfx.button();openTutorial();};
+document.getElementById("restart").onclick=function(){
+  sfx.button();loadLevel(state.level);msg("");
+  if(tutorialOpen){tutorialOpen=false;document.getElementById("tutorial").style.display="none";}
+  resumeGame();showToast("🔄 重开第 "+(state.level+1)+" 关");
 };
-document.getElementById("about").onclick=function(){alert("亲子豆腐-轰炸超人\n致敬奥尔资讯 Bomber 1.30.00 J2ME 版（jar 已验 MANIFEST）：麻辣豆腐炸弹、传送带、任意门、道具。\n本版10关原创生成布局，未照搬原版地图。炸掉全部独眼豆腐过关。");};
+document.getElementById("levels").onclick=function(){
+  sfx.button();
+  var wasPaused=state.paused;
+  var s=prompt("选关 1-"+(state.unlocked+1)+"（已解锁）",(state.level+1)+"");
+  var n=parseInt(s,10);
+  if(n>=1&&n<=state.unlocked+1&&n<=10){loadLevel(n-1);msg("");showToast("第 "+n+" 关");resumeGame();}
+  else if(!wasPaused&&!tutorialOpen)startLoop();
+};
+document.getElementById("about").onclick=function(){sfx.button();alert("亲子豆腐-轰炸超人\n致敬奥尔资讯 Bomber 1.30.00 J2ME 版（jar 已验 MANIFEST）：麻辣豆腐炸弹、传送带、任意门、道具。\n本版10关原创生成布局，未照搬原版地图。炸掉全部独眼豆腐过关。");};
+// 初始：先画一帧，弹教程屏（游戏冻结），点「开始游戏」才开跑
+updateMuteBtn();updatePauseBtn();draw();hud();openTutorial();
 }
 </script></body></html>
