@@ -1,18 +1,58 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>贪吃蛇3</title><style>
-body{margin:0;background:#10240f;color:#eaffea;font-family:sans-serif;text-align:center}
-h1{margin:8px;font-size:22px}button{background:#2e7d32;color:#fff;border:0;border-radius:8px;padding:10px 14px;margin:4px;font-size:16px}
-canvas{background:#1b3a1a;border:3px solid #66bb6a;border-radius:8px;max-width:94vw}
-.pad{display:grid;grid-template-columns:64px 64px 64px;justify-content:center;gap:4px}.pad button{padding:14px 0}
-#msg{min-height:24px;color:#ffecb3}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,#071a08 0%,#10240f 45%,#1b3a1a 75%,#0d2b12 100%);color:#eaffea;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;text-align:center;padding:10px 8px 24px;animation:fadeSlideIn .55s ease both}
+h1{margin:8px;font-size:26px;letter-spacing:1px;background:linear-gradient(90deg,#c8e6c9,#66bb6a,#ffecb3);-webkit-background-clip:text;background-clip:text;color:transparent;animation:fadeSlideIn .6s ease both}
+button{background:linear-gradient(180deg,#43a047,#2e7d32);color:#fff;border:1px solid rgba(200,230,201,.45);border-radius:12px;padding:10px 16px;margin:4px;font-size:16px;font-weight:600;min-height:48px;min-width:48px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .12s ease,filter .12s ease}
+button:hover{filter:brightness(1.12)}button:active{transform:scale(.96)}
+button.secondary{background:linear-gradient(180deg,#558b2f,#33691e)}
+button.iconBtn{min-width:52px;padding:10px 12px;font-size:19px}
+canvas{background:linear-gradient(160deg,#224d20,#1b3a1a 55%,#122b12);border:3px solid #66bb6a;border-radius:12px;max-width:94vw;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 4px rgba(102,187,106,.15);animation:popIn .5s ease both}
+canvas.settle{animation:settlePop .65s ease both}
+canvas.shake{animation:shake .45s ease both}
+.pad{display:grid;grid-template-columns:68px 68px 68px;justify-content:center;gap:6px;margin-top:8px}.pad button{min-height:56px;padding:14px 0;font-size:20px;margin:0}
+#info{margin:6px;font-size:15px;color:#c8e6c9}
+#msg{min-height:26px;color:#ffecb3;font-size:16px;font-weight:600}
+#msg.settle{animation:settlePop .65s ease both}
+.toolbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;animation:fadeSlideIn .65s ease both}
+#pauseBadge{display:none;margin:4px auto;padding:6px 14px;width:fit-content;border-radius:999px;background:linear-gradient(90deg,#f9a825,#ffecb3);color:#263238;font-weight:700;animation:popIn .3s ease both}
+#pauseBadge.show{display:block}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);z-index:60;max-width:90vw;padding:12px 20px;border-radius:999px;background:linear-gradient(90deg,rgba(46,125,50,.96),rgba(27,94,32,.96));color:#fff;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);animation:toastIn .3s ease both}
+#tutorial{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,18,5,.72);backdrop-filter:blur(3px);animation:fadeSlideIn .35s ease both}
+#tutorial.hidden{display:none}
+.tutCard{max-width:440px;width:100%;max-height:88vh;overflow:auto;text-align:left;padding:22px 22px 16px;border-radius:18px;color:#eaffea;background:linear-gradient(165deg,#2e5d2a,#173d17 60%,#10240f);border:1px solid rgba(165,214,167,.55);box-shadow:0 18px 48px rgba(0,0,0,.6);animation:popIn .45s cubic-bezier(.2,1.4,.4,1) both}
+.tutCard h2{margin:0 0 10px;font-size:22px;text-align:center}
+.tutCard p,.tutCard li{font-size:15px;line-height:1.65;color:#dcedc8}
+.tutCard ul{margin:6px 0;padding-left:20px}
+.tutCard .closeBtn{display:block;width:100%;min-height:52px;margin:14px 0 4px;font-size:17px;background:linear-gradient(180deg,#66bb6a,#2e7d32)}
+.about{font-size:13px;color:#a5d6a7;line-height:1.6;max-width:520px;margin:14px auto 0}
+@keyframes fadeSlideIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(16px) scale(.95)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes settlePop{0%{transform:scale(1)}35%{transform:scale(1.05)}65%{transform:scale(.985)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 </style></head><body><h1>🐍 贪吃蛇3</h1>
-<div><button onclick="start('adventure')">冒险模式</button><button onclick="start('classic')">经典模式</button><button onclick="start('custom')">自定义</button><button onclick="togglePause()">暂停</button></div>
-<div id="info"></div><div id="msg">选模式开始</div>
+<div class="toolbar"><button onclick="start('adventure')">冒险模式</button><button onclick="start('classic')">经典模式</button><button onclick="start('custom')">自定义</button><button id="btnPause" class="secondary" onclick="togglePause()">⏸ 暂停</button><button id="btnMute" class="iconBtn secondary" onclick="toggleMute()" aria-label="静音开关" title="静音开关">🔊</button><button id="btnHelp" class="iconBtn secondary" onclick="showTutorial()" aria-label="玩法教程" title="玩法教程">?</button></div>
+<div id="info"></div><div id="msg">选模式开始</div><div id="pauseBadge">⏸ 已暂停 — 点「继续」或按空格恢复</div>
 <canvas id="c" width="400" height="400"></canvas>
 <div class="pad"><span></span><button ontouchstart="dir(0,-1);event.preventDefault()" onclick="dir(0,-1)">↑</button><span></span>
 <button ontouchstart="dir(-1,0);event.preventDefault()" onclick="dir(-1,0)">←</button><button ontouchstart="dir(0,1);event.preventDefault()" onclick="dir(0,1)">↓</button><button ontouchstart="dir(1,0);event.preventDefault()" onclick="dir(1,0)">→</button></div>
-<p style="font-size:13px;color:#a5d6a7">键盘方向键/WASD；冒险：吃够食物开门，进顶部金门过关，共10关。<br>
+<p class="about">键盘方向键/WASD 转向，空格/P 暂停，M 静音；冒险：吃够食物开门，进顶部金门过关，共10关。<br>
 关于：原版 Nokia Snake III 3.07.2（java.owoemu.com/2521，jar 已验 MANIFEST），原版3D视角，本版俯视还原冒险/经典/自定义三模式。</p>
+<div id="tutorial" role="dialog" aria-modal="true" aria-label="玩法教程"><div class="tutCard">
+<h2>🐍 贪吃蛇3 · 玩法</h2>
+<p>操控小蛇吃食物长大得分，别撞墙、别撞障碍、别咬到自己！</p>
+<ul>
+<li><b>冒险模式</b>：共10关，吃够本关食物后顶部金门打开，进金门过关；关卡越深障碍越多。</li>
+<li><b>经典模式</b>：无障碍、无门，活得越久分越高。</li>
+<li><b>自定义</b>：穿墙模式，从一边出去会从另一边回来。</li>
+<li><b>操作</b>：手机点下方大方向键；电脑用方向键或 WASD。空格/P 暂停，M 静音，右上「?」随时重看本教程。</li>
+<li>不同颜色食物分值不同；切到后台会自动暂停，回来点「继续」接着玩。</li>
+</ul>
+<button class="closeBtn" onclick="closeTutorial()">知道了，开始选模式 ▶</button>
+</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 "use strict";
 const W=20,H=20;
@@ -55,24 +95,112 @@ function autoPlay(g,max){let t=0;while(g.state==='play'&&t++<max){const tgt=g.ga
  if(pick&&pick.sp>=0)g.setDir(pick.d.x,pick.d.y);g.step();}return t;}
 let game=null,timer=null,paused=false;
 const save=JSON.parse((typeof localStorage!=='undefined'&&localStorage.getItem('snake3'))||'{"best":0}');
-function start(mode){game=new SnakeGame(mode,Date.now()%100000+7);paused=false;clearInterval(timer);
+/* ---- 音效：WebAudio 合成，6 种（按钮/吃食/转向/死亡/过关/开始）+ 静音 ---- */
+let audioCtx=null,muted=(typeof localStorage!=='undefined'&&localStorage.getItem('snake3_muted')==='1');
+function ensureAudio(){if(muted)return null;
+ try{const AC=(typeof window!=='undefined'&&(window.AudioContext||window.webkitAudioContext))||(typeof AudioContext!=='undefined'?AudioContext:null);
+  if(!AC)return null;if(!audioCtx)audioCtx=new AC();
+  if(audioCtx.state==='suspended'&&audioCtx.resume)audioCtx.resume();return audioCtx;}catch(e){return null;}}
+function tone(freq,dur,type,delay,vol,slideTo){const ctx=ensureAudio();if(!ctx)return;
+ const t0=ctx.currentTime+(delay||0),osc=ctx.createOscillator(),g=ctx.createGain();
+ osc.type=type||'sine';osc.frequency.setValueAtTime(freq,t0);
+ if(slideTo)osc.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+ g.gain.setValueAtTime(vol||0.16,t0);g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+ osc.connect(g);g.connect(ctx.destination);osc.start(t0);osc.stop(t0+dur+0.02);}
+const SFX={
+ button(){tone(660,0.09,'triangle',0,0.14);},
+ eat(){tone(520,0.1,'sine',0,0.18,880);tone(880,0.12,'sine',0.07,0.14);},
+ turn(){tone(340,0.06,'square',0,0.06,420);},
+ death(){tone(320,0.45,'sawtooth',0,0.16,70);tone(160,0.5,'triangle',0.08,0.14,55);},
+ level(){[523,659,784,1047].forEach((f,i)=>tone(f,0.16,'triangle',i*0.1,0.16));},
+ start(){[392,523,659].forEach((f,i)=>tone(f,0.14,'triangle',i*0.08,0.15));}
+};
+function sfx(name){if(!muted&&SFX[name])SFX[name]();}
+function buzz(pattern){try{if(typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate(pattern);}catch(e){}}
+function syncMuteBtn(){if(typeof document==='undefined')return;const b=document.getElementById('btnMute');if(b)b.textContent=muted?'🔇':'🔊';}
+function toggleMute(){muted=!muted;
+ if(typeof localStorage!=='undefined')localStorage.setItem('snake3_muted',muted?'1':'0');
+ syncMuteBtn();if(!muted)sfx('button');toast(muted?'🔇 已静音':'🔊 声音开');}
+/* ---- toast / 状态提示 ---- */
+let toastTimer=null;
+function toast(text){if(typeof document==='undefined')return;const el=document.getElementById('toast');if(!el)return;
+ el.textContent=text;el.classList.remove('show');void(el.offsetWidth);el.classList.add('show');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1800);}
+/* ---- 教程屏 ---- */
+function showTutorial(){sfx('button');if(typeof document==='undefined')return;
+ const el=document.getElementById('tutorial');if(el)el.classList.remove('hidden');}
+function closeTutorial(){sfx('button');if(typeof document==='undefined')return;
+ const el=document.getElementById('tutorial');if(el)el.classList.add('hidden');toast('选个模式，开吃！🐍');}
+/* ---- 暂停（完善 + 切后台自动暂停） ---- */
+function syncPauseUI(){if(typeof document==='undefined')return;
+ const b=document.getElementById('btnPause');if(b)b.textContent=paused?'▶ 继续':'⏸ 暂停';
+ const badge=document.getElementById('pauseBadge');if(badge)badge.classList.toggle('show',paused&&!!game&&game.state==='play');}
+function setPaused(v,announce){paused=!!v;syncPauseUI();
+ if(announce&&game&&game.state==='play')toast(paused?'⏸ 已暂停':'▶ 继续');}
+function togglePause(){if(!game||game.state!=='play'){toast('先选模式开始游戏');return;}
+ sfx('button');setPaused(!paused,true);buzz(20);draw();}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&game&&game.state==='play'&&!paused){setPaused(true,false);toast('⏸ 切后台，已自动暂停');draw();}});
+/* ---- 游戏流程（玩法/存档/三模式不变，仅加反馈） ---- */
+let lastEaten=0,lastLevel=1,lastGate=false,lastDirAt=0,lastDirKey='';
+const MODE_NAME={adventure:'冒险模式',classic:'经典模式',custom:'自定义（穿墙）'};
+function start(mode){game=new SnakeGame(mode,Date.now()%100000+7);setPaused(false,false);clearInterval(timer);
+ lastEaten=0;lastLevel=1;lastGate=false;
+ if(typeof document!=='undefined'){const cv=document.getElementById('c');if(cv)cv.classList.remove('settle','shake');
+  const m=document.getElementById('msg');if(m)m.classList.remove('settle');
+  const t=document.getElementById('tutorial');if(t)t.classList.add('hidden');}
+ sfx('start');buzz(30);toast('▶ '+(MODE_NAME[mode]||mode)+'，开吃！');
  timer=setInterval(tick,160);draw();}
-function dir(x,y){if(game)game.setDir(x,y);}
-function togglePause(){paused=!paused;}
-function tick(){if(!game||paused)return;game.step();draw();
- if(game.state!=='play'){clearInterval(timer);save.best=Math.max(save.best,game.score);
-  if(typeof localStorage!=='undefined')localStorage.setItem('snake3',JSON.stringify(save));}}
+function dir(x,y){if(!game||paused||game.state!=='play')return;
+ const now=Date.now(),key=x+','+y;
+ if(key===lastDirKey&&now-lastDirAt<300)return; /* 防 touch+click 双触发 */
+ lastDirKey=key;lastDirAt=now;
+ const before=game.nd;game.setDir(x,y);
+ if(game.nd!==before&&(game.nd.x!==before.x||game.nd.y!==before.y)){sfx('turn');buzz(8);}}
+function settleFx(win){if(typeof document==='undefined')return;
+ const cv=document.getElementById('c'),m=document.getElementById('msg');
+ [cv,m].forEach(el=>{if(!el)return;el.classList.remove('settle','shake');void(el.offsetWidth);
+  el.classList.add(win?'settle':'shake');if(m&&el===m)el.classList.add('settle');});}
+function tick(){if(!game||paused)return;game.step();
+ if(game.eaten>lastEaten){sfx('eat');buzz(15);}
+ if(game.gateOpen&&!lastGate){sfx('level');buzz([30,40,30]);toast('✨ 金门开了，进门过关！');}
+ if(game.level>lastLevel&&game.state==='play'){sfx('level');buzz([30,40,60]);toast('🎉 过关！进入第 '+game.level+' 关');}
+ lastEaten=game.eaten;lastLevel=game.level;lastGate=game.gateOpen;
+ draw();
+ if(game.state!=='play'){clearInterval(timer);setPaused(false,false);
+  save.best=Math.max(save.best,game.score);
+  if(typeof localStorage!=='undefined')localStorage.setItem('snake3',JSON.stringify(save));
+  if(game.state==='win'){sfx('level');buzz([60,50,60,50,120]);toast('🏆 冒险10关全通关！得分 '+game.score);settleFx(true);}
+  else{sfx('death');buzz([80,40,120]);toast('💀 游戏结束，得分 '+game.score+'，选模式再来');settleFx(false);}
+  draw();}}
 function draw(){const cv=document.getElementById('c');if(!cv||!game)return;const x=cv.getContext('2d'),s=20;
- x.fillStyle='#1b3a1a';x.fillRect(0,0,400,400);
- x.fillStyle=game.gateOpen?'gold':'#555';if(game.mode==='adventure')x.fillRect(game.gate.x*s,0,s,s);
+ const bg=x.createLinearGradient?x.createLinearGradient(0,0,400,400):null;
+ if(bg){bg.addColorStop(0,'#224d20');bg.addColorStop(0.55,'#1b3a1a');bg.addColorStop(1,'#122b12');x.fillStyle=bg;}
+ else x.fillStyle='#1b3a1a';
+ x.fillRect(0,0,400,400);
+ x.strokeStyle='rgba(165,214,167,0.08)';x.lineWidth=1;
+ for(let i=1;i<W;i++){x.beginPath();x.moveTo(i*s,0);x.lineTo(i*s,400);x.stroke();
+  x.beginPath();x.moveTo(0,i*s);x.lineTo(400,i*s);x.stroke();}
+ if(game.mode==='adventure'){const gg=x.createLinearGradient?x.createLinearGradient(0,0,0,s):null;
+  if(gg){gg.addColorStop(0,game.gateOpen?'#fff59d':'#757575');gg.addColorStop(1,game.gateOpen?'gold':'#424242');x.fillStyle=gg;}
+  else x.fillStyle=game.gateOpen?'gold':'#555';
+  x.fillRect(game.gate.x*s,0,s,s);}
  x.fillStyle='#795548';game.obs.forEach(o=>x.fillRect(o.x*s,o.y*s,s,s));
  x.fillStyle=['#ff5252','#ffeb3b','#40c4ff','#e040fb'][game.foodType];
  x.beginPath();x.arc(game.food.x*s+10,game.food.y*s+10,8,0,7);x.fill();
- game.snake.forEach((p,i)=>{x.fillStyle=i?'#66bb6a':'#c8e6c9';x.fillRect(p.x*s+1,p.y*s+1,s-2,s-2);});
+ game.snake.forEach((p,i)=>{if(i===0){const hg=x.createRadialGradient?x.createRadialGradient(p.x*s+10,p.y*s+10,2,p.x*s+10,p.y*s+10,14):null;
+   if(hg){hg.addColorStop(0,'#ffffff');hg.addColorStop(1,'#a5d6a7');x.fillStyle=hg;}else x.fillStyle='#c8e6c9';}
+  else x.fillStyle=i%2?'#66bb6a':'#43a047';
+  x.fillRect(p.x*s+1,p.y*s+1,s-2,s-2);});
  document.getElementById('info').textContent=`模式:${game.mode} 关:${game.level} 分:${game.score} 吃:${game.eaten}/${game.target===Infinity?'∞':game.target} 最高:${save.best}`;
- document.getElementById('msg').textContent=game.state==='win'?'🎉 冒险10关全通关！':game.state==='over'?'游戏结束，选模式再来':game.gateOpen?'金门开了，进门过关！':'吃食物长大';}
+ document.getElementById('msg').textContent=paused&&game.state==='play'?'⏸ 已暂停':game.state==='win'?'🎉 冒险10关全通关！':game.state==='over'?'游戏结束，选模式再来':game.gateOpen?'金门开了，进门过关！':'吃食物长大';}
 if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('keydown',e=>{
- const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];
- if(m){dir(m[0],m[1]);e.preventDefault();}});
-if(typeof module!=='undefined')module.exports={SnakeGame,autoPlay,obstacles};
+ const k=e.key.length===1?e.key.toLowerCase():e.key;
+ const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[k];
+ if(m){dir(m[0],m[1]);e.preventDefault();return;}
+ if(k===' '||k==='p'){togglePause();e.preventDefault();}
+ else if(k==='m')toggleMute();
+ else if(k==='?')showTutorial();});
+syncMuteBtn();syncPauseUI();
+if(typeof module!=='undefined')module.exports={SnakeGame,autoPlay,obstacles,SFX,sfx,toggleMute,showTutorial,closeTutorial,togglePause,toast,start,dir,tick};
 </script></body></html>
