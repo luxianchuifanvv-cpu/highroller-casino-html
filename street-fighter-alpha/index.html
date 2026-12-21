@@ -16,6 +16,32 @@ button.on{background:#f39c12;box-shadow:0 4px 0 #9c640c}
 .small{font-size:13px;padding:8px 14px;background:#fff;color:#123;box-shadow:0 3px 0 #999}
 #pad{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;justify-content:center}
 footer{font-size:12px;color:#bdb3e6;margin-top:10px;text-align:center;line-height:1.7;max-width:640px}
+
+body{background:radial-gradient(900px 480px at 50% -10%,rgba(255,210,63,.35),transparent 60%),linear-gradient(160deg,#1a1033,#3b1054 55%,#7b1e3b);background-attachment:fixed}
+h1{background:linear-gradient(90deg,#ffd23f,#ff8c42,#ff3860);-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleGlow 2.4s ease-in-out infinite}
+#hud{background:linear-gradient(90deg,rgba(255,210,63,.28),rgba(255,56,96,.28));border:1px solid rgba(255,255,255,.35)}
+canvas{border:3px solid transparent;background:linear-gradient(#87b5d9,#87b5d9) padding-box,linear-gradient(135deg,#ffd23f,#ff3860,#8e44ad) border-box}
+canvas.enter{animation:enterPop .5s ease}
+canvas.ko{animation:koShake .6s ease}
+button{background:linear-gradient(180deg,#ff6b5e,#c0392b)}
+button.on{background:linear-gradient(180deg,#f7b731,#e67e22)}
+.small{background:linear-gradient(180deg,#ffffff,#dfe6f5)}
+#msg{text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:linear-gradient(90deg,#8e44ad,#ff3860);color:#fff;font-weight:700;padding:11px 22px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:70;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0);animation:toastIn .3s ease}
+.overlay{position:fixed;inset:0;background:rgba(10,5,30,.74);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.overlay.show{display:flex}
+.card{background:linear-gradient(165deg,#2b1650,#4a145a 60%,#6e1e46);border:2px solid #ffd23f;border-radius:18px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 18px 48px rgba(0,0,0,.6);animation:enterPop .35s ease;text-align:left}
+.card h2{font-size:22px;margin-bottom:10px;background:linear-gradient(90deg,#ffd23f,#ff8c42);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card table{width:100%;border-collapse:collapse;font-size:14px}
+.card td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.18);vertical-align:top}
+.card td:first-child{font-weight:700;color:#ffd23f;white-space:nowrap;width:92px}
+.card p{font-size:13px;line-height:1.8;color:#e8defc;margin-top:10px}
+.card .row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+@keyframes enterPop{from{opacity:0;transform:scale(.92) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes koShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px) rotate(-.7deg)}40%{transform:translateX(8px) rotate(.6deg)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,16px) scale(.95)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes titleGlow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,210,63,.45))}50%{filter:drop-shadow(0 0 11px rgba(255,140,66,.95))}}
 </style></head><body>
 <h1>🥊 街头霸王-阿尔法</h1>
 <div id="hud"><span id="mode">超级对战</span><span id="stage">选斗士</span><span id="score">积分 0</span><span id="best">最高 0</span></div>
@@ -31,7 +57,29 @@ footer{font-size:12px;color:#bdb3e6;margin-top:10px;text-align:center;line-heigh
 <button class="small" id="modeBtn">模式：超级对战</button>
 <button class="small" id="diffBtn">难度：普通</button>
 <button class="small" id="about">关于</button>
+<button class="small" id="pauseBtn">⏸ 暂停</button>
+<button class="small" id="muteBtn">🔊 音效</button>
+<button class="small" id="helpBtn" title="出招表">? 出招表</button>
 </div>
+<div id="toast" aria-live="polite"></div>
+<div class="overlay" id="pauseOverlay"><div class="card" style="text-align:center">
+<h2>⏸ 已暂停</h2><p>对战已冻结，血量、计时与位置都不会动。</p>
+<div class="row"><button id="resumeBtn">▶ 继续对战</button></div></div></div>
+<div class="overlay" id="tutorial"><div class="card">
+<h2>🥊 出招表 · 怎么打</h2>
+<table>
+<tr><td>移动</td><td>◀ ▶ 或 A/D（键盘 ←/→）；按反方向 = 防守，只受 1/10 伤害</td></tr>
+<tr><td>跳 / 蹲</td><td>跳钮或 W/↑；蹲钮或 S/↓ 蹲防，蹲着出腿是下段</td></tr>
+<tr><td>拳</td><td>拳钮或 J；贴身按拳 = 投技，伤害更高</td></tr>
+<tr><td>腿</td><td>腿钮或 K，范围更远、伤害更高，出招也更慢</td></tr>
+<tr><td>必杀</td><td>必杀钮或 L，能量满 1 级（100）放出波动/气功等招式</td></tr>
+<tr><td>超级必杀</td><td>能量攒满 3 级（300）再按必杀：真空波动拳、千裂脚、瞬狱杀……</td></tr>
+<tr><td>胜负</td><td>99 秒内打空对方血条；三局两胜。超级对战连打 5 人，限时对战单场竞速</td></tr>
+<tr><td>暂停/静音</td><td>⏸ 暂停钮或 P/Esc（切后台会自动暂停）；🔊 钮开关音效；? 随时重看本表</td></tr>
+</table>
+<p>六斗士绝招：隆·波动拳/真空波动拳，春丽·气功掌/千裂脚，纳什·音速手刀/音速连斩，肯·波动拳/升龙裂破，沙盖特·上虎波/猛虎升空拳，豪鬼·波动拳/瞬狱杀。原版数字键 4/6 移、2 跳、5 蹲、7/8/9 拳、*/0/# 腿也能用。</p>
+<div class="row"><button id="tutClose">知道了，开始选斗士</button></div>
+</div></div>
 <footer>键盘：A/D 或 ←/→ 移动（按反方向防守），W/↑ 跳，S/↓ 蹲防，J 轻拳 K 重腿 L 必杀；原版数字键 4/6 移 2 跳 5 蹲 7/8/9 拳 */0/# 腿也能用。近身按拳=投技。能量条满 1 级放必杀、满 3 级放超级必杀。<br>
 关于：致敬 CAPCOM《街头霸王-阿尔法》1.0.0 J2ME 中文版（原版 jar 已验 MANIFEST）；6 斗士/双模式/3 级能量/胜利台词按原版语言包，原版搓招指令简化为一键必杀，血量伤害与 AI 数值为通行口径补齐，未照搬原版帧数据与贴图。</footer>
 <script>
@@ -54,12 +102,65 @@ var G={mode:0,diff:1,sel:0,phase:"menu",ladder:[],stageIdx:0,score:0,best:0,clea
 round:1,wins:[0,0],timer:99*60,announce:"",announceT:0,firstHit:false,combo:0,comboT:0,timeAttack:0};
 try{var sv=JSON.parse(localStorage.getItem("street-fighter-alpha")||"{}");G.best=sv.best||0;G.cleared=sv.cleared||{};}catch(e){}
 function save(){try{localStorage.setItem("street-fighter-alpha",JSON.stringify({best:G.best,cleared:G.cleared}));}catch(e){}}
+/* ---- 音效 / 震动 / toast / 暂停 / 教程 ---- */
+var paused=false,tutPaused=false,muted=false;
+try{muted=localStorage.getItem("street-fighter-alpha-muted")==="1";}catch(e){}
+var AC=null,toastTimer=null;
+function buzz(p){try{if(typeof navigator!=="undefined"&&navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+function toast(t){if(typeof document==="undefined")return;var el=document.getElementById("toast");if(!el)return;
+el.textContent=t;el.classList.add("show");if(toastTimer)clearTimeout(toastTimer);
+toastTimer=setTimeout(function(){el.classList.remove("show");},2200);}
+function audioCtx(){if(muted||typeof window==="undefined")return null;
+try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+if(AC.state==="suspended")AC.resume();return AC;}catch(e){return null;}}
+function tone(f0,f1,dur,type,vol,delay){var ac=audioCtx();if(!ac)return;
+var t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+o.type=type||"sine";o.frequency.setValueAtTime(f0,t);
+o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+g.gain.setValueAtTime(vol||0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+0.02);}
+function noiseSfx(dur,vol,freq){var ac=audioCtx();if(!ac)return;
+var n=Math.max(1,Math.floor(ac.sampleRate*dur)),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+var src=ac.createBufferSource();src.buffer=buf;
+var fl=ac.createBiquadFilter();fl.type="lowpass";fl.frequency.value=freq||800;
+var g=ac.createGain();g.gain.value=vol||0.2;
+src.connect(fl);fl.connect(g);g.connect(ac.destination);src.start();}
+function sfx(name){if(muted)return;switch(name){
+case "button":tone(660,880,0.08,"square",0.08);break;
+case "punch":noiseSfx(0.09,0.18,900);tone(180,70,0.09,"triangle",0.14);break;
+case "kick":noiseSfx(0.14,0.22,650);tone(130,50,0.14,"triangle",0.18);break;
+case "throw":noiseSfx(0.18,0.24,500);tone(100,45,0.18,"sine",0.2);break;
+case "special":tone(280,1250,0.32,"sawtooth",0.12);noiseSfx(0.3,0.1,2400);break;
+case "hit":noiseSfx(0.1,0.26,1200);tone(240,90,0.1,"square",0.12);break;
+case "block":tone(420,300,0.07,"square",0.08);noiseSfx(0.05,0.08,1800);break;
+case "ko":tone(620,40,0.7,"sawtooth",0.2);noiseSfx(0.55,0.3,420);tone(90,35,0.7,"sine",0.25,0.05);break;
+case "round":tone(523,523,0.14,"square",0.1);tone(784,784,0.2,"square",0.1,0.16);break;
+case "fight":tone(784,1175,0.22,"square",0.13);noiseSfx(0.12,0.1,2000);break;
+}}
+function canvasFx(cls){if(typeof document==="undefined")return;
+var c=document.getElementById("c");if(!c||!c.classList)return;
+c.classList.remove(cls);void c.offsetWidth;c.classList.add(cls);
+setTimeout(function(){c.classList.remove(cls);},700);}
+function inBattle(){return G.phase==="intro"||G.phase==="fight"||G.phase==="roundEnd";}
+function setPaused(v,auto){if(v&&!inBattle()){if(!auto)toast("先开始对战再暂停");return false;}
+paused=!!v;
+if(typeof document!=="undefined"){var ov=document.getElementById("pauseOverlay");
+if(ov)ov.classList.toggle("show",paused);
+var pb=document.getElementById("pauseBtn");if(pb)pb.textContent=paused?"▶ 继续":"⏸ 暂停";}
+if(paused)toast(auto?"已自动暂停，点继续接着打":"已暂停");return true;}
+function showTutorial(open){if(typeof document==="undefined")return;
+var ov=document.getElementById("tutorial");if(!ov)return;
+if(open){tutPaused=inBattle()&&!paused;if(tutPaused)setPaused(true);ov.classList.add("show");}
+else{ov.classList.remove("show");
+try{localStorage.setItem("street-fighter-alpha-tutorial","1");}catch(e){}
+if(tutPaused){tutPaused=false;setPaused(false);}}}
 var P=null,E=null,projs=[],rngState=1234567;
 function rnd(){rngState=(rngState*1103515245+12345)%2147483648;return rngState/2147483648;}
 function mkFighter(idx,x,isPlayer){var f=FIGHTERS[idx];return{idx:idx,f:f,x:x,y:0,vy:0,vx:0,face:isPlayer?1:-1,
 hp:f.hp,maxhp:f.hp,gauge:0,atk:null,atkT:0,atkHit:false,hitT:0,blockT:0,crouch:false,air:false,walk:0,aiT:0,aiInput:{},dead:false};}
 function ladderFor(sel){var order=[1,3,2,0,4,5],out=[];order.forEach(function(i){if(i!==sel)out.push(i);});return out;}
-function startGame(){G.score=0;G.stageIdx=0;G.timeAttack=0;
+function startGame(){if(paused)setPaused(false);G.score=0;G.stageIdx=0;G.timeAttack=0;
 G.ladder=G.mode===0?ladderFor(G.sel):[ladderFor(G.sel)[Math.floor(rnd()*5)]];
 startMatch();}
 function startMatch(){G.wins=[0,0];G.round=1;startRound();}
@@ -67,7 +168,7 @@ function startRound(){var foe=G.ladder[G.stageIdx];
 P=mkFighter(G.sel,150,true);E=mkFighter(foe,490,false);
 E.maxhp=Math.round(E.f.hp*DIFFS[G.diff].aiHp);E.hp=E.maxhp;
 projs=[];G.timer=99*60;G.firstHit=false;G.combo=0;G.phase="intro";
-G.announce="回合 "+G.round;G.announceT=50;syncHud();}
+G.announce="回合 "+G.round;G.announceT=50;syncHud();sfx("round");canvasFx("enter");toast("回合 "+G.round+" · "+P.f.name+" VS "+E.f.name);}
 function syncHud(){if(typeof document==="undefined")return;
 document.getElementById("mode").textContent=G.mode===0?"超级对战":"限时对战";
 document.getElementById("stage").textContent=G.phase==="menu"?"选斗士":("第 "+(G.stageIdx+1)+"/"+G.ladder.length+" 战 · "+FIGHTERS[G.ladder[G.stageIdx]].name);
@@ -75,19 +176,19 @@ document.getElementById("score").textContent="积分 "+G.score;
 document.getElementById("best").textContent="最高 "+G.best;}
 function msg(t){if(typeof document!=="undefined")document.getElementById("msg").textContent=t;}
 function tryAttack(a,type){if(a.atk||a.hitT>0||a.dead)return false;
-a.atk=type;a.atkT=0;a.atkHit=false;return true;}
+a.atk=type;a.atkT=0;a.atkHit=false;sfx(type);return true;}
 function trySpecial(a){if(a.atk||a.hitT>0||a.dead||a.gauge<100)return false;
 var lvl=a.gauge>=300?3:1;a.gauge-=lvl*100;a.atk="special";a.atkT=0;a.atkHit=false;a.spLvl=lvl;
-if(a===P)msg(a.f.name+" · "+(lvl===3?a.f.superName:a.f.special)+"！");
+if(a===P){msg(a.f.name+" · "+(lvl===3?a.f.superName:a.f.special)+"！");buzz(30);}sfx("special");
 return true;}
 function dealDamage(att,def,dmg,kb,low){if(def.dead)return 0;
 var blocking=def.blockT>0&&!def.air&&(!low||def.crouch);
 var real=blocking?Math.max(0,Math.round(dmg*0.1)):Math.round(dmg);
 def.hp=Math.max(0,def.hp-real);
 att.gauge=Math.min(300,att.gauge+10);def.gauge=Math.min(300,def.gauge+7);
-if(blocking){def.blockT=Math.max(def.blockT,8);def.vx=att.face*kb*0.6;return real;}
-def.hitT=14;def.atk=null;def.vx=att.face*kb;
-if(def.hp<=0)def.dead=true;
+if(blocking){def.blockT=Math.max(def.blockT,8);def.vx=att.face*kb*0.6;sfx("block");return real;}
+def.hitT=14;def.atk=null;def.vx=att.face*kb;sfx("hit");if(def===P)buzz(35);
+if(def.hp<=0){def.dead=true;sfx("ko");buzz([90,50,180]);canvasFx("ko");toast("K.O.！");}
 if(att===P){if(!G.firstHit){G.firstHit=true;G.score+=500;msg("首次攻击！奖励 500");}
 G.combo++;G.comboT=90;G.score+=real*10+(G.combo>1?G.combo*20:0);
 if(G.combo>1)msg("组合拳 ×"+G.combo+"！");}
@@ -137,9 +238,9 @@ else if(inp.kick)tryAttack(a,"kick");}
 a.x+=a.vx;a.vx*=0.8;if(Math.abs(a.vx)<0.1)a.vx=0;
 if(a.air){a.y+=a.vy;a.vy+=0.8;if(a.y>=0){a.y=0;a.air=false;a.vy=0;}}
 a.x=Math.max(36,Math.min(604,a.x));}
-function step(inp){inp=inp||{};
+function step(inp){if(paused)return;inp=inp||{};
 if(G.phase==="menu"||G.phase==="over"||G.phase==="clear")return;
-if(G.phase==="intro"){if(--G.announceT===25)G.announce="搏斗!";if(G.announceT<=0)G.phase="fight";return;}
+if(G.phase==="intro"){if(--G.announceT===25){G.announce="搏斗!";sfx("fight");}if(G.announceT<=0)G.phase="fight";return;}
 if(G.phase==="roundEnd"){if(--G.announceT<=0)afterRound();return;}
 G.timer--;if(G.mode===1)G.timeAttack++;
 if(G.comboT>0&&--G.comboT===0)G.combo=0;
@@ -156,7 +257,7 @@ function endRound(){var pWin=E.dead||(!P.dead&&P.hp/E.maxhp>=E.hp/E.maxhp&&P.hp>
 if(P.dead&&E.dead){G.announce="双杀";}else if(G.timer<=0&&!P.dead&&!E.dead){G.announce="时间到";pWin=P.hp>=E.hp;}
 else G.announce=pWin?"胜利":"失败";
 if(pWin){G.wins[0]++;G.score+=1000+P.hp*10;}else G.wins[1]++;
-G.phase="roundEnd";G.announceT=70;syncHud();}
+G.phase="roundEnd";G.announceT=70;syncHud();if(G.announce==="双杀"||G.announce==="时间到")toast(G.announce+"！");}
 function afterRound(){if(G.wins[0]>=2){matchWon();return;}
 if(G.wins[1]>=2){G.phase="over";msg("失败……"+E.f.name+"：「"+E.f.quote+"」点开始再战。");finishScore();return;}
 G.round++;startRound();}
@@ -243,30 +344,47 @@ punch:!!keys.punch,kick:!!keys.kick,special:!!keys.special};}
 if(typeof document!=="undefined"){
 var sel=document.getElementById("sel");
 FIGHTERS.forEach(function(f,i){var b=document.createElement("button");b.textContent=f.name;
-b.className=i===G.sel?"on":"";b.onclick=function(){G.sel=i;
+b.className=i===G.sel?"on":"";b.onclick=function(){sfx("button");G.sel=i;
 Array.prototype.forEach.call(sel.children,function(c,j){c.className=j===i?"on":"";});
 msg("斗士："+f.name+"（"+f.special+" / 超级·"+f.superName+"）");};sel.appendChild(b);});
-document.getElementById("start").onclick=function(){startGame();msg("搏斗!");};
-document.getElementById("modeBtn").onclick=function(){G.mode=1-G.mode;
+document.getElementById("start").onclick=function(){sfx("button");startGame();msg("搏斗!");};
+document.getElementById("modeBtn").onclick=function(){sfx("button");G.mode=1-G.mode;
 this.textContent="模式："+(G.mode===0?"超级对战":"限时对战");syncHud();};
-document.getElementById("diffBtn").onclick=function(){G.diff=(G.diff+1)%3;
+document.getElementById("diffBtn").onclick=function(){sfx("button");G.diff=(G.diff+1)%3;
 this.textContent="难度："+DIFFS[G.diff].name;};
-document.getElementById("about").onclick=function(){msg("原版 6 斗士：隆/春丽/纳什/肯/沙盖特/豪鬼。超级对战连打 5 人，限时对战单场竞速。");};
+document.getElementById("about").onclick=function(){sfx("button");msg("原版 6 斗士：隆/春丽/纳什/肯/沙盖特/豪鬼。超级对战连打 5 人，限时对战单场竞速。");};
+document.getElementById("pauseBtn").onclick=function(){if(setPaused(!paused))sfx("button");};
+document.getElementById("resumeBtn").onclick=function(){sfx("button");setPaused(false);};
+var muteBtn=document.getElementById("muteBtn");
+muteBtn.textContent=muted?"🔇 静音":"🔊 音效";
+muteBtn.onclick=function(){muted=!muted;this.textContent=muted?"🔇 静音":"🔊 音效";
+try{localStorage.setItem("street-fighter-alpha-muted",muted?"1":"0");}catch(e){}
+toast(muted?"已静音":"音效开");if(!muted)sfx("button");};
+document.getElementById("helpBtn").onclick=function(){sfx("button");showTutorial(true);};
+document.getElementById("tutClose").onclick=function(){sfx("button");showTutorial(false);};
+document.addEventListener("visibilitychange",function(){
+if(document.hidden&&inBattle()&&!paused)setPaused(true,true);});
 var KEYMAP={ArrowLeft:"left",KeyA:"left",Digit4:"left",ArrowRight:"right",KeyD:"right",Digit6:"right",
 ArrowUp:"up",KeyW:"up",Digit2:"up",ArrowDown:"down",KeyS:"down",Digit5:"down",
 KeyJ:"punch",Digit7:"punch",Digit8:"punch",Digit9:"punch",
 KeyK:"kick",Digit0:"kick",KeyL:"special",Space:"special"};
-document.addEventListener("keydown",function(e){var k=KEYMAP[e.code];if(k){keys[k]=true;e.preventDefault();}});
+document.addEventListener("keydown",function(e){
+var tut=document.getElementById("tutorial");
+if(tut&&tut.classList.contains("show")&&(e.code==="Escape"||e.code==="Enter")){showTutorial(false);return;}
+if(e.code==="KeyP"||e.code==="Escape"){if(setPaused(!paused))sfx("button");return;}
+if(e.key==="?"||e.code==="KeyH"){sfx("button");showTutorial(true);return;}
+var k=KEYMAP[e.code];if(k){keys[k]=true;e.preventDefault();}});
 document.addEventListener("keyup",function(e){var k=KEYMAP[e.code];if(k)keys[k]=false;});
 [["bL","left"],["bR","right"],["bU","up"],["bD","down"],["bP","punch"],["bK","kick"],["bS","special"]].forEach(function(p){
 var el=document.getElementById(p[0]);
 el.addEventListener("pointerdown",function(e){e.preventDefault();keys[p[1]]=true;});
 ["pointerup","pointerleave","pointercancel"].forEach(function(ev){el.addEventListener(ev,function(){keys[p[1]]=false;});});});
 var last=0,acc=0;
-function loop(ts){requestAnimationFrame(loop);if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
+function loop(ts){requestAnimationFrame(loop);if(paused){last=ts;acc=0;draw();return;}if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
 while(acc>=16.7){step(currentInput());acc-=16.7;}draw();}
-requestAnimationFrame(loop);syncHud();}
+requestAnimationFrame(loop);syncHud();
+try{if(!localStorage.getItem("street-fighter-alpha-tutorial"))showTutorial(true);}catch(e){showTutorial(true);}}
 if(typeof module!=="undefined")module.exports={FIGHTERS:FIGHTERS,DIFFS:DIFFS,G:G,step:step,startGame:startGame,
 ladderFor:ladderFor,getP:function(){return P;},getE:function(){return E;},
-setSeed:function(s){rngState=s;}};
+setSeed:function(s){rngState=s;},sfx:sfx,setPaused:setPaused,isPaused:function(){return paused;},showTutorial:showTutorial,toast:toast};
 </script></body></html>
