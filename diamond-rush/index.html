@@ -6,11 +6,53 @@ button{background:#8a6d3b;color:#fff;border:0;border-radius:10px;padding:10px 16
 .pad{display:grid;grid-template-columns:64px 64px 64px;justify-content:center;gap:4px;margin:8px}.pad button{padding:14px 0;font-size:20px}
 #msg{min-height:22px;color:#ffd76a;font-weight:600}.small{font-size:12px;opacity:.7;max-width:560px;margin:10px auto;padding:0 12px;line-height:1.6}
 select{font-size:15px;padding:6px;border-radius:8px}
+
+/* ===== 补强：渐变视觉 / 动效 / 大按钮 / 遮罩 / toast ===== */
+body{background:radial-gradient(900px 500px at 50% -10%,#5a3d16 0%,#2a1d0e 45%,#14100c 100%);min-height:100vh;padding-bottom:24px}
+h1{background:linear-gradient(90deg,#ffe9a8,#ffb84d,#ff7a59,#ffe9a8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 4s linear infinite;font-size:28px}
+@keyframes shimmer{to{background-position:200% 0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes toastPop{from{opacity:0;transform:translate(-50%,16px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+#hud span{background:linear-gradient(180deg,rgba(255,214,120,.22),rgba(255,214,120,.07));border:1px solid rgba(255,214,120,.35);border-radius:999px;padding:5px 12px;backdrop-filter:blur(2px)}
+#stage{position:relative;width:min(450px,96vw);margin:4px auto}
+#stage canvas{width:100%;display:block;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,214,120,.25),0 0 34px rgba(255,170,60,.18)}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,7,4,.72);backdrop-filter:blur(3px);border-radius:10px;z-index:5;padding:10px}
+.overlay[hidden]{display:none}
+.card{background:linear-gradient(160deg,#3d2c15,#241a0e 60%,#1a1208);border:2px solid #c79a4b;border-radius:16px;padding:16px 18px;max-width:420px;max-height:100%;overflow:auto;text-align:left;box-shadow:0 18px 44px rgba(0,0,0,.6);animation:fadeUp .35s ease both;line-height:1.65;font-size:14px}
+.card h2{margin:0 0 8px;text-align:center;color:#ffd76a;font-size:21px}
+.card .gem{font-size:34px;text-align:center;animation:floaty 2.2s ease-in-out infinite}
+.card ul{margin:6px 0;padding-left:20px}
+.card .keys{text-align:center;opacity:.9}
+button{background:linear-gradient(180deg,#b98d45,#8a6d3b);box-shadow:0 4px 0 #5e4820,0 8px 16px rgba(0,0,0,.35);transition:transform .08s,filter .15s;min-height:48px;padding:12px 20px;font-size:16px;border-radius:12px}
+button:hover{filter:brightness(1.12)}button:active{transform:translateY(3px);box-shadow:0 1px 0 #5e4820}
+button.primary{background:linear-gradient(180deg,#ffb84d,#e07b2a);color:#fff7e6;font-weight:700}
+button.big{display:block;width:100%;min-height:58px;font-size:19px;margin:12px 0 2px;animation:pulse 1.8s ease-in-out infinite}
+.toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 4px 2px}
+.toolbar button{min-width:118px;min-height:54px;font-size:17px}
+.pad{grid-template-columns:76px 76px 76px;gap:6px}
+.pad button{min-height:64px;padding:16px 0;font-size:24px;border-radius:16px}
+select{min-height:48px;padding:10px 12px;font-size:16px}
+#msg{margin-top:8px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:linear-gradient(180deg,#4a3517,#2c1f0e);color:#ffe9a8;border:1.5px solid #c79a4b;border-radius:999px;padding:12px 22px;font-size:16px;font-weight:600;opacity:0;pointer-events:none;z-index:50;box-shadow:0 12px 30px rgba(0,0,0,.55);max-width:92vw}
+#toast.show{opacity:1;animation:toastPop .28s ease both}
 </style></head><body>
 <h1>💎 钻石狂潮</h1><div class="sub">Diamond Rush · 吴哥窟 / 苏格兰 / 西藏 三大世界 12 关</div>
 <div id="hud"><span id="world"></span><span id="lv"></span><span id="gems"></span><span id="key"></span><span id="lives"></span><span id="score"></span></div>
-<canvas id="c" width="450" height="330"></canvas>
+<div id="stage"><canvas id="c" width="450" height="330"></canvas>
+<div id="pauseOverlay" class="overlay" hidden><div class="card"><div class="gem">⏸️</div><h2>已暂停</h2><p style="text-align:center">探险先歇一口气，钻石不会跑。<br>暂停时方向键与方向按钮都无效。</p><button id="resumeBtn" class="big primary">▶ 继续游戏</button></div></div>
+<div id="tutorial" class="overlay"><div class="card"><div class="gem">💎</div><h2>钻石狂潮 · 玩法</h2>
+<ul><li>集齐本关全部 <b>红钻 💎</b>，再到 <b>出口 🏁</b> 过关（差一颗都走不了）。</li>
+<li>先拿 <b>钥匙 🔑</b>，才能打开 <b>石门 🚪</b>。</li>
+<li>避开 <b>尖刺 🔺</b>、<b>毒蛇 🐍</b>（每 2 回合横向巡逻）和会下落的 <b>落石 🪨</b>，碰上就掉一条命 ❤️。</li>
+<li>三大世界共 12 关：吴哥窟 / 苏格兰 / 西藏，进度与最高分自动存档。</li></ul>
+<p class="keys">⌨️ 方向键 / WASD 移动 · P 或 Esc 暂停 · M 静音 · ? 重看教程<br>📱 点大方向按钮，或在画面上滑动移动</p>
+<button id="tutClose" class="big primary">开始探险 ▶</button></div></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="msg"></div>
+<div class="toolbar"><button id="pauseBtn">⏸ 暂停</button><button id="muteBtn">🔊 音效开</button><button id="helpBtn">？ 玩法</button></div>
 <div class="pad"><span></span><button data-d="0,-1">▲</button><span></span><button data-d="-1,0">◀</button><button id="restart">↺</button><button data-d="1,0">▶</button><span></span><button data-d="0,1">▼</button><span></span></div>
 <div><select id="sel"></select><button id="go">进入关卡</button><button id="aboutBtn">关于</button></div>
 <p class="small" id="about" hidden>原版为 Nokia 内置、Gameloft 开发的 Diamond Rush 1.1.7（J2ME，jar 已验 MANIFEST，包内含吴哥窟/苏格兰/西藏三张世界地图与中文语言包）。本复刻还原收集红钻、钥匙开门、落石尖刺毒蛇与出口过关玩法，12 关布局为原创，未逐格照搬原版专有地图数据。键盘方向键/WASD 或触屏方向键移动；集齐本关红钻、拿钥匙开石门后到出口过关。</p>
@@ -38,7 +80,7 @@ function load(i){level=Math.max(0,Math.min(LEVELS.length-1,i));grid=LEVELS[level
  for(let y=0;y<11;y++)for(let x=0;x<15;x++){if(grid[y][x]=="P"){px=x;py=y;grid[y][x]="."}if(grid[y][x]=="D")need++}
  msg(WORLDS[level/4|0].name+" 第"+(level%4+1)+"关：集齐 "+need+" 颗红钻，拿钥匙开门！");draw()}
 function msg(s){document.getElementById("msg").textContent=s}
-function draw(){const w=WORLDS[level/4|0];ctx.fillStyle=w.bg;ctx.fillRect(0,0,450,330);
+function draw(){const w=WORLDS[level/4|0];const grd=ctx.createLinearGradient(0,0,0,330);grd.addColorStop(0,w.wall);grd.addColorStop(.55,w.bg);grd.addColorStop(1,"#0d0a06");ctx.fillStyle=grd;ctx.fillRect(0,0,450,330);
  for(let y=0;y<11;y++)for(let x=0;x<15;x++){const c=grid[y][x];ctx.fillStyle=c=="#"?w.wall:w.floor;ctx.fillRect(x*T+1,y*T+1,T-2,T-2);
   ctx.font="20px serif";ctx.textAlign="center";ctx.textBaseline="middle";const cx=x*T+15,cy=y*T+16;
   if(c=="D")ctx.fillText("💎",cx,cy);else if(c=="K")ctx.fillText("🔑",cx,cy);else if(c=="G")ctx.fillText("🚪",cx,cy);
@@ -47,13 +89,13 @@ function draw(){const w=WORLDS[level/4|0];ctx.fillStyle=w.bg;ctx.fillRect(0,0,45
  document.getElementById("world").textContent="🌍 "+w.name;document.getElementById("lv").textContent="关卡 "+(level+1)+"/12";
  document.getElementById("gems").textContent="💎 "+got+"/"+need;document.getElementById("key").textContent=hasKey?"🔑 已拿":"🔑 —";
  document.getElementById("lives").textContent="❤️×"+lives;document.getElementById("score").textContent="分 "+score+"（最高 "+best+"）";sel.value=level}
-function die(why){lives--;if(lives<=0){msg(why+" 生命耗尽，从第一关重来！");lives=3;score=0;load(0)}else{msg(why+" 还剩 "+lives+" 条命，本关重开。");const s=score;load(level);score=s;draw()}}
-function move(dx,dy){if(over)return;const nx=px+dx,ny=py+dy,c=grid[ny]&&grid[ny][nx];if(!c||c=="#")return;
- if(c=="G"){if(!hasKey){msg("石门锁着，先拿钥匙 🔑");return}grid[ny][nx]=".";msg("石门开了！")}
- if(c=="E"&&got<need){msg("还差 "+(need-got)+" 颗红钻才能离开！");return}
- px=nx;py=ny;turn++;
- if(c=="D"){grid[ny][nx]=".";got++;score+=100;msg("红钻 "+got+"/"+need)}
- if(c=="K"){grid[ny][nx]=".";hasKey=true;score+=50;msg("拿到钥匙，去开石门！")}
+function die(why){sfx("death");vib([90,50,140]);toast("💀 "+why);lives--;if(lives<=0){msg(why+" 生命耗尽，从第一关重来！");lives=3;score=0;load(0)}else{msg(why+" 还剩 "+lives+" 条命，本关重开。");const s=score;load(level);score=s;draw()}}
+function move(dx,dy){if(over||paused||tutorialOpen)return;const nx=px+dx,ny=py+dy,c=grid[ny]&&grid[ny][nx];if(!c||c=="#"){sfx("bump");vib(15);return}
+ if(c=="G"){if(!hasKey){sfx("bump");vib(30);msg("石门锁着，先拿钥匙 🔑");toast("🔒 先拿钥匙");return}grid[ny][nx]=".";sfx("door");vib(60);msg("石门开了！");toast("🚪 石门开了！")}
+ if(c=="E"&&got<need){sfx("bump");vib(30);msg("还差 "+(need-got)+" 颗红钻才能离开！");toast("💎 还差 "+(need-got)+" 颗");return}
+ px=nx;py=ny;turn++;sfx("move");
+ if(c=="D"){grid[ny][nx]=".";got++;score+=100;sfx("gem");vib(35);msg("红钻 "+got+"/"+need);toast("💎 +100（"+got+"/"+need+"）")}
+ if(c=="K"){grid[ny][nx]=".";hasKey=true;score+=50;sfx("key");vib([40,40,40]);msg("拿到钥匙，去开石门！");toast("🔑 拿到钥匙！")}
  if(c=="^"){draw();die("踩到尖刺！");return}
  if(c=="S"){draw();die("被毒蛇咬了！");return}
  // 落石：上方石头且下方为空则下落
@@ -61,16 +103,55 @@ function move(dx,dy){if(over)return;const nx=px+dx,ny=py+dy,c=grid[ny]&&grid[ny]
  // 毒蛇每2回合横向巡逻一格
  if(turn%2==0){const snakes=[];for(let y=0;y<11;y++)for(let x=0;x<15;x++)if(grid[y][x]=="S")snakes.push([x,y]);
   for(const[x,y]of snakes){const d=(turn/2)%2?1:-1,nx2=x+d;if(grid[y][nx2]=="."){grid[y][x]=".";grid[y][nx2]="S";if(nx2==px&&y==py){draw();die("毒蛇扑上来了！");return}}}}
- if(c=="E"){over=true;score+=500;best=Math.max(best,score);localStorage.setItem("dr-score",score);localStorage.setItem("dr-best",best);
+ if(c=="E"){over=true;sfx("win");vib([70,50,70,50,160]);toast("🎉 过关！+500");score+=500;best=Math.max(best,score);localStorage.setItem("dr-score",score);localStorage.setItem("dr-best",best);
   if(level>=11){msg("🎉 三大世界全部通关！总分 "+score);localStorage.setItem("dr-level",0)}
-  else{msg("🎉 过关！进入下一关…");localStorage.setItem("dr-level",level+1);setTimeout(()=>load(level+1),900)}}
+  else{msg("🎉 过关！进入下一关…");localStorage.setItem("dr-level",level+1);scheduleNext()}}
  draw()}
-document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.d.split(",").map(Number);move(a,c)});
-document.getElementById("restart").onclick=()=>load(level);
-document.getElementById("go").onclick=()=>{lives=3;load(+sel.value)};
-document.getElementById("aboutBtn").onclick=()=>{const a=document.getElementById("about");a.hidden=!a.hidden};
+document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{if(paused||tutorialOpen)return;const[a,c]=b.dataset.d.split(",").map(Number);move(a,c)});
+document.getElementById("restart").onclick=()=>{if(paused||tutorialOpen)return;sfx("button");toast("↺ 本关重开");load(level)};
+document.getElementById("go").onclick=()=>{if(paused||tutorialOpen)return;sfx("button");lives=3;load(+sel.value)};
+document.getElementById("aboutBtn").onclick=()=>{sfx("button");const a=document.getElementById("about");a.hidden=!a.hidden};
 addEventListener("keydown",e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(m){e.preventDefault();move(m[0],m[1])}});
 let tx,ty;cv.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
-cv.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;Math.abs(dx)>Math.abs(dy)?move(Math.sign(dx),0):move(0,Math.sign(dy))});
+cv.addEventListener("touchend",e=>{if(paused||tutorialOpen)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;Math.abs(dx)>Math.abs(dy)?move(Math.sign(dx),0):move(0,Math.sign(dy))});
+
+/* ===== 补强：WebAudio 音效 / 暂停 / 教程 / toast / 震动 ===== */
+let paused=false,tutorialOpen=true,muted=localStorage.getItem("dr-muted")==="1",AC=null,toastTimer=0;
+function vib(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.remove("show");void el.offsetWidth;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),1900)}
+function tone(f,delay,dur,type,vol,slideTo){const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);g.gain.setValueAtTime(vol||.14,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
+function sfx(name){if(muted)return;try{
+ if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+ if(AC.state==="suspended")AC.resume();
+ if(name==="button")tone(660,0,.09,"square",.07);
+ else if(name==="move")tone(230,0,.06,"triangle",.05,190);
+ else if(name==="bump")tone(120,0,.1,"square",.08,80);
+ else if(name==="gem"){tone(880,0,.12,"sine",.15);tone(1318,.08,.18,"sine",.15)}
+ else if(name==="key"){tone(740,0,.1,"triangle",.14);tone(988,.09,.12,"triangle",.14);tone(1318,.18,.2,"triangle",.14)}
+ else if(name==="door"){tone(160,0,.45,"sawtooth",.1,62);tone(84,.05,.4,"square",.07,48)}
+ else if(name==="death"){tone(420,0,.18,"sawtooth",.12,300);tone(300,.16,.22,"sawtooth",.12,180);tone(180,.36,.4,"sawtooth",.12,70)}
+ else if(name==="win")[523,659,784,1046].forEach((f,i)=>tone(f,i*.13,.26,"triangle",.16));
+}catch(e){}}
+function scheduleNext(){setTimeout(()=>{if(paused||tutorialOpen){scheduleNext();return}load(level+1)},900)}
+const pauseBtn=document.getElementById("pauseBtn"),muteBtn=document.getElementById("muteBtn");
+function setPaused(v,quiet){if(tutorialOpen&&v)return;paused=!!v;document.getElementById("pauseOverlay").hidden=!paused;pauseBtn.textContent=paused?"▶ 继续":"⏸ 暂停";if(!quiet){sfx("button");toast(paused?"⏸ 已暂停":"▶ 继续探险")}}
+function updateMute(){muteBtn.textContent=muted?"🔇 已静音":"🔊 音效开"}
+pauseBtn.onclick=()=>setPaused(!paused);
+document.getElementById("resumeBtn").onclick=()=>setPaused(false);
+muteBtn.onclick=()=>{muted=!muted;localStorage.setItem("dr-muted",muted?"1":"0");updateMute();if(!muted)sfx("button");toast(muted?"🔇 音效已关":"🔊 音效已开")};
+function openTutorial(){tutorialOpen=true;document.getElementById("tutorial").hidden=false}
+function closeTutorial(){tutorialOpen=false;document.getElementById("tutorial").hidden=true;sfx("button");toast("💎 集齐红钻，拿钥匙开门！")}
+document.getElementById("tutClose").onclick=closeTutorial;
+document.getElementById("helpBtn").onclick=()=>{sfx("button");openTutorial()};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!over&&!tutorialOpen&&!paused)setPaused(true,true),toast("⏸ 已自动暂停")});
+addEventListener("keydown",e=>{
+ if(e.key==="?"||e.key==="h"||e.key==="H"){openTutorial();return}
+ if(e.key==="m"||e.key==="M"){muteBtn.onclick();return}
+ if(e.key==="p"||e.key==="P"||e.key==="Escape"){e.preventDefault();if(tutorialOpen)closeTutorial();else setPaused(!paused)}});
+updateMute();
+window.__dr={move,load,sfx,setPaused,openTutorial,closeTutorial,
+ state:()=>({level,px,py,lives,got,need,hasKey,score,best,over,paused,tutorialOpen,muted,levels:LEVELS.length}),
+ _set:o=>{if("px"in o)px=o.px;if("py"in o)py=o.py;if("got"in o)got=o.got;if("hasKey"in o)hasKey=o.hasKey;if("lives"in o)lives=o.lives;draw()}};
+
 load(level);
 </script></body></html>
