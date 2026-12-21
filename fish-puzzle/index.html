@@ -1,37 +1,231 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智力方块 Fish Puzzle</title>
-<style>body{margin:0;background:#073b4c;color:#fff;font-family:sans-serif;text-align:center}canvas{background:#118ab2;max-width:96vw;height:auto;border:3px solid #ffd166;border-radius:10px;touch-action:none}button{font-size:18px;padding:12px 16px;margin:4px;border-radius:12px;border:0;background:linear-gradient(#ffe29a,#ffd166);box-shadow:0 3px 0 #b8860b;touch-action:manipulation}button:active{transform:translateY(2px)}#hud{font-size:18px;margin:6px}h2{margin:8px}</style></head><body>
-<h2>🐠 智力方块 Fish Puzzle</h2><div id="hud"></div><canvas id="c" width="480" height="400"></canvas>
-<div><button onclick="move(-1)">↑上</button><button onclick="move(1)">↓下</button><button onclick="rotate()">⟳旋转</button><button onclick="fire()">发射</button><button onclick="pause()">⏸暂停</button><button onclick="start()">重开</button></div>
-<p>方向键/数字键：2/8移动 4/6旋转 5/空格发射。填满矩形消除得分，别让右侧形状连到左边！</p>
-<p><small>关于：Nokia Puzzle 1.0.0 原版 jar 已验；关卡数值原创通行口径复刻。</small></p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>智力方块 Fish Puzzle</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:#eafcff;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;text-align:center;overflow-x:hidden;
+background:radial-gradient(900px 500px at 50% -10%,#1b9aaa55,transparent 60%),linear-gradient(180deg,#062a3a 0%,#073b4c 35%,#0a5a74 70%,#04202e 100%)}
+.bubble{position:fixed;bottom:-40px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#ffffffcc,#ffffff22 55%,transparent);pointer-events:none;animation:rise linear infinite;opacity:.55;z-index:0}
+@keyframes rise{to{transform:translateY(-115vh) translateX(24px)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes popIn{from{opacity:0;transform:scale(.92) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 #ffd16666,0 6px 0 #b8860b}50%{box-shadow:0 0 26px 6px #ffd16688,0 6px 0 #b8860b}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-14px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes shimmer{from{background-position:0% 50%}to{background-position:200% 50%}}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:10px 10px 26px}
+h1{margin:10px 0 2px;font-size:32px;letter-spacing:2px;animation:floaty 3.2s ease-in-out infinite;
+background:linear-gradient(90deg,#ffe29a,#ffd166,#7bf1d3,#ffe29a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:floaty 3.2s ease-in-out infinite,shimmer 5s linear infinite}
+.sub{opacity:.85;font-size:14px;margin:2px 0 8px}
+#hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0;font-size:15px}
+.chip{background:linear-gradient(180deg,#ffffff26,#ffffff10);border:1px solid #ffffff38;border-radius:999px;padding:6px 13px;box-shadow:inset 0 1px 0 #ffffff55,0 3px 10px #0006}
+.chip b{color:#ffd166;font-size:17px}
+#status{min-height:22px;font-size:15px;color:#a7f3ea;margin:4px 0}
+.stage{position:relative;width:min(96vw,480px);margin:0 auto}
+canvas{display:block;width:100%;height:auto;border:3px solid #ffd166;border-radius:16px;touch-action:none;
+background:linear-gradient(180deg,#0e7fa8,#118ab2 45%,#0a5a74);box-shadow:0 0 34px #06d6a055,0 18px 40px #000a,inset 0 0 60px #ffffff14}
+canvas.shake{animation:shake .3s}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(96vw,480px);margin:12px auto 4px}
+button{font-family:inherit;font-size:19px;font-weight:700;min-height:58px;padding:12px 10px;border-radius:16px;border:0;cursor:pointer;color:#4a3200;
+background:linear-gradient(180deg,#ffeec2,#ffd166 55%,#f4b942);box-shadow:0 5px 0 #b8860b,0 10px 18px #0007;touch-action:manipulation;transition:transform .06s,filter .15s}
+button:hover{filter:brightness(1.06)}button:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
+button.alt{background:linear-gradient(180deg,#c9f7ee,#06d6a0 60%,#05b386);color:#03362a;box-shadow:0 5px 0 #04755c,0 10px 18px #0007}
+button.ghost{background:linear-gradient(180deg,#ffffff30,#ffffff14);color:#eafcff;border:1px solid #ffffff44;box-shadow:0 5px 0 #0008}
+button.big{font-size:23px;min-height:66px;width:100%;margin:8px 0;animation:pulseGlow 2s ease-in-out infinite}
+#fireBtn{grid-column:span 1;background:linear-gradient(180deg,#ffc2d1,#ef476f 60%,#d6335c);color:#fff;box-shadow:0 5px 0 #9c1f42,0 10px 18px #0007}
+.nextbox{display:inline-grid;grid-template-columns:repeat(3,16px);gap:2px;vertical-align:middle;margin-left:4px}
+.nextbox i{width:16px;height:16px;border-radius:4px;background:#ffffff18}
+.nextbox i.on{background:linear-gradient(180deg,#8ff5dd,#06d6a0);box-shadow:0 0 8px #06d6a0}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px;border-radius:16px;
+background:linear-gradient(180deg,#04202ed9,#073b4ce6);backdrop-filter:blur(3px);animation:popIn .35s ease both;z-index:3}
+.screen[hidden]{display:none}
+.screen h2{margin:4px 0;font-size:30px;color:#ffd166;text-shadow:0 0 18px #ffd16688}
+.screen p{margin:5px 0;line-height:1.65;font-size:16px}
+.screen .fish{font-size:56px;animation:floaty 2.6s ease-in-out infinite}
+.screen ul{text-align:left;line-height:1.9;font-size:16px;margin:6px 0;padding-left:22px}
+.bestline{font-size:18px}.bestline b{color:#ffd166;font-size:22px}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;background:linear-gradient(180deg,#123f52f2,#0a2e3ef2);
+border:1px solid #ffd16688;color:#ffeec2;border-radius:999px;padding:10px 22px;font-size:16px;font-weight:700;box-shadow:0 10px 28px #000a;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1;animation:toastIn .3s ease both}
+.small{font-size:12px;opacity:.7;line-height:1.6}
+.topbar{display:flex;justify-content:flex-end;gap:8px;width:min(96vw,480px);margin:0 auto}
+.topbar button{min-height:44px;font-size:15px;padding:8px 14px;border-radius:999px}
+@media(max-width:420px){h1{font-size:26px}button{font-size:17px;min-height:56px}.screen h2{font-size:25px}}
+</style></head><body>
+<div class="bubble" style="left:8%;width:22px;height:22px;animation-duration:11s"></div>
+<div class="bubble" style="left:22%;width:13px;height:13px;animation-duration:8s;animation-delay:2s"></div>
+<div class="bubble" style="left:78%;width:18px;height:18px;animation-duration:13s;animation-delay:1s"></div>
+<div class="bubble" style="left:90%;width:11px;height:11px;animation-duration:9s;animation-delay:3s"></div>
+<div id="toast"></div>
+<div class="wrap">
+<h1>🐠 智力方块</h1><div class="sub">Fish Puzzle · 深海矩形大作战</div>
+<div class="topbar"><button class="ghost" id="muteBtn" onclick="toggleMute()">🔊 音效开</button><button class="ghost" onclick="showHelp()">❓ 教程</button></div>
+<div id="hud"></div>
+<div id="status">欢迎来到深海，点「开始游戏」出发！</div>
+<div class="stage">
+<canvas id="c" width="480" height="400"></canvas>
+
+<section class="screen" id="screenStart">
+<div class="fish">🐠</div><h2>智力方块</h2>
+<p>把方块发射进右侧形状，<br>填满一整块矩形就能消除得分！</p>
+<p class="bestline">🏆 历史最高分 <b id="bestStart">0</b></p>
+<button class="big" onclick="startGame()">▶ 开始游戏</button>
+<button class="alt big" onclick="showHelp()">📖 玩法教程</button>
+</section>
+
+<section class="screen" id="screenHelp" hidden>
+<h2>📖 玩法教程</h2>
+<ul>
+<li>⬆⬇ 上下移动左侧待发方块（方向键 / 数字键 2·8）</li>
+<li>⟳ 旋转方块换个姿势（4·6 / 左右键）</li>
+<li>🚀 发射！方块会飞到右侧形状跟前停下（空格 / 5）</li>
+<li>🧩 填满任意 ≥2×2 的完整矩形即消除，面积越大分越高（每格 10 分）</li>
+<li>🌊 右侧粉色形状不断向左推进，碰到最左列就结束</li>
+<li>🏁 共 5 关，目标分递增、推进加速；拿到 1500 分通关！</li>
+<li>⏸ 暂停键或 P 键暂停，切到后台会自动暂停</li>
+</ul>
+<button class="big" onclick="startGame()">▶ 明白了，开始！</button>
+<button class="ghost big" onclick="showStart()">← 返回</button>
+</section>
+
+<section class="screen" id="screenPause" hidden>
+<div class="fish">⏸</div><h2>已暂停</h2><p>深海静止中，鱼儿等你回来。</p>
+<button class="big" onclick="resumeGame()">▶ 继续游戏</button>
+<button class="ghost big" onclick="startGame()">↻ 重新开始</button>
+<button class="ghost big" onclick="showStart()">🏠 回主菜单</button>
+</section>
+
+<section class="screen" id="screenEnd" hidden>
+<div class="fish" id="endIcon">🏆</div><h2 id="endTitle">通关啦！</h2>
+<p id="endText"></p>
+<p class="bestline">本局得分 <b id="endScore">0</b> · 最高分 <b id="endBest">0</b></p>
+<button class="big" onclick="startGame()">↻ 再来一局</button>
+<button class="ghost big" onclick="showStart()">🏠 回主菜单</button>
+</section>
+</div>
+
+<div class="controls">
+<button onclick="move(-1)">⬆ 上移</button>
+<button class="alt" onclick="rotate()">⟳ 旋转</button>
+<button onclick="move(1)">⬇ 下移</button>
+<button id="pauseBtn" class="ghost" onclick="togglePause()">⏸ 暂停</button>
+<button id="fireBtn" onclick="fire()">🚀 发射</button>
+<button class="ghost" onclick="startGame()">↻ 重开</button>
+</div>
+<p class="small">键盘：2/8 或 ↑↓ 移动 · 4/6 或 ←→ 旋转 · 空格/5 发射 · P 暂停 · M 静音<br>
+关于：Nokia Puzzle 1.0.0 原版 jar 已验；关卡数值原创通行口径复刻。</p>
+</div>
 <script>
 const W=12,H=10,SHAPES=[[[0,0],[1,0]],[[0,0],[0,1]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,0],[1,0],[0,1],[1,1]]];
-let grid,score,level,row,piece,next,over,timer,seed=7,paused=false,best=+(localStorage.getItem('fishbest')||0);let AC;function beep(f){try{AC=AC||new(window.AudioContext||webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.09)}catch(e){}}function pause(){paused=!paused;draw()}
+let grid,score=0,level=1,row=4,piece,next,over=false,timer=null,seed=7,paused=false,screen='menu',curSpeed=2600;
+let best=+(localStorage.getItem('fishbest')||0);
+let muted=localStorage.getItem('fishmute')==='1';
+let AC=null,toastTimer=null,flashCells=[];
+const $=id=>document.getElementById(id);
+function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+/* ---- WebAudio 音效：7 种 ---- */
+const SFX={click:[520],move:[440],rotate:[620,780],fire:[300,520,760],clear:[660,880,1100,1320],levelup:[523,659,784,1046],over:[392,330,262,196],win:[523,659,784,1046,1318]};
+function sfx(name){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ (SFX[name]||[440]).forEach((f,i)=>{let o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.09;
+  o.type=name==='fire'?'sawtooth':'sine';o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.18)})}catch(e){}}
+function toggleMute(){muted=!muted;localStorage.setItem('fishmute',muted?'1':'0');syncMute();toast(muted?'🔇 已静音':'🔊 音效已开');if(!muted)sfx('click')}
+function syncMute(){$('muteBtn').textContent=muted?'🔇 已静音':'🔊 音效开'}
+function toast(msg){let t=$('toast');t.textContent=msg;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1900)}
+function status(msg){$('status').textContent=msg}
+function showScreen(name){screen=name;
+ $('screenStart').hidden=name!=='menu';$('screenHelp').hidden=name!=='help';
+ $('screenPause').hidden=name!=='pause';$('screenEnd').hidden=name!=='end';
+ $('bestStart').textContent=best}
+function showStart(){stopTimer();paused=false;syncPauseBtn();showScreen('menu');status('欢迎来到深海，点「开始游戏」出发！');draw()}
+function showHelp(){if(screen==='playing')pauseGame(true);showScreen('help');sfx('click')}
 function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
 function newPiece(){return SHAPES[Math.floor(rnd()*SHAPES.length)].map(p=>p.slice())}
-function start(){grid=Array.from({length:H},()=>Array(W).fill(0));score=0;level=1;row=4;piece=newPiece();next=newPiece();over=false;spawn();draw();clearInterval(timer);timer=setInterval(tick,2600)}
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function armTimer(){stopTimer();timer=setInterval(tick,curSpeed)}
+function initBoard(){grid=Array.from({length:H},()=>Array(W).fill(0));score=0;level=1;row=4;curSpeed=2600;
+ piece=newPiece();next=newPiece();over=false;paused=false;flashCells=[];spawn()}
+function startGame(){sfx('click');initBoard();showScreen('playing');syncPauseBtn();armTimer();
+ status('第 1 关：填满矩形消除，别让粉色形状游到最左边！');toast('🐠 第 1 关开始！');draw()}
+function start(){startGame()}
 function spawn(){for(let i=0;i<3;i++){let y=Math.floor(rnd()*H);grid[y][W-1]=2;if(rnd()<.6)grid[Math.min(H-1,y+1)][W-1]=2}}
-function move(d){row=Math.max(0,Math.min(H-2,row+d));draw()}
-function rotate(){piece=piece.map(([x,y])=>[y,-x]);let mx=Math.min(...piece.map(p=>p[0])),my=Math.min(...piece.map(p=>p[1]));piece=piece.map(([x,y])=>[x-mx,y-my]);draw()}
-function fire(){if(over||paused)return;beep(660);let maxx=Math.max(...piece.map(p=>p[0]));let x=0;
+function playing(){return screen==='playing'&&!paused&&!over}
+function move(d){if(!playing())return;let nr=Math.max(0,Math.min(H-2,row+d));if(nr!==row){row=nr;sfx('move')}draw()}
+function rotate(){if(!playing())return;piece=piece.map(([x,y])=>[y,-x]);
+ let mx=Math.min(...piece.map(p=>p[0])),my=Math.min(...piece.map(p=>p[1]));
+ piece=piece.map(([x,y])=>[x-mx,y-my]);sfx('rotate');draw()}
+function fire(){if(!playing())return;sfx('fire');buzz(25);
+ let maxx=Math.max(...piece.map(p=>p[0]));let x=0;
  outer:while(x+maxx<W-1){for(let [dx,dy] of piece){let yy=row+dy;if(yy>=H||grid[yy][x+dx+1])break outer} x++}
  for(let [dx,dy] of piece){let yy=row+dy;if(yy<H)grid[yy][x+dx]=1}
- clearRects();piece=next;next=newPiece();check();draw()}
+ let cleared=clearRects();piece=next;next=newPiece();check();
+ if(score>=1500)return endGame(true);
+ if(over)return endGame(false);
+ if(!cleared)status('方块已就位，继续拼矩形！');draw()}
 function clearRects(){let rect=null;
  for(let y1=0;y1<H;y1++)for(let y2=y1+1;y2<H;y2++)for(let x1=0;x1<W;x1++)for(let x2=x1+1;x2<W;x2++){
   let full=true,has=false;for(let y=y1;y<=y2&&full;y++)for(let x=x1;x<=x2;x++){if(!grid[y][x]){full=false;break}if(grid[y][x]==1)has=true}
   if(full&&has){let a=(x2-x1+1)*(y2-y1+1);if(!rect||a>rect.a)rect={x1,x2,y1,y2,a}}}
- if(rect){for(let y=rect.y1;y<=rect.y2;y++)for(let x=rect.x1;x<=rect.x2;x++)grid[y][x]=0;score+=rect.a*10;beep(880);
-  if(score>=level*300&&level<5){level++;clearInterval(timer);timer=setInterval(tick,Math.max(900,2600-level*350))} }}
-function tick(){if(over||paused)return;let ng=Array.from({length:H},()=>Array(W).fill(0));
+ if(!rect)return false;
+ flashCells=[];for(let y=rect.y1;y<=rect.y2;y++)for(let x=rect.x1;x<=rect.x2;x++){grid[y][x]=0;flashCells.push([x,y])}
+ score+=rect.a*10;sfx('clear');buzz([40,40,80]);
+ toast('✨ 消除 '+rect.a+' 格，+'+(rect.a*10)+' 分！');status('漂亮！'+rect.a+' 格矩形消除，得 '+(rect.a*10)+' 分。');
+ if(score>=level*300&&level<5){level++;curSpeed=Math.max(900,2600-level*350);armTimer();sfx('levelup');
+  toast('🎉 升到第 '+level+' 关，推进加速！');status('第 '+level+' 关：目标 '+(level*300)+' 分，粉色形状游得更快了！')}
+ return true}
+function tick(){if(!playing())return;let ng=Array.from({length:H},()=>Array(W).fill(0));
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(grid[y][x]==2){if(x==0){over=true}else if(grid[y][x-1]==1){ng[y][x]=2}else ng[y][x-1]=2}else if(grid[y][x]==1&&!ng[y][x])ng[y][x]=1}
- grid=ng;if(rnd()<.8)spawn();check();draw()}
+ grid=ng;if(rnd()<.8)spawn();check();draw();
+ if(over)endGame(false)}
 function check(){if(grid.some(r=>r[0]==2))over=true}
-function draw(){let c=document.getElementById('c'),g=c.getContext('2d');g.clearRect(0,0,480,400);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){g.fillStyle=grid[y][x]==2?'#ef476f':grid[y][x]==1?'#ffd166':'rgba(255,255,255,.15)';g.beginPath();g.roundRect(x*40+2,y*40+2,36,36,7);g.fill()}
- g.fillStyle='#06d6a0';piece.forEach(([dx,dy])=>g.fillRect(dx*40+6,(row+dy)*40+6,28,28));
- document.getElementById('hud').textContent=`分数 ${score} 最高 ${Math.max(best,score)} 关卡 ${level}/5 目标 ${level*300} 下一块 ${next.length}格 ${paused?'已暂停':''} ${over?'游戏结束':''} ${score>=1500?'通关！':''}`;
- if(score>best){best=score;localStorage.setItem('fishbest',best)}localStorage.setItem('fishpuzzle',JSON.stringify({score,level}))}
-document.addEventListener('keydown',e=>{if(e.key=='ArrowUp'||e.key=='2')move(-1);if(e.key=='ArrowDown'||e.key=='8')move(1);if(e.key=='ArrowLeft'||e.key=='4'||e.key=='ArrowRight'||e.key=='6')rotate();if(e.key==' '||e.key=='5')fire()});
-start();
+function endGame(win){over=true;stopTimer();paused=false;syncPauseBtn();
+ if(score>best){best=score;localStorage.setItem('fishbest',best)}
+ localStorage.setItem('fishpuzzle',JSON.stringify({score,level}));
+ $('endIcon').textContent=win?'🏆':'🐙';$('endTitle').textContent=win?'通关啦！':'游戏结束';
+ $('endText').textContent=win?'1500 分达成，深海矩形大师就是你！':'粉色形状游到了最左边，再接再厉！';
+ $('endScore').textContent=score;$('endBest').textContent=best;
+ showScreen('end');sfx(win?'win':'over');buzz(win?[60,60,60,60,160]:[120,60,200]);
+ status(win?'🏆 通关！得分 '+score:'游戏结束，得分 '+score);draw()}
+function syncPauseBtn(){$('pauseBtn').textContent=paused?'▶ 继续':'⏸ 暂停'}
+function pauseGame(silent){if(screen!=='playing'||paused||over)return;paused=true;stopTimer();syncPauseBtn();
+ showScreen('pause');screen='playing';if(!silent){sfx('click');toast('⏸ 已暂停')}status('已暂停，点「继续游戏」接着拼。');draw()}
+function resumeGame(){if(!paused)return;paused=false;showScreen('playing');syncPauseBtn();armTimer();
+ sfx('click');status('继续！第 '+level+' 关，目标 '+(level*300)+' 分。');draw()}
+function togglePause(){if(paused)resumeGame();else pauseGame()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='playing'&&!paused&&!over){pauseGame(true);toast('⏸ 切到后台，已自动暂停')}});
+function renderNext(){let cells=Array(9).fill('');next.forEach(([x,y])=>{if(x<3&&y<3)cells[y*3+x]='on'});
+ return '<span class="nextbox">'+cells.map(c=>'<i class="'+c+'"></i>').join('')+'</span>'}
+function draw(){let c=$('c'),g=c.getContext('2d');
+ let bg=g.createLinearGradient(0,0,0,400);bg.addColorStop(0,'#0e7fa8');bg.addColorStop(.5,'#118ab2');bg.addColorStop(1,'#073b4c');
+ g.fillStyle=bg;g.fillRect(0,0,480,400);
+ g.fillStyle='rgba(255,255,255,.10)';[[60,50,9],[150,320,13],[420,70,8],[330,180,6],[90,210,6]].forEach(([x,y,r])=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()});
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=grid[y][x];
+  g.save();
+  if(v===2){g.shadowColor='#ef476f';g.shadowBlur=12;let gr=g.createLinearGradient(0,y*40,0,y*40+40);gr.addColorStop(0,'#ff8fab');gr.addColorStop(1,'#ef476f');g.fillStyle=gr}
+  else if(v===1){g.shadowColor='#ffd166';g.shadowBlur=12;let gr=g.createLinearGradient(0,y*40,0,y*40+40);gr.addColorStop(0,'#ffe29a');gr.addColorStop(1,'#f4b942');g.fillStyle=gr}
+  else g.fillStyle='rgba(255,255,255,.13)';
+  g.beginPath();g.roundRect(x*40+2,y*40+2,36,36,9);g.fill();
+  if(v){g.shadowBlur=0;g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.roundRect(x*40+6,y*40+5,28,12,6);g.fill()}
+  g.restore()}
+ flashCells.forEach(([x,y])=>{g.save();g.strokeStyle='#7bf1d3';g.lineWidth=3;g.shadowColor='#7bf1d3';g.shadowBlur=14;
+  g.beginPath();g.roundRect(x*40+2,y*40+2,36,36,9);g.stroke();g.restore()});
+ if(screen==='playing'&&!over){g.save();g.strokeStyle='rgba(123,241,211,.5)';g.setLineDash([6,7]);g.lineWidth=2;
+  piece.forEach(([dx,dy])=>{g.beginPath();g.moveTo(dx*40+40,(row+dy)*40+20);g.lineTo(478,(row+dy)*40+20);g.stroke()});g.restore()}
+ piece.forEach(([dx,dy])=>{g.save();g.shadowColor='#06d6a0';g.shadowBlur=16;
+  let gr=g.createLinearGradient(0,(row+dy)*40,0,(row+dy)*40+40);gr.addColorStop(0,'#8ff5dd');gr.addColorStop(1,'#06d6a0');g.fillStyle=gr;
+  g.beginPath();g.roundRect(dx*40+5,(row+dy)*40+5,30,30,8);g.fill();g.restore()});
+ $('hud').innerHTML='<span class="chip">⭐ 分数 <b>'+score+'</b></span><span class="chip">🏆 最高 <b>'+Math.max(best,score)+'</b></span>'
+  +'<span class="chip">🌊 关卡 <b>'+level+'/5</b></span><span class="chip">🎯 目标 <b>'+(level*300)+'</b></span>'
+  +'<span class="chip">下一块 '+renderNext()+'</span>';
+ if(score>best){best=score;localStorage.setItem('fishbest',best)}
+ localStorage.setItem('fishpuzzle',JSON.stringify({score,level}))}
+document.addEventListener('keydown',e=>{
+ if(e.key==='p'||e.key==='P'){togglePause();return}
+ if(e.key==='m'||e.key==='M'){toggleMute();return}
+ if(e.key==='Enter'&&(screen==='menu'||screen==='end'||screen==='help')){startGame();return}
+ if(e.key==='ArrowUp'||e.key==='2')move(-1);
+ if(e.key==='ArrowDown'||e.key==='8')move(1);
+ if(e.key==='ArrowLeft'||e.key==='4'||e.key==='ArrowRight'||e.key==='6')rotate();
+ if(e.key===' '||e.key==='5'){e.preventDefault();fire()}});
+initBoard();syncMute();syncPauseBtn();showScreen('menu');draw();
 </script></body></html>
