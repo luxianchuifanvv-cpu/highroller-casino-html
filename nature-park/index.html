@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>自然公园 Nature Park · Nokia 经典复刻</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:linear-gradient(180deg,#8fd8f2 0%,#c9f0d8 45%,#7ec850 100%);min-height:100vh;color:#17351f;overflow-x:hidden}
+.cloud{position:fixed;font-size:44px;opacity:.75;animation:drift 26s linear infinite;pointer-events:none;z-index:0}
+@keyframes drift{from{left:-70px}to{left:105vw}}
+.wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:10px 10px 22px}
+header{text-align:center;padding:4px 0 2px}
+h1{margin:2px 0;font-size:30px;letter-spacing:2px;color:#14532d;text-shadow:0 2px 0 #ffffff88}
+.sub{font-size:13px;color:#2c5f3a}
+.hud{display:flex;gap:6px;margin:8px 0}
+.hud .cell{flex:1;background:#ffffffc9;border:2px solid #2e7d32;border-radius:12px;text-align:center;padding:5px 2px;box-shadow:0 2px 5px #0002}
+.hud b{display:block;font-size:19px;color:#14532d}
+.hud span{font-size:11px;color:#4a7a55}
+.stage{display:flex;gap:8px;justify-content:center;align-items:stretch}
+.boardbox{position:relative;background:linear-gradient(180deg,#eaf7ff,#dff3d9);border:3px solid #2e7d32;border-radius:16px;box-shadow:0 6px 16px #0003,inset 0 0 0 3px #ffffff88;padding:6px}
+canvas{display:block;width:min(66vw,308px);height:auto;border-radius:10px;touch-action:none}
+.side{width:104px;display:flex;flex-direction:column;gap:8px}
+.panel{background:#ffffffc9;border:2px solid #2e7d32;border-radius:14px;padding:7px;text-align:center;box-shadow:0 2px 5px #0002}
+.panel .t{font-size:12px;color:#4a7a55}
+#nextCv{width:44px;height:132px}
+#animal{font-size:46px;line-height:1.15;transition:transform .18s}
+#animal.happy{transform:scale(1.18) rotate(-4deg)}
+#animal.sad{transform:scale(.92);filter:grayscale(.5)}
+#mood{font-size:12px;color:#2c5f3a;min-height:16px}
+#goalBar{height:12px;background:#d7ecd2;border-radius:7px;overflow:hidden;border:1px solid #2e7d32}
+#goalFill{height:100%;width:0;background:linear-gradient(90deg,#43a047,#aeea00);transition:width .3s}
+.controls{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
+button{font-family:inherit;cursor:pointer;border:2px solid #2e7d32;background:linear-gradient(180deg,#fff,#e4f5dc);color:#14532d;border-radius:14px;min-height:54px;font-size:21px;font-weight:700;box-shadow:0 3px 0 #2e7d32;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #2e7d32}
+button small{display:block;font-size:11px;font-weight:400;color:#4a7a55}
+.topbtns{display:flex;gap:7px;margin-top:8px}
+.topbtns button{flex:1;min-height:48px;font-size:15px}
+.overlay{position:fixed;inset:0;background:#0b2e16b8;display:none;align-items:center;justify-content:center;z-index:20;padding:14px}
+.overlay.on{display:flex}
+.card{background:linear-gradient(180deg,#ffffff,#eef9e6);border:3px solid #2e7d32;border-radius:20px;max-width:460px;width:100%;max-height:92vh;overflow:auto;padding:20px;text-align:center;box-shadow:0 14px 40px #0007;animation:pop .22s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.card h2{margin:4px 0 8px;color:#14532d;font-size:26px}
+.card p{line-height:1.65;font-size:15px;text-align:left}
+.card .big{font-size:52px}
+.card button{width:100%;margin:6px 0;font-size:17px}
+.lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:10px 0}
+.lvgrid button{min-height:52px;font-size:17px}
+.lvgrid button:disabled{opacity:.38;box-shadow:none}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px;border-bottom:1px solid #cfe6c8}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);background:#14532dee;color:#fff;padding:9px 18px;border-radius:22px;font-size:15px;opacity:0;transition:.25s;z-index:30;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.legend{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:8px 0;font-size:12px}
+.legend i{font-style:normal;padding:3px 8px;border-radius:12px;color:#fff;font-weight:700}
+footer{text-align:center;font-size:12px;color:#2c5f3a;margin-top:12px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="cloud" style="top:26px">☁️</div>
+<div class="cloud" style="top:110px;animation-delay:-13s;font-size:32px">☁️</div>
+<div class="wrap">
+<header><h1>🌳 自然公园</h1><div class="sub">Nature Park · Nokia 2003 经典复刻 · 三同色横竖斜消除</div></header>
+<div class="hud">
+<div class="cell"><b id="hScore">0</b><span>分数</span></div>
+<div class="cell"><b id="hHigh">0</b><span>最高分</span></div>
+<div class="cell"><b id="hLevel">1</b><span id="hLevelT">关卡</span></div>
+<div class="cell"><b id="hClear">0</b><span>已消除</span></div>
+<div class="cell"><b id="hCombo">—</b><span>连锁</span></div>
+</div>
+<div class="stage">
+<div class="boardbox"><canvas id="cv" width="308" height="484"></canvas></div>
+<div class="side">
+<div class="panel"><div class="t">下一个</div><canvas id="nextCv" width="44" height="132"></canvas></div>
+<div class="panel"><div id="animal">🐰</div><div id="mood">公园管理员小兔</div></div>
+<div class="panel"><div class="t" id="goalT">目标</div><div id="goalBar"><div id="goalFill"></div></div><div class="t" id="goalN" style="margin-top:4px">0 / 24</div></div>
+</div>
+</div>
+<div class="controls">
+<button id="bLeft">◀<small>左移 4</small></button>
+<button id="bRotate">⟳<small>旋转 5</small></button>
+<button id="bDown">▼<small>加速 8</small></button>
+<button id="bRight">▶<small>右移 6</small></button>
+<button id="bDrop">⤓<small>落下 空格</small></button>
+</div>
+<div class="topbtns">
+<button id="bPause">⏸ 暂停</button>
+<button id="bSound">🔊 音效</button>
+<button id="bHelp">📖 规则</button>
+<button id="bMenu">🏠 菜单</button>
+</div>
+<footer>触屏按钮 / 滑动棋盘 / 键盘方向键与数字键 4·6·8·5 均可操作<br>进度与最高分自动存档</footer>
+</div>
+<div id="toast"></div>
+
+<div class="overlay on" id="ovTitle"><div class="card">
+<div class="big">🌳🐰🌼</div><h2>自然公园</h2>
+<p style="text-align:center">三块一组的方块从天而降，把 <b>3 个以上同色</b>排成横、竖或斜线就能消除，连锁消除得分翻倍！</p>
+<div class="legend"><i style="background:#e53935">● 红</i><i style="background:#1e88e5">▲ 蓝</i><i style="background:#43a047">■ 绿</i><i style="background:#fdd835;color:#5d4037">◆ 黄</i><i style="background:#8e24aa">♥ 紫</i></div>
+<button id="mChallenge">🎯 挑战模式（10 关）</button>
+<div class="lvgrid" id="lvGrid"></div>
+<button id="mEndless">♾️ 无尽经典模式</button>
+<button id="mContinue" style="display:none">▶️ 继续上次的游戏</button>
+<button id="mScores">🏆 最高分</button>
+<button id="mHelp">📖 游戏规则说明</button>
+<button id="mAbout">ℹ️ 关于本复刻</button>
+</div></div>
+
+<div class="overlay" id="ovHelp"><div class="card"><h2>📖 游戏规则说明</h2>
+<p>🧩 每组落下 <b>3 个方块</b>，用 ◀ ▶ 左右移动、⟳ 旋转组内顺序、▼ 加速下落、⤓ 直接落下。</p>
+<p>✨ <b>3 个以上同色</b>连成横线、竖线或斜线即消除；消除后上方方块下落，可能再连成一线——<b>连锁 Combo</b> 得分倍增。</p>
+<p>⚡ <b>闪电块</b>落地清除整列；⭐ <b>星星块</b>是万能色，参与任何颜色连线；🪨 <b>石头块</b>不能连线，紧挨着被消除的方块时一并碎掉；🅽 <b>N 块</b>落地清除整行并奖分。</p>
+<p>🎯 挑战模式共 10 关：每关消除够目标数量过关，关数越高下落越快、第 3 关起加入紫色。♾️ 无尽模式一直玩到堆满，冲最高分。</p>
+<p>⌨️ 键盘：←→ 移动，↑ 旋转，↓ 加速，空格落下；数字键 4/6/5/8 同理。棋盘上左右滑动移动、上滑旋转、下滑落下。</p>
+<button data-close="ovHelp">知道了，开始玩</button></div></div>
+
+<div class="overlay" id="ovPause"><div class="card"><div class="big">⏸</div><h2>暂停</h2>
+<p style="text-align:center">小兔们在树荫下歇口气，进度已自动存档。</p>
+<button id="pResume">▶️ 继续</button><button id="pRestart">🔄 重开本局</button><button id="pMenu">🏠 回菜单</button></div></div>
+
+<div class="overlay" id="ovResult"><div class="card"><div class="big" id="rEmoji">🎉</div><h2 id="rTitle">过关啦</h2>
+<p id="rText" style="text-align:center"></p>
+<button id="rNext">下一关 →</button><button id="rAgain">🔄 再玩一次</button><button id="rMenu">🏠 回菜单</button></div></div>
+
+<div class="overlay" id="ovScores"><div class="card"><h2>🏆 最高分</h2><div id="scoreTable"></div>
+<button data-close="ovScores">返回</button></div></div>
+
+<div class="overlay" id="ovAbout"><div class="card"><h2>ℹ️ 关于本复刻</h2>
+<p>复刻自 Nokia 2003 年 J2ME 游戏《Nature Park 自然公园》（原版 jar 已验 MANIFEST：Nokia 0.2 版）。原版实证玩法：三同色横/竖/斜消除、左右移动、下键加速、上键旋转、连锁计分、最高分表，五色块与闪电/星星/石头/N 特殊块均出自原包资源，四只动物角色（兔/鸭/狐/熊猫）随状态做表情。</p>
+<p>如实标注：原包未逐项明示特殊块效果、计分与关卡目标，本复刻按通行口径补齐——闪电清列、星星万能、石头邻消、N 块清行；10 关挑战的目标与速度、计分公式均为原创补齐，不冒充原版数据。棋盘 7 列 × 11 行按原版背景图尺寸推算。</p>
+<button data-close="ovAbout">返回</button></div></div>
+
+<script>
+"use strict";
+/* ===== 纯逻辑层（可脚本化自玩验证） ===== */
+const W=7,H=11,EMPTY=-1,STAR=6,LIGHTNING=7,NBLOCK=8,STONE=9;
+const COLOR_NAMES=["红","蓝","绿","黄","紫"];
+const LEVEL_TARGETS=[24,30,36,42,48,54,60,66,72,84];
+const LEVEL_SPEED=[900,840,780,720,660,600,550,500,450,400];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function newBoard(){return Array.from({length:H},()=>Array(W).fill(EMPTY))}
+function cloneBoard(b){return b.map(r=>r.slice())}
+function colorsForLevel(lv){return lv>=3?5:4}
+function randomPiece(rng,lv){
+  const n=colorsForLevel(lv),p=[];
+  for(let i=0;i<3;i++){
+    const r=rng();
+    if(r<0.022)p.push(LIGHTNING);else if(r<0.044)p.push(STAR);
+    else if(r<0.06)p.push(STONE);else if(r<0.072)p.push(NBLOCK);
+    else p.push(Math.floor(rng()*n));
+  }
+  return p;
+}
+function findMatches(b){
+  const hit=new Set(),dirs=[[1,0],[0,1],[1,1],[1,-1]];
+  for(let c=0;c<5;c++)for(const[dx,dy]of dirs){
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const px=x-dx,py=y-dy;
+      if(px>=0&&px<W&&py>=0&&py<H&&(b[py][px]===c||b[py][px]===STAR))continue;
+      let len=0,real=0,cells=[],cx=x,cy=y;
+      while(cx>=0&&cx<W&&cy>=0&&cy<H&&(b[cy][cx]===c||b[cy][cx]===STAR)){
+        if(b[cy][cx]===c)real++;cells.push([cx,cy]);len++;cx+=dx;cy+=dy;
+      }
+      if(len>=3&&real>=1)cells.forEach(([cx2,cy2])=>hit.add(cx2+","+cy2));
+    }
+  }
+  return hit;
+}
+function applyGravity(b){
+  for(let x=0;x<W;x++){
+    const col=[];
+    for(let y=H-1;y>=0;y--)if(b[y][x]!==EMPTY)col.push(b[y][x]);
+    for(let y=H-1,i=0;y>=0;y--,i++)b[y][x]=i<col.length?col[i]:EMPTY;
+  }
+}
+function resolveBoard(b){
+  let cleared=0,chains=0,score=0;const cells=[];
+  // 特殊块先触发：闪电清列、N 清行
+  let specials=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(b[y][x]===LIGHTNING)specials.push(["col",x,y]);
+    if(b[y][x]===NBLOCK)specials.push(["row",x,y]);
+  }
+  if(specials.length){
+    const hit=new Set();
+    for(const[kind,x,y]of specials){
+      if(kind==="col"){for(let yy=0;yy<H;yy++)if(b[yy][x]!==EMPTY)hit.add(x+","+yy)}
+      else{for(let xx=0;xx<W;xx++)if(b[y][xx]!==EMPTY)hit.add(xx+","+y)}
+    }
+    hit.forEach(k=>{const[x,y]=k.split(",").map(Number);cells.push([x,y,b[y][x]]);b[y][x]=EMPTY;cleared++;score+=15});
+    applyGravity(b);
+  }
+  while(true){
+    const hit=findMatches(b);
+    if(!hit.size)break;
+    chains++;
+    const extra=new Set();
+    hit.forEach(k=>{const[x,y]=k.split(",").map(Number);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+        const nx=x+dx,ny=y+dy;
+        if(nx>=0&&nx<W&&ny>=0&&ny<H&&b[ny][nx]===STONE)extra.add(nx+","+ny);
+      })});
+    const all=new Set([...hit,...extra]);
+    all.forEach(k=>{const[x,y]=k.split(",").map(Number);cells.push([x,y,b[y][x]]);b[y][x]=EMPTY;cleared++});
+    score+=all.size*10*chains+(all.size>3?(all.size-3)*20*chains:0);
+    applyGravity(b);
+  }
+  return{cleared,chains,score,cells};
+}
+function dropY(b,x){
+  let y=H-1;
+  while(y>=0&&b[y][x]!==EMPTY)y--;
+  return y; // 最下方空格行
+}
+function placePiece(b,x,piece){
+  const bottom=dropY(b,x);
+  if(bottom-2<0)return null;
+  const nb=cloneBoard(b);
+  for(let i=0;i<3;i++)nb[bottom-2+i][x]=piece[i];
+  const r=resolveBoard(nb);
+  return{board:nb,cleared:r.cleared,chains:r.chains,score:r.score,cells:r.cells,bottom};
+}
+function rotations(p){return[p,[p[1],p[2],p[0]],[p[2],p[0],p[1]]]}
+function boardHeight(b){let m=0;for(let x=0;x<W;x++){let h=0;for(let y=0;y<H;y++)if(b[y][x]!==EMPTY){h=H-y;break}m=Math.max(m,h)}return m}
+function autoMove(b,piece){
+  let best=null;
+  for(let x=0;x<W;x++)for(const p of rotations(piece)){
+    const r=placePiece(b,x,p);
+    if(!r)continue;
+    let holes=0,agg=0;
+    for(let cx=0;cx<W;cx++){let seen=false;for(let y=0;y<H;y++){if(r.board[y][cx]!==EMPTY){if(!seen){agg+=H-y;seen=true}}else if(seen)holes++}}
+    const val=r.cleared*120+r.chains*80-boardHeight(r.board)*14-holes*18-agg*2;
+    if(!best||val>best.val)best={x,piece:p,val,result:r};
+  }
+  return best;
+}
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={W,H,EMPTY,STAR,LIGHTNING,NBLOCK,STONE,LEVEL_TARGETS,LEVEL_SPEED,mulberry32,newBoard,cloneBoard,colorsForLevel,randomPiece,findMatches,applyGravity,resolveBoard,placePiece,rotations,autoMove,boardHeight};
+}
+/* ===== 界面层 ===== */
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d"),ncv=$("nextCv"),nctx=ncv.getContext("2d");
+const CELL=44;
+const PALETTE=[["#e53935","●"],["#1e88e5","▲"],["#43a047","■"],["#fdd835","◆"],["#8e24aa","♥"]];
+const ANIMALS=[["🐰","公园管理员小兔"],["🦆","池塘边的小鸭"],["🦊","机灵小狐狸"],["🐼","熊猫园长"]];
+let save={high:0,scores:[],unlocked:1,muted:false,cont:null};
+try{const s=localStorage.getItem("nature-park-save-v1");if(s)save=Object.assign(save,JSON.parse(s))}catch(e){}
+function persist(){try{localStorage.setItem("nature-park-save-v1",JSON.stringify(save))}catch(e){}}
+let G=null,particles=[],floaters=[],lastTs=0,fallAcc=0,animalIdx=0;
+let AC=null;
+function beep(f,d,type,vol){if(save.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol||.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.12));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
+const SFX={click:()=>beep(660,.07,"triangle"),move:()=>beep(440,.05,"triangle",.06),rotate:()=>beep(880,.07,"triangle",.08),
+lock:()=>beep(220,.1,"square",.07),clear:()=>{beep(784,.12);setTimeout(()=>beep(1047,.14),70)},
+chain:n=>{beep(880+n*160,.16,"triangle",.14)},level:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*110))},
+over:()=>{[392,330,262,196].forEach((f,i)=>setTimeout(()=>beep(f,.22,"triangle"),i*150))},
+special:()=>{beep(1568,.2,"sawtooth",.07)}};
+function vibrate(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+let toastTimer=0;
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("on"),1700)}
+function show(id){document.querySelectorAll(".overlay").forEach(o=>o.classList.toggle("on",o.id===id))}
+function hideAll(){document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("on"))}
+function mood(emoji,text,cls){const a=$("animal");a.textContent=emoji;a.className=cls||"";$("mood").textContent=text;
+  setTimeout(()=>{a.className="";a.textContent=ANIMALS[animalIdx][0];$("mood").textContent=ANIMALS[animalIdx][1]},1400)}
+function newGame(mode,level,cont){
+  animalIdx=Math.floor(Math.random()*ANIMALS.length);
+  const rng=mulberry32((Math.random()*1e9)|0);
+  G={mode,level:level||1,board:cont?cont.board:newBoard(),score:cont?cont.score:0,
+     cleared:cont?cont.cleared:0,levelCleared:cont?cont.levelCleared:0,maxChain:0,
+     piece:null,next:randomPiece(rng,level||1),px:3,py:-2,over:false,paused:false,rng,pieces:0};
+  if(cont&&cont.next)G.next=cont.next;
+  spawn();hideAll();updateHUD();draw();
+  toast(mode==="challenge"?("第 "+G.level+" 关：消除 "+LEVEL_TARGETS[G.level-1]+" 块"):"无尽模式：冲最高分！");
+}
+function spawn(){
+  G.piece=G.next;G.next=randomPiece(G.rng,G.level);G.px=3;G.py=-2;G.pieces++;
+  if(G.board[0][3]!==EMPTY&&G.board[1][3]!==EMPTY){gameOver();return}
+  drawNext();
+}
+function canStand(px,py){
+  for(let i=0;i<3;i++){const y=py+i;if(px<0||px>=W||y>=H)return false;if(y>=0&&G.board[y][px]!==EMPTY)return false}
+  return true;
+}
+function move(dx){if(!G||G.over||G.paused)return;if(canStand(G.px+dx,G.py)){G.px+=dx;SFX.move();draw()}}
+function rotate(){if(!G||G.over||G.paused)return;G.piece=[G.piece[1],G.piece[2],G.piece[0]];SFX.rotate();draw()}
+function stepDown(){
+  if(canStand(G.px,G.py+1)){G.py++;return true}
+  lock();return false;
+}
+function hardDrop(){if(!G||G.over||G.paused)return;while(canStand(G.px,G.py+1))G.py++;lock()}
+function lock(){
+  if(G.py<0){gameOver();return}
+  for(let i=0;i<3;i++)G.board[G.py+i][G.px]=G.piece[i];
+  SFX.lock();
+  const r=resolveBoard(G.board);
+  if(r.cleared>0){
+    G.score+=r.score;G.cleared+=r.cleared;G.levelCleared+=r.cleared;
+    G.maxChain=Math.max(G.maxChain,r.chains);
+    r.cells.forEach(([x,y,c])=>burst(x,y,c));
+    floaters.push({x:G.px*CELL+22,y:Math.max(30,(G.py)*CELL),text:"+"+r.score+(r.chains>1?"  "+r.chains+" 连锁!":""),t:0});
+    if(r.chains>1){SFX.chain(r.chains);mood("🤩","连锁 "+r.chains+"！太厉害了","happy");vibrate(60)}
+    else{SFX.clear();mood(ANIMALS[animalIdx][0],"消除 "+r.cleared+" 块！","happy");vibrate(25)}
+    if(r.cells.some(c=>c[2]===LIGHTNING||c[2]===NBLOCK))SFX.special();
+    $("hCombo").textContent=r.chains>1?r.chains+" 连锁":"—";
+  }
+  saveContinue();updateHUD();draw();
+  if(G.mode==="challenge"&&G.levelCleared>=LEVEL_TARGETS[G.level-1]){levelClear();return}
+  spawn();draw();
+}
+function burst(x,y,c){
+  const col=c<5?PALETTE[c][0]:(c===STAR?"#ffb300":c===LIGHTNING?"#ffee58":"#9e9e9e");
+  for(let i=0;i<7;i++)particles.push({x:x*CELL+22,y:y*CELL+22,vx:(Math.random()-.5)*3.4,vy:-Math.random()*3-1,life:1,col,r:2+Math.random()*3});
+}
+function saveContinue(){
+  if(G&&!G.over)save.cont={mode:G.mode,level:G.level,board:G.board,score:G.score,cleared:G.cleared,levelCleared:G.levelCleared,next:G.next};
+  persist();
+}
+function recordScore(){
+  const d=new Date(),ds=d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0");
+  save.scores.push({score:G.score,date:ds,mode:G.mode==="challenge"?("挑战"+G.level+"关"):"无尽"});
+  save.scores.sort((a,b)=>b.score-a.score);save.scores=save.scores.slice(0,5);
+  if(G.score>save.high)save.high=G.score;
+  persist();
+}
+function levelClear(){
+  G.over=true;recordScore();
+  if(G.level<10)save.unlocked=Math.max(save.unlocked,G.level+1);
+  save.cont=null;persist();SFX.level();vibrate([60,40,60]);
+  $("rEmoji").textContent=G.level>=10?"🏆":"🎉";
+  $("rTitle").textContent=G.level>=10?"全部清除！通关啦":"第 "+G.level+" 关过关！";
+  $("rText").innerHTML="本关消除 <b>"+G.levelCleared+"</b> 块 · 得分 <b>"+G.score+"</b> · 最高连锁 <b>"+G.maxChain+"</b><br>"+(G.level>=10?"十关全通，你是自然公园的守护者！":"小动物们为你鼓掌，下一关下落更快哦。");
+  $("rNext").style.display=G.level<10?"":"none";
+  show("ovResult");refreshMenu();
+}
+function gameOver(){
+  if(!G||G.over)return;G.over=true;recordScore();save.cont=null;persist();
+  SFX.over();vibrate(160);mood("😢","堆满啦……","sad");
+  $("rEmoji").textContent="🌧️";$("rTitle").textContent="游戏结束";
+  $("rText").innerHTML="得分 <b>"+G.score+"</b> · 共消除 <b>"+G.cleared+"</b> 块 · 最高连锁 <b>"+G.maxChain+"</b><br>"+(G.score>=save.high&&G.score>0?"🏆 新最高分！":"最高分 "+save.high+"，再接再厉！");
+  $("rNext").style.display="none";show("ovResult");refreshMenu();draw();
+}
+function updateHUD(){
+  if(!G)return;
+  $("hScore").textContent=G.score;$("hHigh").textContent=Math.max(save.high,G.score);
+  $("hLevel").textContent=G.mode==="challenge"?G.level:"♾️";
+  $("hLevelT").textContent=G.mode==="challenge"?"关卡":"无尽";
+  $("hClear").textContent=G.cleared;
+  if(G.mode==="challenge"){const t=LEVEL_TARGETS[G.level-1];
+    $("goalT").textContent="第 "+G.level+" 关目标";$("goalN").textContent=G.levelCleared+" / "+t;
+    $("goalFill").style.width=Math.min(100,G.levelCleared/t*100)+"%";
+  }else{$("goalT").textContent="无尽模式";$("goalN").textContent="已消除 "+G.cleared+" 块";$("goalFill").style.width=Math.min(100,G.cleared)+"%";}
+}
+function drawBlock(c2,x,y,c,size,ghost){
+  const s=size||CELL,px=x*s,py=y*s;
+  c2.save();if(ghost)c2.globalAlpha=.28;
+  let fill,glyph,fg="#fff";
+  if(c<5){fill=PALETTE[c][0];glyph=PALETTE[c][1];if(c===3)fg="#5d4037"}
+  else if(c===STAR){fill="#ffb300";glyph="⭐"}
+  else if(c===LIGHTNING){fill="#ffee58";glyph="⚡";fg="#5d4037"}
+  else if(c===NBLOCK){fill="#26a69a";glyph="N"}
+  else{fill="#757575";glyph="🪨"}
+  const g=c2.createLinearGradient(px,py,px,py+s);
+  g.addColorStop(0,"#ffffff");g.addColorStop(.25,fill);g.addColorStop(1,fill);
+  c2.fillStyle=g;c2.strokeStyle="#00000033";c2.lineWidth=2;
+  c2.beginPath();
+  const r=9,ix=px+2,iy=py+2,is=s-4;
+  c2.moveTo(ix+r,iy);c2.arcTo(ix+is,iy,ix+is,iy+is,r);c2.arcTo(ix+is,iy+is,ix,iy+is,r);
+  c2.arcTo(ix,iy+is,ix,iy,r);c2.arcTo(ix,iy,ix+is,iy,r);c2.closePath();c2.fill();c2.stroke();
+  c2.fillStyle=fg;c2.font="bold "+(s*.42)+"px sans-serif";c2.textAlign="center";c2.textBaseline="middle";
+  c2.fillText(glyph,px+s/2,py+s/2+1);
+  c2.restore();
+}
+function draw(){
+  ctx.clearRect(0,0,308,484);
+  const bg=ctx.createLinearGradient(0,0,0,484);
+  bg.addColorStop(0,"#e3f4fd");bg.addColorStop(.75,"#eaf7df");bg.addColorStop(1,"#cdeebd");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,308,484);
+  ctx.strokeStyle="#2e7d3222";ctx.lineWidth=1;
+  for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,484);ctx.stroke()}
+  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(308,y*CELL);ctx.stroke()}
+  ctx.font="20px sans-serif";ctx.fillText("🌼",8,478);ctx.fillText("🌷",272,478);ctx.fillText("🦋",268,26);
+  if(!G)return;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(G.board[y][x]!==EMPTY)drawBlock(ctx,x,y,G.board[y][x]);
+  if(G.piece&&!G.over){
+    let gy=G.py;while(canStand(G.px,gy+1))gy++;
+    if(gy!==G.py)for(let i=0;i<3;i++)if(gy+i>=0)drawBlock(ctx,G.px,gy+i,G.piece[i],CELL,true);
+    for(let i=0;i<3;i++)if(G.py+i>=0)drawBlock(ctx,G.px,G.py+i,G.piece[i]);
+  }
+  particles=particles.filter(p=>p.life>0);
+  particles.forEach(p=>{ctx.globalAlpha=p.life;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1;
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.14;p.life-=.03});
+  floaters=floaters.filter(f=>f.t<1);
+  floaters.forEach(f=>{ctx.globalAlpha=1-f.t;ctx.fillStyle="#14532d";ctx.font="bold 19px sans-serif";ctx.textAlign="center";
+    ctx.fillText(f.text,f.x,f.y-f.t*44);ctx.globalAlpha=1;f.t+=.022});
+  if(boardHeight(G.board)>=H-2&&!G.over){ctx.fillStyle="#c62828";ctx.font="bold 15px sans-serif";ctx.textAlign="center";ctx.fillText("⚠️ 快堆满了！",154,20)}
+}
+function drawNext(){nctx.clearRect(0,0,44,132);if(G&&G.next)G.next.forEach((c,i)=>drawBlock(nctx,0,i,c,44))}
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(!G||G.over||G.paused){lastTs=ts;return}
+  const dt=Math.min(100,ts-(lastTs||ts));lastTs=ts;
+  fallAcc+=dt;
+  const speed=G.mode==="challenge"?LEVEL_SPEED[G.level-1]:Math.max(380,900-G.cleared*2);
+  if(fallAcc>=speed){fallAcc=0;stepDown()}
+  if(particles.length||floaters.length)draw();
+}
+requestAnimationFrame(loop);
+function refreshMenu(){
+  const grid=$("lvGrid");grid.innerHTML="";
+  for(let lv=1;lv<=10;lv++){const b=document.createElement("button");b.textContent=lv;
+    b.disabled=lv>save.unlocked;b.title="第 "+lv+" 关";
+    b.onclick=()=>{SFX.click();newGame("challenge",lv)};grid.appendChild(b)}
+  $("mContinue").style.display=save.cont?"":"none";
+  $("hHigh").textContent=save.high;
+  $("bSound").textContent=save.muted?"🔇 静音":"🔊 音效";
+}
+$("mChallenge").onclick=()=>{SFX.click();newGame("challenge",Math.min(save.unlocked,10))};
+$("mEndless").onclick=()=>{SFX.click();newGame("endless",1)};
+$("mContinue").onclick=()=>{if(save.cont){SFX.click();newGame(save.cont.mode,save.cont.level,save.cont)}};
+$("mHelp").onclick=()=>{SFX.click();show("ovHelp")};
+$("mAbout").onclick=()=>{SFX.click();show("ovAbout")};
+$("mScores").onclick=()=>{SFX.click();
+  $("scoreTable").innerHTML=save.scores.length?
+   "<table><tr><th>名次</th><th>分数</th><th>模式</th><th>日期</th></tr>"+
+   save.scores.map((s,i)=>"<tr><td>"+(i+1)+"</td><td><b>"+s.score+"</b></td><td>"+s.mode+"</td><td>"+s.date+"</td></tr>").join("")+"</table>"
+   :"<p style='text-align:center'>还没有记录，来打下第一个最高分吧！</p>";
+  show("ovScores")};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{SFX.click();show(G&&!G.over?null:"ovTitle");if(G&&!G.over)hideAll()});
+function pauseGame(){if(G&&!G.over){G.paused=true;saveContinue();show("ovPause")}}
+$("bPause").onclick=()=>{SFX.click();pauseGame()};
+$("pResume").onclick=()=>{SFX.click();G.paused=false;hideAll();lastTs=0};
+$("pRestart").onclick=()=>{SFX.click();newGame(G.mode,G.level)};
+$("pMenu").onclick=()=>{SFX.click();G.paused=false;refreshMenu();show("ovTitle")};
+$("bMenu").onclick=()=>{SFX.click();if(G&&!G.over)saveContinue();refreshMenu();show("ovTitle")};
+$("bHelp").onclick=()=>{SFX.click();if(G&&!G.over)G.paused=true;show("ovHelp")};
+$("bSound").onclick=()=>{save.muted=!save.muted;persist();refreshMenu();toast(save.muted?"已静音":"音效开");if(!save.muted)SFX.click()};
+$("rNext").onclick=()=>{SFX.click();newGame("challenge",Math.min(10,G.level+1))};
+$("rAgain").onclick=()=>{SFX.click();newGame(G.mode,G.level)};
+$("rMenu").onclick=()=>{SFX.click();refreshMenu();show("ovTitle")};
+function hold(id,fn){const el=$(id);let iv=null;
+  const start=e=>{e.preventDefault();fn();clearInterval(iv);iv=setInterval(fn,150)};
+  const end=()=>clearInterval(iv);
+  el.addEventListener("pointerdown",start);el.addEventListener("pointerup",end);
+  el.addEventListener("pointerleave",end);el.addEventListener("pointercancel",end);}
+hold("bLeft",()=>move(-1));hold("bRight",()=>move(1));
+hold("bDown",()=>{if(G&&!G.over&&!G.paused){stepDown();draw()}});
+$("bRotate").addEventListener("pointerdown",e=>{e.preventDefault();rotate()});
+$("bDrop").addEventListener("pointerdown",e=>{e.preventDefault();hardDrop()});
+document.addEventListener("keydown",e=>{
+  if(!G||G.over)return;
+  const k=e.key;
+  if(k==="ArrowLeft"||k==="4"||k==="a")move(-1);
+  else if(k==="ArrowRight"||k==="6"||k==="d")move(1);
+  else if(k==="ArrowUp"||k==="5"||k==="w")rotate();
+  else if(k==="ArrowDown"||k==="8"||k==="s"){if(!G.paused){stepDown();draw()}}
+  else if(k===" "){e.preventDefault();hardDrop()}
+  else if(k==="p"||k==="Escape"){G.paused?($("pResume").click()):pauseGame()}
+});
+let tx=0,ty=0;
+cv.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+cv.addEventListener("touchend",e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)<18&&Math.abs(dy)<18){rotate();return}
+  if(Math.abs(dx)>Math.abs(dy)){const n=Math.max(1,Math.round(Math.abs(dx)/36));for(let i=0;i<n;i++)move(dx>0?1:-1)}
+  else if(dy>0)hardDrop();else rotate();
+},{passive:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&G&&!G.over&&!G.paused)pauseGame()});
+refreshMenu();updateHUD0();
+function updateHUD0(){$("hHigh").textContent=save.high;$("animal").textContent=ANIMALS[0][0]}
+draw();
+}
+</script>
+</body>
+</html>
