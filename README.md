@@ -47,23 +47,3 @@
 ## 豆包好声音
 
 🎵 [豆包好声音播放列表](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/) — 连播、《吻别》《落了白》《月亮代表我的心》《都是你的错》《人生何处不相逢》《伤心的时候可以听情歌》，点开就能听。
-
-## 豆包视频
-
-🎬 豆包主角，点开就能看：
-
-- [敦煌飞天](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/dunhuangfeitian-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [淑女](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/shunv-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [月白抱琴](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/yuebaibaoqin-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [雨巷油纸伞](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/yuxiangyouzhisan-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [星河织女](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/xinghezhinu-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [春日采茶](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/chunricaicha-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [夏夜萤火](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/xiayeyinghuo-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [雪山白狐裘](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/xueshanbaihuqiu-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [紫藤水袖](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/zitengshuixiu-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [雪夜红氅](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/xueyehongchang-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [青瓷点茶](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/qingcidiancha-doubao-zhendongtai-10s.mp4) — 10 秒真动态
-- [紫藤水袖 · 古风](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/zitengshuixiu-doubao-gufeng-30s.mp4) — 30 秒
-- [雪夜红氅 · 古风](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/xueyehongchang-doubao-gufeng-30s.mp4) — 30 秒
-- [竹林剑舞 · 古风](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/zhulinjianwu-doubao-gufeng-30s.mp4) — 30 秒
-- [兰若寺](https://luxianchuifanvv-cpu.github.io/highroller-casino-html/doubao-voice/lanruosi-doubao-gufeng-30s.mp4) — 古风 30 秒
