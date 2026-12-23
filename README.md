@@ -38,6 +38,7 @@
 | 热舞革命 | [ddr-mobius/index.html](ddr-mobius/index.html) | Konami DDR Mobius 2008 J2ME 版复刻（jar 已验 MANIFEST）：6首原创合成曲、三难度谱面、冻结箭头、街机三曲+练习、Dance Power七技能、Groove Gauge五维、E–SS评级，触屏+键盘 |
 | 智力王 | [brain-champion/index.html](brain-champion/index.html) | Nokia Brain Champion 1.1.22 J2ME 版复刻（jar 已验 MANIFEST）：眼力/记忆/计算/逻辑四领域16练习+数独/数谜奖励，三难度金牌解锁、每日练习、智力等级与奖牌墙，触屏+键盘 |
 | 自然公园 | [nature-park/index.html](nature-park/index.html) | Nokia Nature Park 0.2 J2ME 版复刻（jar 已验 MANIFEST）：三块下落、横竖斜三同色消除与连锁，五色块+闪电清列/星星万能/石头/N块，10关挑战+无尽模式、最高分表，触屏+键盘 |
+| 火焰之纹章1·圣火徽章 | [fire-emblem-1/index.html](fire-emblem-1/index.html) | 拉阔游戏 2006 J2ME 版复刻（jar 已验 MANIFEST，语言包411条）：十章战棋、9名同伴、武器相克/地形/追击反击/经验升级，军营商店+竞技场，三难度，触屏+键盘 |
 
 ## 说明
 
