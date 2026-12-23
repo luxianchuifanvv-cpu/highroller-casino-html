@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>火焰之纹章1·圣火徽章</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#141021;color:#f3e9d2;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+#app{max-width:560px;margin:0 auto;padding:8px}
+header{display:flex;align-items:center;gap:8px}
+h1{font-size:20px;margin:4px 0;color:#ffd76a;text-shadow:0 2px 0 #7a2d12;flex:1}
+button{background:linear-gradient(#8a5a2b,#6b3f1d);color:#ffe9b8;border:2px solid #d9a441;border-radius:12px;padding:12px 10px;font-size:16px;font-weight:700;min-height:52px;cursor:pointer}
+button:active{transform:scale(.97)}button:disabled{opacity:.45}
+.iconbtn{min-width:52px;padding:8px}
+#hud{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{background:#2a1f45;border:1px solid #6b5aa8;border-radius:999px;padding:5px 11px;font-size:14px}
+#cvwrap{position:relative}
+canvas{width:100%;display:block;border:3px solid #d9a441;border-radius:14px;background:#3d6b35;touch-action:manipulation}
+#info{background:#241a3d;border:1px solid #6b5aa8;border-radius:12px;padding:10px;margin-top:8px;min-height:74px;font-size:15px;line-height:1.55}
+#info b{color:#ffd76a}.hpbar{height:10px;background:#3a2c5c;border-radius:5px;overflow:hidden;margin:4px 0}
+.hpfill{height:100%;background:linear-gradient(90deg,#57d95e,#b6f06a)}
+#btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#log{background:#1b1330;border-radius:12px;padding:8px 10px;margin-top:8px;height:86px;overflow:auto;font-size:13px;line-height:1.6;color:#cfc3ee}
+.overlay{position:fixed;inset:0;background:rgba(10,6,24,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:14px}
+.overlay.on{display:flex}
+.card{background:linear-gradient(#33235c,#211640);border:3px solid #d9a441;border-radius:18px;padding:20px;max-width:500px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 12px 40px #000}
+.card h2{color:#ffd76a;margin:0 0 10px;font-size:24px}
+.card p,.card li{line-height:1.7;font-size:15px}
+.card button{width:100%;margin-top:10px}
+.diff{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.diff button.sel{background:linear-gradient(#c98a2d,#9a5f16);color:#fff}
+.shoprow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.shoprow span{flex:1;line-height:1.5}
+.shoprow button{width:auto;margin:0;min-width:110px}
+.shake{animation:shk .3s}@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style></head><body>
+<div id="app">
+<header><h1>🔥 火焰之纹章1·圣火徽章</h1>
+<button class="iconbtn" id="btnMute" aria-label="静音">🔊</button>
+<button class="iconbtn" id="btnPause" aria-label="暂停">⏸</button></header>
+<div id="hud"></div>
+<div id="cvwrap"><canvas id="cv" width="520" height="520"></canvas></div>
+<div id="info">点我方单位（蓝）查看移动范围，再点蓝色格移动；移动后点红框敌人攻击，或点「待机」。</div>
+<div id="btns">
+<button id="btnWait">待机</button><button id="btnPotion">伤药</button>
+<button id="btnEnd">结束回合</button><button id="btnNext">下一人</button>
+<button id="btnTutorial">教程</button><button id="btnAbout">关于</button>
+<button id="btnSave">存档</button><button id="btnMenu">主菜单</button>
+</div>
+<div id="log"></div>
+</div>
+
+<div class="overlay on" id="ovStart"><div class="card">
+<h2>🔥 圣火徽章</h2>
+<p>拉阔游戏 2006 年经典战棋复刻。率领雅木王子与同伴，十章光复索菲亚：移动、攻击、治疗、升级，章间在军营补给与竞技场练兵。雅木阵亡则战败。</p>
+<p><b>选择难度</b></p>
+<div class="diff"><button data-diff="0">简单</button><button data-diff="1" class="sel">普通</button><button data-diff="2">困难</button></div>
+<button id="btnNew">⚔️ 开始游戏</button>
+<button id="btnContinue">📖 读取进度</button>
+<button id="btnHow">📜 操作提示</button>
+</div></div>
+
+<div class="overlay" id="ovTutorial"><div class="card"><h2>📜 操作提示</h2>
+<ul>
+<li>点我方单位：蓝色格是移动范围（森林费 2、山地费 3，水与墙不能进；森林/要塞提高回避与防御，要塞回合开始回血）。</li>
+<li>点蓝格移动，再点射程内的敌人攻击；攻击前信息框会显示命中/伤害/必杀预报。弓只能打 2 格，魔法 1–2 格，修女/圣女点受伤同伴治疗。</li>
+<li>武器相克：剑克斧、斧克枪、枪克剑（命中与伤害占优）。速度高出 4 以上可追击两次；被攻击方射程够会反击。</li>
+<li>打倒敌人得经验，升级涨属性；每章通关得赏金，军营可买伤药、强化全军、去竞技场赢赏金。</li>
+<li>键盘：方向键移光标、回车确认、Esc 取消、空格结束回合、* 下一人、# 看状态；数字键 1 待机 2 伤药 3 结束回合。</li>
+</ul><button class="closeOv">知道了</button></div></div>
+
+<div class="overlay" id="ovPause"><div class="card"><h2>⏸ 暂停</h2>
+<p>战局已冻结，敌方不会行动。</p>
+<button id="btnResume">继续战斗</button><button id="btnPauseSave">存储进度</button>
+<button id="btnPauseMenu">回主菜单</button></div></div>
+
+<div class="overlay" id="ovAbout"><div class="card"><h2>关于</h2>
+<p>本作复刻自拉阔游戏《火焰之纹章》（MIDlet-Version 4.9，2006）：十章章名与胜利条件、人物与职业、武器与物品名、移动/地形/攻速追击等规则，均按原版 jar 语言包（411 条）实证还原。</p>
+<p>地图布局、单位数值、成长率与敌军配置为原创补齐，未照搬原版专有地图与数据表，不冒充原版数据。原版的仓库、给予/丢弃、转职等系统在本复刻中简化为军营强化与竞技场。</p>
+<button class="closeOv">返回</button></div></div>
+
+<div class="overlay" id="ovCamp"><div class="card"><h2 id="campTitle">🏕️ 军营</h2>
+<p id="campText"></p><div id="shop"></div>
+<button id="btnArena">🏟️ 竞技场（派最强同伴出战）</button>
+<button id="btnNextChapter">⚔️ 出征下一章</button></div></div>
+
+<div class="overlay" id="ovResult"><div class="card"><h2 id="resTitle">任务完成</h2>
+<p id="resText"></p><button id="btnResOk">确定</button></div></div>
+
+<script>
+"use strict";
+/* ===== 核心逻辑（可独立测试） ===== */
+function mulberry(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TERR={0:{n:"平原",cost:1,avo:0,def:0},1:{n:"森林",cost:2,avo:20,def:1},2:{n:"山地",cost:3,avo:30,def:2},3:{n:"要塞",cost:1,avo:20,def:2,heal:6},4:{n:"河流",cost:99,avo:0,def:0},5:{n:"城墙",cost:99,avo:0,def:0},6:{n:"村庄",cost:1,avo:10,def:0},7:{n:"城门",cost:1,avo:10,def:1}};
+const WEAPONS={
+ sword:{n:"钢剑",kind:"sword",mt:7,hit:90,crit:5,rng:[1,1]},axe:{n:"钢斧",kind:"axe",mt:9,hit:75,crit:0,rng:[1,1]},
+ lance:{n:"银枪",kind:"lance",mt:8,hit:85,crit:0,rng:[1,1]},bow:{n:"钢弓",kind:"bow",mt:7,hit:85,crit:0,rng:[2,2]},
+ tome:{n:"火焰",kind:"tome",mt:8,hit:90,crit:0,rng:[1,2]},light:{n:"风之刃",kind:"tome",mt:9,hit:95,crit:10,rng:[1,2]},
+ staff:{n:"治疗之杖",kind:"staff",mt:0,hit:100,crit:0,rng:[1,1]},claw:{n:"利爪",kind:"axe",mt:8,hit:80,crit:5,rng:[1,1]}};
+const BEATS={sword:"axe",axe:"lance",lance:"sword"};
+const CLASSES={
+ lord:{n:"王子",hp:30,pow:9,skl:10,spd:9,def:9,res:6,mov:5,w:"sword",glyph:"王",col:"#3b82f6"},
+ fighter:{n:"战士",hp:30,pow:10,skl:6,spd:6,def:6,res:1,mov:5,w:"axe",glyph:"斧",col:"#f97316"},
+ archer:{n:"弓箭手",hp:22,pow:8,skl:10,spd:8,def:5,res:2,mov:5,w:"bow",glyph:"弓",col:"#22c55e"},
+ cavalier:{n:"骑士",hp:27,pow:9,skl:7,spd:8,def:8,res:2,mov:7,w:"lance",glyph:"骑",col:"#06b6d4"},
+ cleric:{n:"修女",hp:24,pow:8,skl:6,spd:7,def:4,res:9,mov:5,w:"staff",glyph:"杖",col:"#f9a8d4",healer:1},
+ mage:{n:"修道士",hp:21,pow:10,skl:8,spd:7,def:4,res:8,mov:5,w:"tome",glyph:"魔",col:"#a78bfa"},
+ hero:{n:"勇者",hp:36,pow:13,skl:12,spd:11,def:9,res:5,mov:6,w:"sword",glyph:"勇",col:"#facc15"},
+ saint:{n:"圣女",hp:28,pow:12,skl:10,spd:9,def:6,res:12,mov:5,w:"light",glyph:"圣",col:"#fde68a",healer:1},
+ soldier:{n:"士兵",hp:24,pow:8,skl:6,spd:6,def:7,res:1,mov:5,w:"lance",glyph:"兵",col:"#ef4444"},
+ thief:{n:"盗贼",hp:21,pow:7,skl:9,spd:11,def:4,res:2,mov:6,w:"sword",glyph:"盗",col:"#b91c1c"},
+ assassin:{n:"刺客",hp:23,pow:10,skl:13,spd:14,def:5,res:4,mov:6,w:"sword",glyph:"刺",col:"#7f1d1d"},
+ boss:{n:"将军",hp:34,pow:12,skl:11,spd:8,def:10,res:6,mov:5,w:"lance",glyph:"将",col:"#991b1b"}};
+const ROSTER=[
+ {name:"雅木",cls:"lord",join:0,lord:1},{name:"格雷",cls:"fighter",join:0},{name:"鲁卡",cls:"archer",join:0},
+ {name:"克雷贝",cls:"cavalier",join:1},{name:"希尔克",cls:"cleric",join:0},{name:"派森",cls:"cavalier",join:2},
+ {name:"克蕾雅",cls:"mage",join:3},{name:"福尔斯",cls:"hero",join:5},{name:"莎尼亚",cls:"saint",join:6}];
+const CHAPTERS=[
+ {name:"锋芒初露",obj:"rout",objText:"敌全灭，雅木必须生还。",w:14,h:12,enemies:6},
+ {name:"皇族",obj:"boss",boss:"斯雷德",objText:"击杀斯雷德，雅木必须生还。",w:15,h:12,enemies:7},
+ {name:"救援",obj:"rout",objText:"敌全灭，雅木、派森必须生还。",w:15,h:13,enemies:8},
+ {name:"遭遇战",obj:"rout",objText:"敌全灭，雅木必须生还。",w:14,h:12,enemies:9},
+ {name:"强袭瓦拉斯监狱",obj:"seize",objText:"敌全灭，或雅木到达城门逃离监狱。",w:15,h:13,enemies:9},
+ {name:"伏击战",obj:"boss",boss:"瓦拉斯",objText:"击杀瓦拉斯，雅木必须生还。",w:15,h:12,enemies:10},
+ {name:"边境要塞攻防战",obj:"rout",objText:"敌全灭，雅木、莎尼亚必须生还。",w:16,h:13,enemies:11},
+ {name:"元素神殿",obj:"rout",objText:"敌全灭，雅木必须生还。",w:14,h:13,enemies:11},
+ {name:"总决战",obj:"boss",boss:"德塞",objText:"20 回合内击败德塞，雅木必须生还。",w:16,h:13,enemies:12,limit:20},
+ {name:"光复索菲亚",obj:"boss",boss:"德塞",objText:"击杀德塞，光复索菲亚！",w:16,h:14,enemies:13}];
+const ENEMY_POOL=["soldier","fighter","archer","cavalier","soldier","thief","mage","fighter","assassin","cavalier"];
+let G=null;
+function mkUnit(name,cls,side,x,y,lv,bonus){
+ const c=CLASSES[cls],b=bonus||0;
+ return {name,cls,side,x,y,lv:lv||1,exp:0,maxhp:c.hp+b*2,hp:c.hp+b*2,pow:c.pow+b,skl:c.skl+Math.floor(b/2),
+ spd:c.spd+Math.floor(b/2),def:c.def+Math.floor(b/2),res:c.res,mov:c.mov,w:c.w,acted:false,alive:true,
+ lord:0,boss:0,healer:!!c.healer,glyph:c.glyph,col:c.col,clsName:c.n};
+}
+function makeMap(ch,seed){
+ const rng=mulberry(seed),W=ch.w,H=ch.h,g=[];
+ for(let y=0;y<H;y++){g.push([]);for(let x=0;x<W;x++){const r=rng();g[y].push(r<.14?1:r<.19?2:r<.22?4:r<.24?5:0)}}
+ g[1][1]=6;g[H-2][W-2]=3;g[0][W-1]=7;g[1][W-2]=3;g[H-2][1]=1;
+ for(let x=0;x<W;x++){if(g[H-1][x]===4||g[H-1][x]===5)g[H-1][x]=0;if(g[0][x]===4||g[0][x]===5)g[0][x]=0}
+ for(let y=0;y<H;y++){if(g[y][0]===4||g[y][0]===5)g[y][0]=0;if(g[y][W-1]===4||g[y][W-1]===5)g[y][W-1]=0}
+ return g;
+}
+function newGame(diff,seed){
+ G={diff:diff==null?1:diff,seed:seed||20261224,rng:mulberry(seed||20261224),chapter:0,gold:1200,potions:3,
+ atkUp:0,defUp:0,turn:1,phase:"player",units:[],map:[],over:null,log:[],kills:0,roster:{},cleared:0};
+ ROSTER.forEach(r=>{const u=mkUnit(r.name,r.cls,"player",0,0,1,2);u.lord=r.lord?1:0;G.roster[r.name]=u});
+ startChapter(0);return G;
+}
+function startChapter(idx){
+ const ch=CHAPTERS[idx];G.chapter=idx;G.turn=1;G.phase="player";G.over=null;
+ G.map=makeMap(ch,G.seed+idx*977);
+ const players=ROSTER.filter(r=>r.join<=idx).map(r=>G.roster[r.name]);
+ players.forEach((u,i)=>{u.alive=true;u.hp=u.maxhp;u.acted=false;
+   u.x=1+(i%3);u.y=ch.h-2-Math.floor(i/3);G.map[u.y][u.x]=0});
+ const rng=mulberry(G.seed+idx*331+7),diffBonus=[0,1,2][G.diff],units=players.slice();
+ const spots=[];
+ for(let y=0;y<Math.floor(ch.h*0.5);y++)for(let x=2;x<ch.w;x++)spots.push([x,y]);
+ for(let i=spots.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]]}
+ let si=0;
+ const place=u=>{while(si<spots.length){const[x,y]=spots[si++];if(units.some(o=>o.x===x&&o.y===y))continue;
+   if(TERR[G.map[y][x]].cost>=99)continue;u.x=x;u.y=y;return}};
+ for(let i=0;i<ch.enemies;i++){
+   const cls=ENEMY_POOL[(i+idx)%ENEMY_POOL.length];
+   const u=mkUnit(cls==="mage"?"德塞军修道士":CLASSES[cls].n,cls,"enemy",0,0,1+idx,
+     Math.floor(idx*0.7)-2+diffBonus);
+   place(u);units.push(u);
+ }
+ if(ch.boss){const b=mkUnit(ch.boss,"boss","enemy",ch.w-2,1,5+idx,Math.floor(idx*0.6)-1+diffBonus);
+   b.boss=1;if(ch.boss==="德塞"&&idx===9){b.maxhp+=14;b.hp=b.maxhp;b.pow+=2}
+   G.map[b.y][b.x]=3;units.push(b)}
+ G.units=units;
+ log("第"+(idx+1)+"章「"+ch.name+"」"+ch.objText);
+ return ch;
+}
+function log(s){if(G)G.log.push(s)}
+function unitAt(x,y){return G.units.find(u=>u.alive&&u.x===x&&u.y===y)}
+function dist(a,b){return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)}
+function reachable(u){
+ const W=G.map[0].length,H=G.map.length,best={},q=[[u.x,u.y,0]];best[u.x+","+u.y]=0;
+ while(q.length){const[x,y,c]=q.shift();
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;
+   if(nx<0||ny<0||nx>=W||ny>=H)continue;const t=TERR[G.map[ny][nx]];if(t.cost>=99)continue;
+   const occ=unitAt(nx,ny);if(occ&&occ.side!==u.side)continue;
+   const nc=c+t.cost;if(nc>u.mov)continue;const k=nx+","+ny;
+   if(best[k]==null||nc<best[k]){best[k]=nc;q.push([nx,ny,nc])}}}
+ const out={};for(const k in best){const[x,y]=k.split(",").map(Number);
+  const occ=unitAt(x,y);if(!occ||occ===u)out[k]=best[k]}
+ return out;
+}
+function weaponOf(u){return WEAPONS[u.w]}
+function inRange(u,target){const d=dist(u,target),r=weaponOf(u).rng;return d>=r[0]&&d<=r[1]}
+function forecast(a,d){
+ const wa=weaponOf(a),wd=weaponOf(d);
+ const tri=BEATS[wa.kind]===wd.kind?1:BEATS[wd.kind]===wa.kind?-1:0;
+ const magic=wa.kind==="tome";
+ const atk=a.pow+wa.mt+tri+(a.side==="player"?G.atkUp:0);
+ const def=(magic?d.res:d.def)+(d.side==="player"?G.defUp:0)+TERR[G.map[d.y][d.x]].def;
+ const hit=Math.max(5,Math.min(100,wa.hit+a.skl*2+tri*15-TERR[G.map[d.y][d.x]].avo-d.spd*2));
+ const crit=Math.max(0,wa.crit+Math.floor(a.skl/2)-3);
+ return {dmg:Math.max(0,atk-def),hit,crit,double:a.spd-d.spd>=4,tri};
+}
+function gainExp(u,amt,events){
+ if(u.side!=="player"||!u.alive)return;u.exp+=amt;
+ while(u.exp>=100){u.exp-=100;u.lv++;u.maxhp+=3;u.hp+=3;
+  if(G.rng()<.8)u.pow++;if(G.rng()<.55)u.skl++;if(G.rng()<.55)u.spd++;
+  if(G.rng()<.45)u.def++;if(G.rng()<.35)u.res++;
+  events.push({t:"level",u});log(u.name+" 升级到 Lv"+u.lv+"！")}
+}
+function strike(a,d,events){
+ const f=forecast(a,d),roll=G.rng()*100;
+ if(roll>f.hit){events.push({t:"miss",a,d});log(a.name+" 攻击 "+d.name+"，未命中！");return}
+ const crit=G.rng()*100<f.crit,dmg=f.dmg*(crit?3:1);
+ d.hp-=dmg;events.push({t:crit?"crit":"hit",a,d,dmg});
+ log(a.name+" 攻击 "+d.name+"，造成 "+dmg+" 伤害"+(crit?"（必杀！）":"")+"。");
+ if(d.hp<=0){d.hp=0;d.alive=false;events.push({t:"die",u:d});log(d.name+" 被打倒了！");
+  if(a.side==="player"){G.kills++;G.gold+=30;gainExp(a,d.boss?90:34,events)}}
+ else gainExp(a,12,events);
+}
+function combat(a,d){
+ const events=[];if(!a.alive||!d.alive||!inRange(a,d))return events;
+ strike(a,d,events);
+ if(d.alive&&a.alive&&inRange(d,a)&&!d.healer)strike(d,a,events);
+ if(a.alive&&d.alive&&forecast(a,d).double)strike(a,d,events);
+ else if(a.alive&&d.alive&&inRange(d,a)&&!d.healer&&forecast(d,a).double)strike(d,a,events);
+ a.acted=true;checkEnd();return events;
+}
+function healUnit(a,d){
+ const amt=12+a.pow;d.hp=Math.min(d.maxhp,d.hp+amt);a.acted=true;
+ log(a.name+" 用治疗之杖恢复 "+d.name+" "+amt+" 点生命。");
+ const ev=[{t:"heal",u:d,amt}];gainExp(a,16,ev);return ev;
+}
+function usePotion(u){
+ if(G.potions<=0||u.hp>=u.maxhp)return null;
+ G.potions--;const amt=Math.min(10,u.maxhp-u.hp);u.hp+=amt;u.acted=true;
+ log(u.name+" 使用伤药，恢复 "+amt+" 点生命。");return {t:"heal",u,amt};
+}
+function checkEnd(){
+ if(!G||G.over)return G&&G.over;
+ const ch=CHAPTERS[G.chapter],lord=G.units.find(u=>u.lord);
+ if(!lord||!lord.alive){G.over="lose";log("雅木阵亡……游戏结束。");return G.over}
+ const foes=G.units.filter(u=>u.side==="enemy"&&u.alive);
+ const boss=foes.find(u=>u.boss);
+ if(ch.obj==="boss"&&!boss){G.over="win"}
+ else if(foes.length===0){G.over="win"}
+ else if(ch.obj==="seize"&&G.map[lord.y][lord.x]===7){G.over="win"}
+ else if(ch.limit&&G.turn>ch.limit){G.over="lose";log("超过 "+ch.limit+" 回合，未能击败德塞。")}
+ if(G.over==="win"){const reward=800+G.chapter*200;G.gold+=reward;G.cleared=G.chapter+1;
+  log("任务完成！获得赏金 "+reward+" 金。")}
+ return G.over;
+}
+function endPlayerPhase(){
+ G.phase="enemy";G.units.filter(u=>u.side==="enemy").forEach(u=>u.acted=false);
+}
+function beginPlayerTurn(){
+ G.turn++;G.phase="player";
+ G.units.filter(u=>u.side==="player"&&u.alive).forEach(u=>{u.acted=false;
+  const t=TERR[G.map[u.y][u.x]];if(t.heal&&u.hp<u.maxhp){u.hp=Math.min(u.maxhp,u.hp+t.heal);
+   log(u.name+" 在要塞恢复 "+t.heal+" 点生命。")}});
+ checkEnd();
+}
+function aiAct(u){
+ const events=[];if(!u.alive||u.acted)return events;
+ const foes=G.units.filter(o=>o.alive&&o.side!==u.side);
+ if(!foes.length){u.acted=true;return events}
+ const reach=reachable(u);let best=null;
+ for(const k in reach){const[x,y]=k.split(",").map(Number);
+  for(const f of foes){const d=Math.abs(x-f.x)+Math.abs(y-f.y),r=weaponOf(u).rng;
+   if(d>=r[0]&&d<=r[1]&&!u.healer){
+     const save={x:u.x,y:u.y};u.x=x;u.y=y;const fc=forecast(u,f);u.x=save.x;u.y=save.y;
+     const back=(inRange(f,u)&&!f.healer)?forecast(f,u):null;
+     const score=fc.dmg*(fc.double?1.8:1)*fc.hit/100+(fc.dmg>=f.hp?100:0)+(f.lord?6:0)+((f.cls==="mage"||f.cls==="archer")?14:0)-(f.boss&&fc.dmg<f.hp?10:0)-(back?back.dmg*(back.double?1.8:1)*back.hit/130:0);
+     if(!best||score>best.score)best={x,y,target:f,score}}}}
+ if(best){u.x=best.x;u.y=best.y;return combat(u,best.target)}
+ /* 向最近敌人推进（敌军有警戒范围，太远不主动出击） */
+ let target=foes[0],bd=1e9;
+ foes.forEach(f=>{const d=dist(u,f);if(d<bd){bd=d;target=f}});
+ if(u.side==="enemy"&&bd>(u.boss?5:6)){u.acted=true;return events}
+ let bx=u.x,by=u.y,bs=1e9;
+ for(const k in reach){const[x,y]=k.split(",").map(Number);
+  let s=Math.abs(x-target.x)+Math.abs(y-target.y)-TERR[G.map[y][x]].avo/50;
+  if(u.side==="player"){let threat=0;foes.forEach(f=>{if(Math.abs(x-f.x)+Math.abs(y-f.y)<=f.mov+2)threat++});
+   s+=threat*1.1;if(u.hp<u.maxhp*0.4)s+=threat*2}
+  if(s<bs){bs=s;bx=x;by=y}}
+ u.x=bx;u.y=by;u.acted=true;checkEnd();return events;
+}
+function enemyTurnAll(){
+ endPlayerPhase();const ev=[];
+ for(const u of G.units.filter(o=>o.side==="enemy"&&o.alive)){
+   if(G.over)break;ev.push(...aiAct(u));checkEnd()}
+ if(!G.over)beginPlayerTurn();
+ return ev;
+}
+function autoPlayerTurn(){
+ const ev=[];
+ for(const u of G.units.filter(o=>o.side==="player"&&o.alive)){
+  if(G.over)break;if(u.acted)continue;
+  const allies=G.units.filter(o=>o.side==="player"&&o.alive);
+  if(u.healer){const hurt=allies.filter(o=>o.hp<o.maxhp-4).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0];
+   if(hurt&&dist(u,hurt)<=u.mov+1){
+     const reach=reachable(u);let moved=false;
+     for(const k in reach){const[x,y]=k.split(",").map(Number);
+      if(Math.abs(x-hurt.x)+Math.abs(y-hurt.y)===1){u.x=x;u.y=y;moved=true;break}}
+     if(moved||dist(u,hurt)===1){ev.push(...healUnit(u,hurt));continue}}}
+  if(u.healer){u.acted=true;continue}
+  if(u.hp<=Math.max(12,u.maxhp*0.45)&&G.potions>0){const p=usePotion(u);if(p){ev.push(p);continue}}
+  ev.push(...aiAct(u));checkEnd();
+ }
+ return ev;
+}
+function arenaFight(){
+ const champ=G.units.filter(u=>u.side==="player"&&u.alive&&!u.lord&&!u.healer)
+   .sort((a,b)=>(b.pow+b.def)-(a.pow+a.def))[0]||G.roster["雅木"];
+ const foe=mkUnit("竞技场斗士","fighter","enemy",champ.x+1,champ.y,champ.lv,Math.floor(G.chapter*0.7));
+ const ev=[];let guard=0;
+ const saveMap=G.map; /* 竞技场平地 */
+ while(champ.alive&&foe.alive&&guard++<20){
+   const keep={x:champ.x,y:champ.y};champ.x=5;champ.y=5;foe.x=6;foe.y=5;
+   if(!G.map[5]){champ.x=keep.x;champ.y=keep.y;break}
+   strike(champ,foe,ev);if(foe.alive)strike(foe,champ,ev);
+   champ.x=keep.x;champ.y=keep.y;
+ }
+ if(!champ.alive){champ.alive=true;champ.hp=1;log(champ.name+" 竞技场战败，被抬下场（生命 1）。");return {win:false,champ}}
+ const prize=300+G.chapter*80;G.gold+=prize;gainExp(champ,40,ev);
+ log(champ.name+" 竞技场获胜，得到赏金 "+prize+" 金！");return {win:true,champ,prize};
+}
+function saveGame(){
+ try{const data={diff:G.diff,seed:G.seed,chapter:G.chapter,gold:G.gold,potions:G.potions,
+  atkUp:G.atkUp,defUp:G.defUp,cleared:G.cleared,
+  roster:Object.values(G.roster).map(u=>({name:u.name,lv:u.lv,exp:u.exp,maxhp:u.maxhp,pow:u.pow,
+   skl:u.skl,spd:u.spd,def:u.def,res:u.res}))};
+  localStorage.setItem("fire-emblem-1-save",JSON.stringify(data));return true}catch(e){return false}
+}
+function loadGame(){
+ try{const raw=localStorage.getItem("fire-emblem-1-save");if(!raw)return false;
+  const d=JSON.parse(raw);newGame(d.diff,d.seed);
+  G.gold=d.gold;G.potions=d.potions;G.atkUp=d.atkUp;G.defUp=d.defUp;G.cleared=d.cleared;
+  d.roster.forEach(s=>{const u=G.roster[s.name];if(u)Object.assign(u,s)});
+  startChapter(Math.min(d.chapter,9));return true}catch(e){return false}
+}
+if(typeof window!=="undefined")window.__FE__={newGame,startChapter,reachable,forecast,combat,healUnit,
+ usePotion,aiAct,enemyTurnAll,autoPlayerTurn,arenaFight,checkEnd,saveGame,loadGame,CHAPTERS,ROSTER,
+ get G(){return G}};
+</script>
+<script>
+/* ===== 界面层 ===== */
+let sel=null,reachCache=null,movedUnit=null,cursor={x:1,y:1},paused=false,muted=false,busy=false;
+let particles=[],floaters=[],diffSel=1,started=false;
+const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");
+let AC=null;
+function beep(f,d,type){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),g=AC.createGain();o.type=type||"square";o.frequency.value=f;
+ g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.12));
+ o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
+const SND={select:()=>beep(660,.07),move:()=>beep(440,.09,"triangle"),hit:()=>beep(160,.15,"sawtooth"),
+ crit:()=>{beep(1200,.1);setTimeout(()=>beep(800,.18,"sawtooth"),70)},miss:()=>beep(300,.1,"sine"),
+ heal:()=>{beep(880,.12,"sine");setTimeout(()=>beep(1320,.15,"sine"),90)},
+ level:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.14,"triangle"),i*90))},
+ win:()=>{[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.2,"triangle"),i*120))},
+ lose:()=>{[392,330,262,196].forEach((f,i)=>setTimeout(()=>beep(f,.25,"sawtooth"),i*160))},
+ coin:()=>{beep(1568,.08);setTimeout(()=>beep(2093,.16),70)},die:()=>beep(110,.3,"sawtooth")};
+function vibrate(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function tile(){return cv.width/G.map[0].length}
+function burst(x,y,col,n){const t=tile();for(let i=0;i<(n||14);i++)particles.push({
+ x:(x+.5)*t,y:(y+.5)*t,vx:(Math.random()-.5)*4,vy:-Math.random()*3-1,life:1,col})}
+function floater(x,y,txt,col){const t=tile();floaters.push({x:(x+.5)*t,y:y*t,txt,col:col||"#fff",life:1})}
+function playEvents(ev){(ev||[]).forEach(e=>{
+ if(e.t==="hit"){SND.hit();burst(e.d.x,e.d.y,"#f87171");floater(e.d.x,e.d.y,"-"+e.dmg,"#fca5a5");vibrate(40)}
+ if(e.t==="crit"){SND.crit();burst(e.d.x,e.d.y,"#facc15",26);floater(e.d.x,e.d.y,"必杀 -"+e.dmg,"#fde047");vibrate(90)}
+ if(e.t==="miss"){SND.miss();floater(e.d.x,e.d.y,"MISS","#e5e7eb")}
+ if(e.t==="heal"){SND.heal();burst(e.u.x,e.u.y,"#6ee7b7");floater(e.u.x,e.u.y,"+"+e.amt,"#6ee7b7")}
+ if(e.t==="level"){SND.level();burst(e.u.x,e.u.y,"#fde047",30);floater(e.u.x,e.u.y,"Lv UP!","#fde047")}
+ if(e.t==="die"){SND.die();burst(e.u.x,e.u.y,"#9ca3af",22)}})}
+const TCOL=["#4d7c3a","#2f5d2a","#8a7a5c","#b08968","#2e6da4","#6b7280","#c2a15c","#7c4a2d"];
+const TGLYPH=["","♣","▲","⌂","≈","▦","村","门"];
+function draw(){
+ if(!G)return;const W=G.map[0].length,H=G.map.length,t=cv.width/W;cv.height=t*H;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const code=G.map[y][x];
+  ctx.fillStyle=TCOL[code];ctx.fillRect(x*t,y*t,t,t);
+  ctx.strokeStyle="rgba(0,0,0,.18)";ctx.strokeRect(x*t+.5,y*t+.5,t-1,t-1);
+  if(TGLYPH[code]){ctx.fillStyle="rgba(255,255,255,.75)";ctx.font="bold "+(t*.5)+"px sans-serif";
+   ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(TGLYPH[code],(x+.5)*t,(y+.55)*t)}}
+ if(sel&&reachCache&&!movedUnit){ctx.fillStyle="rgba(59,130,246,.45)";
+  for(const k in reachCache){const[x,y]=k.split(",").map(Number);ctx.fillRect(x*t+2,y*t+2,t-4,t-4)}}
+ const actor=movedUnit||sel;
+ if(actor&&actor.side==="player"&&!actor.acted){
+  G.units.filter(u=>u.alive&&u.side==="enemy"&&inRange(actor,u)).forEach(u=>{
+   ctx.strokeStyle="#ef4444";ctx.lineWidth=3;ctx.strokeRect(u.x*t+2,u.y*t+2,t-4,t-4);ctx.lineWidth=1})}
+ G.units.filter(u=>u.alive).forEach(u=>{
+  const cx=(u.x+.5)*t,cy=(u.y+.5)*t;
+  ctx.beginPath();ctx.arc(cx,cy,t*.38,0,7);
+  ctx.fillStyle=u.acted&&u.side==="player"?"#6b7280":u.col;ctx.fill();
+  ctx.lineWidth=u.lord||u.boss?3:2;ctx.strokeStyle=u.lord?"#fde047":u.boss?"#111":"#fff";ctx.stroke();ctx.lineWidth=1;
+  ctx.fillStyle="#fff";ctx.font="bold "+(t*.42)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(u.glyph,cx,cy);
+  ctx.fillStyle="#111";ctx.fillRect(u.x*t+3,(u.y+1)*t-7,t-6,5);
+  ctx.fillStyle=u.hp/u.maxhp>.35?"#4ade80":"#f87171";
+  ctx.fillRect(u.x*t+3,(u.y+1)*t-7,(t-6)*Math.max(0,u.hp/u.maxhp),5)});
+ ctx.strokeStyle="#fde047";ctx.lineWidth=3;
+ ctx.strokeRect(cursor.x*t+1.5,cursor.y*t+1.5,t-3,t-3);ctx.lineWidth=1;
+ particles=particles.filter(p=>p.life>0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.life-=.03;
+  ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.col;ctx.fillRect(p.x-3,p.y-3,6,6);ctx.globalAlpha=1});
+ floaters=floaters.filter(f=>f.life>0);floaters.forEach(f=>{f.y-=.8;f.life-=.02;
+  ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.col;ctx.font="bold 17px sans-serif";
+  ctx.textAlign="center";ctx.fillText(f.txt,f.x,f.y);ctx.globalAlpha=1});
+ requestAnimationFrame(draw);
+}
+function refresh(){
+ if(!G)return;const ch=CHAPTERS[G.chapter];
+ $("hud").innerHTML="<span class=chip>第"+(G.chapter+1)+"章「"+ch.name+"」</span>"+
+  "<span class=chip>第 "+G.turn+" 回合</span><span class=chip>"+(G.phase==="player"?"我方回合":"敌人回合")+"</span>"+
+  "<span class=chip>💰 "+G.gold+" 金</span><span class=chip>🧪 伤药 ×"+G.potions+"</span>"+
+  "<span class=chip>敌军 "+G.units.filter(u=>u.side==="enemy"&&u.alive).length+"</span>";
+ $("log").innerHTML=G.log.slice(-30).map(s=>"· "+s).join("<br>");
+ $("log").scrollTop=1e6;
+ $("btnPotion").textContent="伤药×"+G.potions;
+}
+function showUnit(u){
+ if(!u){$("info").innerHTML="点我方单位（蓝）查看移动范围，再点蓝色格移动。";return}
+ const w=weaponOf(u),terr=TERR[G.map[u.y][u.x]];
+ $("info").innerHTML="<b>"+u.name+"</b> "+u.clsName+" Lv"+u.lv+"（"+(u.side==="player"?"我方":"敌方")+"）"+
+  " 武器 "+w.n+" 射程 "+w.rng[0]+"–"+w.rng[1]+"<br>生命 "+u.hp+"/"+u.maxhp+
+  "<div class=hpbar><div class=hpfill style='width:"+Math.max(0,u.hp/u.maxhp*100)+"%'></div></div>"+
+  "力量 "+u.pow+" 技术 "+u.skl+" 速度 "+u.spd+" 防御 "+u.def+" 魔防 "+u.res+" 移动 "+u.mov+
+  (u.side==="player"?" 经验 "+u.exp:"")+"<br>地形 "+terr.n+"（回避+"+terr.avo+" 防御+"+terr.def+"）";
+}
+function showForecast(a,d){const f=forecast(a,d),back=d.alive&&inRange(d,a)&&!d.healer?forecast(d,a):null;
+ $("info").innerHTML="<b>"+a.name+"</b> → <b>"+d.name+"</b>：伤害 "+f.dmg+(f.double?"×2 追击":"")+
+  "，命中 "+f.hit+"%，必杀 "+f.crit+"%"+(f.tri>0?"（武器相克占优）":f.tri<0?"（武器被克）":"")+
+  (back?"<br>对方反击：伤害 "+back.dmg+"，命中 "+back.hit+"%":"<br>对方无法反击")+
+  "<br>再点一次该敌人确认攻击。"}
+let pendingTarget=null;
+function clearSel(){sel=null;reachCache=null;movedUnit=null;pendingTarget=null}
+function afterAction(){
+ clearSel();refresh();saveGame();
+ if(G.over){showResult();return}
+ if(G.units.filter(u=>u.side==="player"&&u.alive).every(u=>u.acted))enemyPhase();
+}
+function showResult(){
+ if(G.over==="win"){SND.win();
+  if(G.chapter>=9){$("resTitle").textContent="🎉 光复索菲亚！";
+   $("resText").textContent="十章全通关！雅木登上索菲亚城头。恭喜通关，感谢游玩圣火徽章。击破敌军 "+G.kills+"，余金 "+G.gold+"。";
+   $("btnResOk").textContent="回主菜单"}
+  else{$("resTitle").textContent="🏆 任务完成";
+   $("resText").textContent="第"+(G.chapter+1)+"章「"+CHAPTERS[G.chapter].name+"」完成。回军营补给、练兵，再出征下一章。";
+   $("btnResOk").textContent="回军营"}}
+ else{SND.lose();$("resTitle").textContent="💀 游戏结束";
+  $("resText").textContent="雅木倒下了……读取进度或重新开始本章再战。";
+  $("btnResOk").textContent="重试本章"}
+ $("ovResult").classList.add("on");refresh();
+}
+function enemyPhase(){
+ if(busy||G.over)return;busy=true;clearSel();endPlayerPhase();refresh();
+ const foes=G.units.filter(u=>u.side==="enemy"&&u.alive);let i=0;
+ const step=()=>{
+  if(paused){setTimeout(step,300);return}
+  if(G.over||i>=foes.length){busy=false;
+   if(!G.over){beginPlayerTurn();log("我方回合（第 "+G.turn+" 回合）")}
+   refresh();saveGame();if(G.over)showResult();return}
+  const u=foes[i++];if(u.alive){playEvents(aiAct(u));refresh()}
+  setTimeout(step,420)};
+ setTimeout(step,450);
+}
+function tapTile(x,y){
+ if(!started||paused||busy||!G||G.over||G.phase!=="player")return;
+ cursor={x,y};const u=unitAt(x,y),actor=movedUnit||sel;
+ if(actor&&!actor.acted&&u&&u.side==="enemy"&&inRange(actor,u)&&!actor.healer){
+   if(pendingTarget===u){playEvents(combat(actor,u));afterAction()}
+   else{pendingTarget=u;showForecast(actor,u);SND.select()}
+   return}
+ if(actor&&actor.healer&&u&&u.side==="player"&&u!==actor&&dist(actor,u)===1&&u.hp<u.maxhp){
+   playEvents(healUnit(actor,u));afterAction();return}
+ if(movedUnit){showUnit(u||movedUnit);return}
+ if(sel&&reachCache&&reachCache[x+","+y]!=null&&(!u||u===sel)){
+   sel.x=x;sel.y=y;SND.move();burst(x,y,"#93c5fd",8);movedUnit=sel;reachCache=null;pendingTarget=null;
+   showUnit(sel);refresh();return}
+ if(u&&u.side==="player"&&!u.acted){sel=u;reachCache=reachable(u);pendingTarget=null;SND.select();showUnit(u);return}
+ sel=null;reachCache=null;showUnit(u);
+ if(u&&u.side==="enemy")$("info").innerHTML+="<br>胜利条件："+CHAPTERS[G.chapter].objText;
+}
+cv.addEventListener("pointerdown",e=>{const r=cv.getBoundingClientRect(),t=r.width/G.map[0].length;
+ tapTile(Math.floor((e.clientX-r.left)/t),Math.floor((e.clientY-r.top)/t))});
+let touchStart=null;
+cv.addEventListener("touchstart",e=>{touchStart=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+cv.addEventListener("touchend",e=>{if(!touchStart)return;
+ const dx=e.changedTouches[0].clientX-touchStart[0],dy=e.changedTouches[0].clientY-touchStart[1];
+ if(Math.max(Math.abs(dx),Math.abs(dy))>36){ /* 滑动移光标 */
+  if(Math.abs(dx)>Math.abs(dy))cursor.x=Math.max(0,Math.min(G.map[0].length-1,cursor.x+(dx>0?1:-1)));
+  else cursor.y=Math.max(0,Math.min(G.map.length-1,cursor.y+(dy>0?1:-1)));
+  showUnit(unitAt(cursor.x,cursor.y))}touchStart=null},{passive:true});
+$("btnWait").onclick=()=>{const a=movedUnit||sel;if(a&&!a.acted){a.acted=true;log(a.name+" 待机。");afterAction()}};
+$("btnPotion").onclick=()=>{const a=movedUnit||sel;
+ if(a&&!a.acted){const p=usePotion(a);if(p){playEvents([p]);afterAction();return}}
+ $("info").innerHTML="先选中一名受伤的我方单位，再点伤药（库存 "+G.potions+"）。"};
+$("btnEnd").onclick=()=>{if(!busy&&G.phase==="player"&&!G.over){log("结束回合。");enemyPhase()}};
+$("btnNext").onclick=()=>{const list=G.units.filter(u=>u.side==="player"&&u.alive&&!u.acted);
+ if(list.length){const u=list[0];cursor={x:u.x,y:u.y};sel=u;movedUnit=null;reachCache=reachable(u);showUnit(u);SND.select()}};
+$("btnTutorial").onclick=()=>$("ovTutorial").classList.add("on");
+$("btnAbout").onclick=()=>$("ovAbout").classList.add("on");
+document.querySelectorAll(".closeOv").forEach(b=>b.onclick=()=>b.closest(".overlay").classList.remove("on"));
+$("btnSave").onclick=()=>{saveGame();SND.coin();$("info").innerHTML="进度已存储（第"+(G.chapter+1)+"章）。"};
+$("btnMenu").onclick=()=>$("ovStart").classList.add("on");
+$("btnMute").onclick=()=>{muted=!muted;$("btnMute").textContent=muted?"🔇":"🔊"};
+$("btnPause").onclick=()=>{paused=true;$("ovPause").classList.add("on")};
+$("btnResume").onclick=()=>{paused=false;$("ovPause").classList.remove("on")};
+$("btnPauseSave").onclick=()=>{saveGame();SND.coin()};
+$("btnPauseMenu").onclick=()=>{paused=false;$("ovPause").classList.remove("on");$("ovStart").classList.add("on")};
+document.querySelectorAll("[data-diff]").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("[data-diff]").forEach(o=>o.classList.remove("sel"));
+ b.classList.add("sel");diffSel=+b.dataset.diff;SND.select()});
+function begin(){started=true;clearSel();cursor={x:1,y:G.map.length-2};
+ $("ovStart").classList.remove("on");refresh();showUnit(G.roster["雅木"])}
+$("btnNew").onclick=()=>{newGame(diffSel);SND.win();begin()};
+$("btnContinue").onclick=()=>{if(loadGame()){SND.select();begin()}
+ else $("info").innerHTML="没有存档，先开始新游戏吧。"};
+$("btnHow").onclick=()=>$("ovTutorial").classList.add("on");
+function openCamp(){
+ $("campTitle").textContent="🏕️ 拉姆村的军营";
+ $("campText").innerHTML="金钱 <b>"+G.gold+"</b> 金 · 伤药 ×"+G.potions+
+  " · 全军攻击+"+G.atkUp+" 防御+"+G.defUp+"<br>补充军需是战争之本。下一章「"+
+  CHAPTERS[G.chapter+1].name+"」："+CHAPTERS[G.chapter+1].objText;
+ $("shop").innerHTML=
+  "<div class=shoprow><span>🧪 伤药（回复 10）</span><button id=buyPotion>买 100 金</button></div>"+
+  "<div class=shoprow><span>⚔️ 全军武器强化（攻击+1）</span><button id=buyAtk>买 600 金</button></div>"+
+  "<div class=shoprow><span>🛡️ 全军铠甲强化（防御+1）</span><button id=buyDef>买 600 金</button></div>";
+ $("buyPotion").onclick=()=>{if(G.gold>=100){G.gold-=100;G.potions++;SND.coin();openCamp();refresh()}};
+ $("buyAtk").onclick=()=>{if(G.gold>=600){G.gold-=600;G.atkUp++;SND.coin();openCamp();refresh()}};
+ $("buyDef").onclick=()=>{if(G.gold>=600){G.gold-=600;G.defUp++;SND.coin();openCamp();refresh()}};
+ $("ovCamp").classList.add("on");refresh();
+}
+$("btnArena").onclick=()=>{const r=arenaFight();SND.coin();burst(r.champ.x,r.champ.y,"#fde047",20);
+ openCamp();$("campText").innerHTML+=r.win?"<br>🏟️ "+r.champ.name+" 获胜，赏金 "+r.prize+" 金！":
+  "<br>🏟️ "+r.champ.name+" 战败，生命剩 1。";saveGame()};
+$("btnNextChapter").onclick=()=>{$("ovCamp").classList.remove("on");
+ startChapter(G.chapter+1);clearSel();cursor={x:1,y:G.map.length-2};
+ refresh();showUnit(G.roster["雅木"]);saveGame()};
+$("btnResOk").onclick=()=>{$("ovResult").classList.remove("on");
+ if(G.over==="win"&&G.chapter<9)openCamp();
+ else if(G.over==="win")$("ovStart").classList.add("on");
+ else{startChapter(G.chapter);clearSel();refresh();showUnit(G.roster["雅木"])}};
+document.addEventListener("keydown",e=>{
+ if(!started||!G)return;const W=G.map[0].length,H=G.map.length;
+ if(e.key==="ArrowLeft")cursor.x=Math.max(0,cursor.x-1);
+ else if(e.key==="ArrowRight")cursor.x=Math.min(W-1,cursor.x+1);
+ else if(e.key==="ArrowUp")cursor.y=Math.max(0,cursor.y-1);
+ else if(e.key==="ArrowDown")cursor.y=Math.min(H-1,cursor.y+1);
+ else if(e.key==="Enter"||e.key==="5")tapTile(cursor.x,cursor.y);
+ else if(e.key==="Escape"){clearSel();showUnit(unitAt(cursor.x,cursor.y))}
+ else if(e.key===" "){e.preventDefault();$("btnEnd").click()}
+ else if(e.key==="*")$("btnNext").click();
+ else if(e.key==="#")showUnit(unitAt(cursor.x,cursor.y));
+ else if(e.key==="1")$("btnWait").click();
+ else if(e.key==="2")$("btnPotion").click();
+ else if(e.key==="3")$("btnEnd").click();
+ else return;
+ if(e.key.startsWith("Arrow")){e.preventDefault();showUnit(unitAt(cursor.x,cursor.y))}});
+newGame(1);refresh();draw();
+</script>
+</body></html>
