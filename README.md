@@ -40,6 +40,8 @@
 | 自然公园 | [nature-park/index.html](nature-park/index.html) | Nokia Nature Park 0.2 J2ME 版复刻（jar 已验 MANIFEST）：三块下落、横竖斜三同色消除与连锁，五色块+闪电清列/星星万能/石头/N块，10关挑战+无尽模式、最高分表，触屏+键盘 |
 | 火焰之纹章1·圣火徽章 | [fire-emblem-1/index.html](fire-emblem-1/index.html) | 拉阔游戏 2006 J2ME 版复刻（jar 已验 MANIFEST，语言包411条）：十章战棋、9名同伴、武器相克/地形/追击反击/经验升级，军营商店+竞技场，三难度，触屏+键盘 |
 
+| 快打旋风 | [final-fight/index.html](final-fight/index.html) | CAPCOM 2006 J2ME 中文版复刻（jar 已验 MANIFEST）：横版清版六关（贫民区/地铁/西区/海湾/工厂/城镇），凯/寇帝/韩格市长+通关解锁进化角色，连段/飞踢/必杀/抓投/拾武器砸桶，三难度，触屏+键盘 |
+
 ## 说明
 
 - 每款都复刻自原版 JAR，剧本、数据、规则尽量按原版还原，先由作者本人完整通关验证才发布
