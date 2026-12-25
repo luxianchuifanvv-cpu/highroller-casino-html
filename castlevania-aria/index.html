@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>恶魔城-晓月圆舞曲</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0a0614;color:#e8ddc8;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#wrap{max-width:980px;margin:0 auto;padding:6px}
+#hud{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;padding:4px 2px}
+.bar{width:170px;height:14px;background:#2a1836;border:1px solid #8a6d3b;border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;transition:width .15s}
+#hp i{background:linear-gradient(90deg,#c0392b,#e74c3c)}#mp i{background:linear-gradient(90deg,#2456a6,#4da3ff)}
+.pill{background:#1d1230;border:1px solid #5b4478;border-radius:999px;padding:2px 10px}
+button{font:inherit;cursor:pointer}
+.topbtn{background:#2a1a44;color:#e8ddc8;border:1px solid #8a6d3b;border-radius:8px;padding:4px 12px}
+#stage{position:relative}
+canvas{width:100%;display:block;background:#120a20;border:2px solid #5b4478;border-radius:10px;touch-action:none}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(10,5,22,.88);border-radius:10px;text-align:center;padding:16px;overflow:auto}
+.screen.on{display:flex}
+.screen h1{margin:0;font-size:34px;letter-spacing:4px;color:#f3d27a;text-shadow:0 0 18px #a33,0 2px 0 #000}
+.screen h2{margin:0;color:#f3d27a}
+.screen p{margin:2px;max-width:640px;line-height:1.65;font-size:15px}
+.big{background:linear-gradient(180deg,#6d1f2c,#45121d);color:#ffe9b0;border:1px solid #c9a24b;border-radius:10px;padding:12px 30px;font-size:18px;min-width:230px}
+.big:active{transform:scale(.97)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.diff.sel{outline:3px solid #f3d27a}
+#touch{display:flex;justify-content:space-between;margin-top:6px;gap:6px}
+.tgroup{display:flex;gap:6px}
+.tbtn{width:72px;height:72px;border-radius:50%;background:rgba(42,26,68,.9);color:#ffe9b0;border:2px solid #8a6d3b;font-size:15px;touch-action:none;user-select:none}
+.tbtn:active{background:#6d1f2c}
+@media(max-width:640px){.tbtn{width:60px;height:60px;font-size:13px}.bar{width:110px}.screen h1{font-size:25px}}
+</style></head><body>
+<div id="wrap">
+<div id="hud">
+<span class="pill" id="areaName">恶魔城</span>
+<span>HP</span><div class="bar" id="hp"><i style="width:100%"></i></div><span id="hpTxt"></span>
+<span>MP</span><div class="bar" id="mp"><i style="width:100%"></i></div>
+<span class="pill" id="lvTxt">Lv1</span><span class="pill" id="goldTxt">💰0</span>
+<span class="pill" id="bookTxt">📕古书 0/3</span><span class="pill" id="soulTxt">魂：扔骨头</span>
+<button class="topbtn" id="btnPause">⏸ 暂停</button>
+<button class="topbtn" id="btnMute">🔊 音效</button>
+<button class="topbtn" id="btnShop">🛒 悍马商店</button>
+</div>
+<div id="stage">
+<canvas id="cv" width="960" height="520"></canvas>
+
+<div class="screen on" id="scrTitle">
+<h1>恶魔城</h1><h2>晓 月 圆 舞 曲</h2>
+<p>日食之日，来须苍真与弥那被吸入封印在日食中的恶魔城。<br>操作苍真在城堡中找到城主的房间并成功逃脱——<br>获得所有三本古书，才能进入城主的房间。</p>
+<div class="row" id="diffRow"></div>
+<button class="big" id="btnStart">▶ 开始游戏</button>
+<button class="big" id="btnContinue">↻ 读取存档</button>
+<div class="row"><button class="topbtn" id="btnHow">📖 教程</button><button class="topbtn" id="btnAbout">ℹ 关于</button></div>
+<p style="font-size:13px;opacity:.8">键盘：←→/4·6 移动 ↑/1 跳跃 ↓/8 下蹲 J 挥剑 K 攻击魂 L 滑铲 Q 换魂 H 血瓶 E/0 存档·传送 P 暂停 M 静音</p>
+</div>
+
+<div class="screen" id="scrHow"><h2>📖 教程</h2>
+<p>🏰 七区探索：城堡入口→礼拜堂→舞会厅→地下墓地→时钟塔→城主之间→混沌领域，每区打倒头目开传送门。</p>
+<p>⚔ 挥剑砍怪升级换武器防具；打烛台掉金钱与心（回魔）。在城堡搜寻或杀死怪物都能获得武器、防具、魂和道具。</p>
+<p>👻 魂分三类：攻击魂（K 释放耗 MP，Q 切换：扔骨头/投斧/火球/闪电）、防御魂（自动加力量体质魔力运气）、辅助魂（滑铲→二段跳→飞行斗篷滑翔，逐区解锁）。</p>
+<p>📕 三本古书藏在礼拜堂、地下墓地、时钟塔，集齐才开城主之间头目门。🔴 红色存档点按 E 存档回满，🟡 黄色传送点按 E 传送到已解锁区域。</p>
+<p>🛒 城门口悍马商店卖血瓶（回复50）/大血瓶（200）/魔法瓶。H 喝血瓶。手机用下方大按钮。</p>
+<button class="big" data-back>返回</button></div>
+
+<div class="screen" id="scrAbout"><h2>ℹ 关于</h2>
+<p>复刻自 KONAMI Java 版《恶魔城-晓月圆舞曲》1.0.0（240x320 中文版，原版 jar 已验 MANIFEST.MF，语言包 557 条考古）。</p>
+<p>苍真、三本古书、攻击/防御/辅助三类魂、武器防具名、怪物与头目名、存档点红色/传送点黄色、悍马商店均据原版文案实证。</p>
+<p>关卡布局、敌人配置与数值原创补齐，未照搬原版精灵与数据，不冒充原版数据。</p>
+<button class="big" data-back>返回</button></div>
+
+<div class="screen" id="scrShop"><h2>🛒 悍马商店</h2><p id="shopGold"></p><div id="shopList"></div>
+<button class="big" data-back>离开商店</button></div>
+
+<div class="screen" id="scrPause"><h2>⏸ 游戏已暂停</h2><p id="pauseInfo"></p>
+<button class="big" id="btnResume">继续游戏</button>
+<button class="big" id="btnQuit">返回主菜单</button></div>
+
+<div class="screen" id="scrOver"><h2>💀 游戏结束</h2><p id="overInfo"></p>
+<button class="big" id="btnRetry">从存档点继续</button>
+<button class="big" data-back>返回主菜单</button></div>
+
+<div class="screen" id="scrWin"><h2>🌕 晓月圆舞曲 · 通关</h2><p id="winInfo"></p>
+<p>格拉汉姆倒下了，混沌被封印，城主的房间上方开启了传送门。<br>苍真召唤恶魔城内的力量，将他和朋友们传送回去——<br>一转眼，苍真和弥那、有角回到了地球。</p>
+<button class="big" data-back>返回主菜单</button></div>
+</div>
+
+<div id="touch">
+<div class="tgroup">
+<button class="tbtn" data-k="left">◀ 左</button>
+<button class="tbtn" data-k="down">▼ 蹲</button>
+<button class="tbtn" data-k="right">右 ▶</button>
+</div>
+<div class="tgroup">
+<button class="tbtn" data-a="potion">🧪 血瓶</button>
+<button class="tbtn" data-a="interact">✋ 互动</button>
+<button class="tbtn" data-a="soul">👻 魂</button>
+<button class="tbtn" data-a="attack">⚔ 剑</button>
+<button class="tbtn" data-k="jump">⬆ 跳</button>
+</div></div>
+</div>
+<script>
+"use strict";
+/* ===== 恶魔城-晓月圆舞曲 复刻（第35款）核心逻辑 ===== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const DIFFS=[{name:"容易",hpMul:.75,dmgMul:.7,expMul:1},{name:"一般",hpMul:1,dmgMul:1,expMul:1.2},{name:"困难",hpMul:1.35,dmgMul:1.45,expMul:1.5}];
+const WEAPONS=[{name:"小刀",atk:10},{name:"短剑",atk:16},{name:"长柄剑",atk:24},{name:"格拉墨",atk:34},{name:"胜利之剑",atk:46},{name:"巴鲁蒙格",atk:60},{name:"光剑",atk:78}];
+const ARMORS=[{name:"休闲装",def:0},{name:"皮甲",def:3},{name:"铁甲",def:6},{name:"钢甲",def:10},{name:"咏叹甲",def:15}];
+const ATTACK_SOULS=[{id:"bone",name:"扔骨头",mp:5,dmg:14,desc:"骷髅之魂"},{id:"axe",name:"投斧",mp:9,dmg:24,desc:"投斧铠甲兵之魂"},{id:"fire",name:"发射火球",mp:14,dmg:38,desc:"小火魔之魂"},{id:"bolt",name:"指尖发射闪电",mp:20,dmg:56,desc:"电波骷髅之魂"}];
+const DEF_SOULS=[{name:"骷髅骑士",stat:"力量增加4"},{name:"白龙",stat:"体质增加4"},{name:"红乌鸦",stat:"魔力增加4"},{name:"亡灵舞者",stat:"运气增加4"},{name:"牛头怪",stat:"力量增加8"},{name:"羽蛇神",stat:"体质增加8"},{name:"莉莉丝",stat:"魔力增加8"}];
+const ABILITIES=[{id:"slide",name:"疾退·滑铲"},{id:"double",name:"玛法斯·二段跳"},{id:"glide",name:"飞行斗篷·滑翔"}];
+const ETYPES={
+ zombie:{name:"僵尸",hp:26,dmg:8,exp:8,gold:6,speed:36,fly:false,color:"#7a9a5b"},
+ skeleton:{name:"骷髅",hp:34,dmg:10,exp:12,gold:9,speed:52,fly:false,color:"#ddd6c2"},
+ bat:{name:"蝙蝠",hp:16,dmg:7,exp:7,gold:5,speed:88,fly:true,color:"#8e6cc8"},
+ axe:{name:"投斧铠甲兵",hp:70,dmg:15,exp:26,gold:22,speed:30,fly:false,shoot:"axe",color:"#9aa7b8"},
+ archer:{name:"骷髅弓箭手",hp:44,dmg:12,exp:20,gold:16,speed:40,fly:false,shoot:"arrow",color:"#cbbf9a"},
+ eye:{name:"魔眼",hp:40,dmg:13,exp:22,gold:18,speed:64,fly:true,color:"#e05a7a"},
+ ghost:{name:"亡灵",hp:52,dmg:16,exp:30,gold:24,speed:58,fly:true,color:"#a8d8e8"},
+ wolf:{name:"狼人",hp:96,dmg:20,exp:44,gold:36,speed:96,fly:false,color:"#8a6a4a"},
+ medusa:{name:"美杜莎",hp:88,dmg:19,exp:48,gold:40,speed:70,fly:true,shoot:"wave",color:"#5ba88a"},
+ demon:{name:"恶魔",hp:130,dmg:24,exp:66,gold:55,speed:66,fly:true,shoot:"fire",color:"#c0392b"}};
+const AREAS=[
+ {name:"城堡入口",len:2500,boss:"巨型铠甲兵",bossHp:340,bossDmg:12,pal:["#1a1030","#3a2a55","#c9a24b"],foes:["zombie","skeleton","bat","zombie","skeleton","bat"],weapon:1,ability:"slide"},
+ {name:"礼拜堂",len:2600,boss:"猎头者",bossHp:520,bossDmg:15,pal:["#101c33","#2a4466","#7ab8e8"],foes:["skeleton","archer","bat","axe","skeleton","archer"],book:1,armor:1,ability:"double"},
+ {name:"舞会厅",len:2700,boss:"死神",bossHp:760,bossDmg:18,pal:["#2c0f22","#57203f","#e88ab0"],foes:["eye","ghost","axe","archer","ghost","eye"],weapon:2,soul:1},
+ {name:"地下墓地",len:2700,boss:"军团腐尸",bossHp:980,bossDmg:20,pal:["#0e2018","#224433","#7ac88a"],foes:["zombie","ghost","wolf","skeleton","wolf","ghost"],book:2,armor:2,ability:"glide"},
+ {name:"时钟塔",len:2800,boss:"巴罗尔",bossHp:1240,bossDmg:23,pal:["#241a0a","#4d3a14","#f0c040"],foes:["medusa","axe","eye","wolf","medusa","archer"],book:3,weapon:3},
+ {name:"城主之间",len:2600,boss:"格拉汉姆",bossHp:1560,bossDmg:26,pal:["#200a2e","#451a5e","#b07ae8"],foes:["demon","medusa","wolf","demon","ghost","demon"],weapon:5,armor:3,soul:2,needBooks:true},
+ {name:"混沌领域",len:2600,boss:"混沌",bossHp:2100,bossDmg:30,pal:["#050510","#1a1a3a","#ff5a5a"],foes:["demon","demon","medusa","wolf","demon","eye"],weapon:6,armor:4,soul:3}];
+const SHOP=[{id:"potion",name:"血瓶（回复50生命值）",price:100},{id:"bigPotion",name:"大血瓶（回复200生命值）",price:300},{id:"mpPotion",name:"魔法瓶（回复50%魔力值）",price:120},{id:"meat",name:"美味的肉（回复290生命值）",price:450}];
+const SFX_NAMES=["swing","hit","kill","jump","hurt","soul","pickup","coin","boss","clear","save","levelup"];
+let AC=null;
+function audio(){if(AC)return AC;try{const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}catch(e){}return AC;}
+function sfx(name){if(state.muted)return;const ac=audio();if(!ac)return;
+ const map={swing:[700,.07,"sawtooth",.05],hit:[180,.09,"square",.09],kill:[90,.25,"sawtooth",.1],jump:[420,.12,"sine",.06],hurt:[140,.15,"square",.1],soul:[880,.2,"triangle",.08],pickup:[990,.14,"sine",.08],coin:[1320,.1,"sine",.06],boss:[65,.6,"sawtooth",.12],clear:[784,.4,"triangle",.09],save:[660,.3,"sine",.08],levelup:[1046,.35,"triangle",.09]};
+ const m=map[name];if(!m)return;const o=ac.createOscillator(),g=ac.createGain();
+ o.type=m[2];o.frequency.setValueAtTime(m[0],ac.currentTime);
+ o.frequency.exponentialRampToValueAtTime(Math.max(40,m[0]*.55),ac.currentTime+m[1]);
+ g.gain.setValueAtTime(m[3],ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+m[1]);
+ o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+m[1]);}
+function vibrate(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+const state={screen:"title",diff:1,areaIdx:0,time:0,shake:0,muted:false,msg:"",msgT:0,
+ keys:{},camX:0,particles:[],floats:[],projectiles:[],enemies:[],candles:[],pickups:[],
+ boss:null,bossActive:false,portalOpen:false,unlocked:0,cleared:[],books:0,bookGot:{},
+ kills:0,seed:1,rng:mulberry32(1),diffSel:1};
+const player={x:80,y:0,vx:0,vy:0,w:34,h:64,facing:1,onGround:true,jumps:0,hp:300,maxHp:300,mp:80,maxMp:80,
+ lv:1,exp:0,gold:120,weapon:0,armor:0,soulIdx:0,soulsGot:[0],defSouls:[],abilities:[],
+ potions:4,bigPotions:1,mpPotions:1,meat:0,atkCd:0,invuln:0,slideT:0,crouch:false,swingT:0,dead:false};
+const GROUND=440;
+let saveData=null;
+try{saveData=JSON.parse(localStorage.getItem("castlevania-aria-save")||"null");}catch(e){}
+if(saveData&&saveData.muted)state.muted=true;
+function persist(){const d={muted:state.muted,unlocked:state.unlocked,cleared:state.cleared,books:state.books,
+ bookGot:state.bookGot,areaIdx:state.areaIdx,lv:player.lv,exp:player.exp,gold:player.gold,weapon:player.weapon,
+ armor:player.armor,soulsGot:player.soulsGot,defSouls:player.defSouls,abilities:player.abilities,
+ potions:player.potions,bigPotions:player.bigPotions,mpPotions:player.mpPotions,meat:player.meat,
+ maxHp:player.maxHp,maxMp:player.maxMp,diff:state.diff};
+ try{localStorage.setItem("castlevania-aria-save",JSON.stringify(d));}catch(e){} saveData=d;}
+function msg(t){state.msg=t;state.msgT=3.2;}
+function burst(x,y,color,n){for(let i=0;i<(n||14);i++){const a=state.rng()*6.28,s=40+state.rng()*160;
+ state.particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:.5+state.rng()*.4,color:color});}}
+function floatTxt(x,y,t,color){state.floats.push({x:x,y:y,t:t,color:color||"#ffe9b0",life:1.1});}
+function platformsFor(area){const ps=[];const r=mulberry32(1000+area*77);
+ for(let x=320;x<AREAS[area].len-500;x+=340){ps.push({x:x+r()*80,y:GROUND-110-(r()*70|0),w:170});}
+ return ps;}
+let PLATFORMS=platformsFor(0);
+function startGame(diff,seed,continueSave){
+ state.diff=diff==null?1:diff;state.seed=seed||20261226;state.rng=mulberry32(state.seed);
+ state.time=0;state.kills=0;state.cleared=[];state.unlocked=0;state.books=0;state.bookGot={};
+ Object.assign(player,{lv:1,exp:0,gold:120,weapon:0,armor:0,soulIdx:0,soulsGot:[0],defSouls:[],abilities:[],
+  potions:4,bigPotions:1,mpPotions:1,meat:0,maxHp:300,maxMp:80,dead:false});
+ if(continueSave&&saveData){state.unlocked=saveData.unlocked||0;state.cleared=saveData.cleared||[];
+  state.books=saveData.books||0;state.bookGot=saveData.bookGot||{};player.lv=saveData.lv||1;player.exp=saveData.exp||0;
+  player.gold=saveData.gold==null?120:saveData.gold;player.weapon=saveData.weapon||0;player.armor=saveData.armor||0;
+  player.soulsGot=saveData.soulsGot||[0];player.defSouls=saveData.defSouls||[];player.abilities=saveData.abilities||[];
+  player.potions=saveData.potions==null?2:saveData.potions;player.bigPotions=saveData.bigPotions||0;
+  player.mpPotions=saveData.mpPotions==null?1:saveData.mpPotions;player.meat=saveData.meat||0;
+  player.maxHp=saveData.maxHp||300;player.maxMp=saveData.maxMp||80;state.diff=saveData.diff==null?state.diff:saveData.diff;}
+ player.hp=player.maxHp;player.mp=player.maxMp;
+ enterArea(continueSave&&saveData?clamp(saveData.areaIdx||0,0,6):0);
+ state.screen="play";showScreen(null);msg("🌕 "+AREAS[state.areaIdx].name+" — 找到城主的房间！");}
+function enterArea(idx){state.areaIdx=idx;const A=AREAS[idx];PLATFORMS=platformsFor(idx);
+ player.x=80;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.facing=1;player.invuln=1;player.dead=false;
+ state.enemies=[];state.projectiles=[];state.particles=[];state.floats=[];state.boss=null;state.bossActive=false;
+ state.portalOpen=state.cleared.includes(idx);state.camX=0;
+ const d=DIFFS[state.diff];
+ A.foes.forEach((t,i)=>{spawnEnemy(t,480+i*((A.len-1100)/A.foes.length));});
+ state.candles=[];for(let x=300;x<A.len-420;x+=360)state.candles.push({x:x,y:GROUND-46,alive:true});
+ state.pickups=[];
+ if(A.weapon!=null&&player.weapon<A.weapon)state.pickups.push({kind:"weapon",idx:A.weapon,x:760,y:GROUND-40,taken:false,label:WEAPONS[A.weapon].name});
+ if(A.armor!=null&&player.armor<A.armor)state.pickups.push({kind:"armor",idx:A.armor,x:1180,y:GROUND-40,taken:false,label:ARMORS[A.armor].name});
+ if(A.soul!=null&&!player.soulsGot.includes(A.soul))state.pickups.push({kind:"soul",idx:A.soul,x:1520,y:GROUND-40,taken:false,label:"攻击魂·"+ATTACK_SOULS[A.soul].name});
+ if(A.ability&&!player.abilities.includes(A.ability)){const ab=ABILITIES.find(a=>a.id===A.ability);
+  state.pickups.push({kind:"ability",idx:A.ability,x:980,y:GROUND-40,taken:false,label:"辅助魂·"+ab.name});}
+ if(A.book&&!state.bookGot[A.book])state.pickups.push({kind:"book",idx:A.book,x:1750,y:GROUND-44,taken:false,label:"古书"+A.book});
+ if(!player.defSouls.includes(idx)&&idx<DEF_SOULS.length)state.pickups.push({kind:"defsoul",idx:idx,x:2050,y:GROUND-40,taken:false,label:"防御魂·"+DEF_SOULS[idx].name+"（"+DEF_SOULS[idx].stat+"）"});
+ updateHud();}
+function spawnEnemy(type,x){const t=ETYPES[type],d=DIFFS[state.diff];
+ const e={type:type,name:t.name,x:x,y:t.fly?GROUND-125:GROUND-56,w:40,h:56,hp:Math.round(t.hp*d.hpMul),
+  maxHp:Math.round(t.hp*d.hpMul),dmg:t.dmg,exp:t.exp,gold:t.gold,speed:t.speed,fly:t.fly,shoot:t.shoot||null,
+  color:t.color,atkCd:1+state.rng(),phase:state.rng()*6.28,flash:0,dead:false,baseY:t.fly?GROUND-125:GROUND-56};
+ state.enemies.push(e);return e;}
+function spawnBoss(){const A=AREAS[state.areaIdx],d=DIFFS[state.diff];
+ state.boss={name:A.boss,x:A.len-360,y:GROUND-150,w:96,h:150,hp:Math.round(A.bossHp*d.hpMul),
+  maxHp:Math.round(A.bossHp*d.hpMul),dmg:A.bossDmg,atkCd:1.4,phase:0,flash:0,dead:false,vx:0,vy:0};
+ state.bossActive=true;sfx("boss");vibrate(120);state.shake=.5;msg("⚠ 头目「"+A.boss+"」出现了！");return state.boss;}
+function playerAtk(){return WEAPONS[player.weapon].atk+player.lv*2+player.defSouls.length*2;}
+function playerDef(){return ARMORS[player.armor].def+player.defSouls.length;}
+function gainExp(n){player.exp+=Math.round(n*DIFFS[state.diff].expMul);
+ while(player.exp>=player.lv*90){player.exp-=player.lv*90;player.lv++;player.maxHp+=18;player.maxMp+=6;
+  player.hp=clamp(player.hp+player.maxHp*.45,0,player.maxHp);player.mp=player.maxMp;sfx("levelup");floatTxt(player.x,player.y-30,"升级！Lv"+player.lv,"#f3d27a");msg("⬆ 苍真升级到 Lv"+player.lv+"！");}}
+function damageEnemy(e,dmg){if(e.dead)return;e.hp-=dmg;e.flash=.15;sfx("hit");
+ floatTxt(e.x+e.w/2,e.y-8,"-"+dmg,"#fff");burst(e.x+e.w/2,e.y+e.h/2,"#c0392b",6);
+ if(e.hp<=0){e.dead=true;state.kills++;sfx("kill");burst(e.x+e.w/2,e.y+e.h/2,e.color,22);
+  player.gold+=(e.gold||0);gainExp(e.exp||0);floatTxt(e.x,e.y-26,"+"+e.gold+"💰 魂飞散…","#f3d27a");
+  if(e===state.boss)bossDown();}}
+function bossDown(){const A=AREAS[state.areaIdx];state.bossActive=false;state.portalOpen=true;
+ if(!state.cleared.includes(state.areaIdx))state.cleared.push(state.areaIdx);
+ state.unlocked=Math.max(state.unlocked,Math.min(6,state.areaIdx+1));
+ player.gold+=200+state.areaIdx*100;gainExp(120+state.areaIdx*40);sfx("clear");vibrate(150);state.shake=.6;
+ persist();msg(state.areaIdx>=6?"🌕 混沌封印！走向传送门逃出恶魔城！":"✨ 打倒「"+A.boss+"」！传送门开启，走向右侧进入下一区");}
+function hurtPlayer(dmg){if(player.invuln>0||player.dead||state.screen!=="play")return;
+ const real=Math.max(1,Math.round(dmg*DIFFS[state.diff].dmgMul)-playerDef());
+ player.hp-=real;player.invuln=1.25;sfx("hurt");vibrate(60);state.shake=Math.max(state.shake,.25);
+ floatTxt(player.x+17,player.y-12,"-"+real,"#ff8a8a");burst(player.x+17,player.y+30,"#e74c3c",10);
+ if(player.hp<=0){player.hp=0;player.dead=true;state.screen="over";showScreen("scrOver");
+  setText("overInfo","苍真倒在了「"+AREAS[state.areaIdx].name+"」…达成率 "+completion()+"% · 击倒 "+state.kills+" 只怪物");}}
+function completion(){return Math.round((state.cleared.length/7)*70+(state.books/3)*30);}
+function attack(){if(state.screen!=="play"||player.atkCd>0||player.dead)return false;
+ player.atkCd=.34;player.swingT=.2;sfx("swing");
+ const reach=86,cx=player.x+player.w/2+player.facing*reach/2;
+ let hit=false;
+ state.enemies.concat(state.boss&&!state.boss.dead?[state.boss]:[]).forEach(e=>{
+  if(!e.dead&&Math.abs((e.x+e.w/2)-cx)<reach/2+e.w/2&&Math.abs((e.y+e.h/2)-(player.y+32))<122){damageEnemy(e,playerAtk());hit=true;}});
+ state.candles.forEach(c=>{if(c.alive&&Math.abs(c.x-cx)<70){c.alive=false;sfx("coin");
+  if(state.rng()<.5){player.gold+=15;floatTxt(c.x,c.y-20,"+15💰","#f3d27a");}
+  else{player.mp=clamp(player.mp+18,0,player.maxMp);floatTxt(c.x,c.y-20,"❤ 魔力+18","#7ab8e8");}
+  burst(c.x,c.y,"#f0c040",10);}});
+ return hit;}
+function useSoul(){if(state.screen!=="play"||player.dead)return false;
+ const s=ATTACK_SOULS[player.soulIdx];
+ if(player.mp<s.mp){msg("魔力不足！打烛台回魔或喝魔法瓶");return false;}
+ player.mp-=s.mp;sfx("soul");
+ const vy=s.id==="axe"?-260:s.id==="bone"?-160:0;
+ state.projectiles.push({x:player.x+17+player.facing*24,y:player.y+22,vx:player.facing*(s.id==="bolt"?620:430),vy:vy,
+  dmg:s.dmg+player.lv*2,friendly:true,kind:s.id,life:1.4,grav:s.id==="axe"||s.id==="bone"?620:0});
+ return true;}
+function cycleSoul(){const got=player.soulsGot.slice().sort();let i=got.indexOf(player.soulIdx);
+ player.soulIdx=got[(i+1)%got.length];msg("👻 攻击魂："+ATTACK_SOULS[player.soulIdx].name+"（MP"+ATTACK_SOULS[player.soulIdx].mp+"）");updateHud();}
+function usePotion(){if(player.dead)return false;
+ if(player.hp>=player.maxHp){msg("生命值已满");return false;}
+ if(player.bigPotions>0&&player.maxHp-player.hp>120){player.bigPotions--;player.hp=clamp(player.hp+200,0,player.maxHp);msg("🧪 大血瓶 回复200");}
+ else if(player.potions>0){player.potions--;player.hp=clamp(player.hp+50,0,player.maxHp);msg("🧪 血瓶 回复50");}
+ else if(player.meat>0){player.meat--;player.hp=clamp(player.hp+290,0,player.maxHp);msg("🍖 美味的肉 回复290");}
+ else if(player.bigPotions>0){player.bigPotions--;player.hp=clamp(player.hp+200,0,player.maxHp);msg("🧪 大血瓶 回复200");}
+ else{msg("没有血瓶了，去悍马商店买");return false;}
+ sfx("pickup");updateHud();return true;}
+function buy(id){const it=SHOP.find(s=>s.id===id);if(!it||player.gold<it.price)return false;
+ player.gold-=it.price;
+ if(id==="potion")player.potions++;else if(id==="bigPotion")player.bigPotions++;
+ else if(id==="mpPotion")player.mpPotions++;else if(id==="meat")player.meat++;
+ sfx("coin");renderShop();updateHud();persist();return true;}
+function savePointX(){return 220;} function teleportX(){return 420;}
+function interact(){if(state.screen!=="play")return false;
+ if(Math.abs(player.x-savePointX())<70){player.hp=player.maxHp;player.mp=player.maxMp;persist();
+  sfx("save");msg("🔴 已存档，生命与魔力全回复");burst(player.x+17,player.y,"#e74c3c",16);updateHud();return true;}
+ if(Math.abs(player.x-teleportX())<70){const next=(state.areaIdx+1)%(state.unlocked+1);
+  if(next===state.areaIdx){msg("🟡 传送点：暂无其他已解锁区域");return true;}
+  sfx("soul");enterArea(next);msg("🟡 传送到「"+AREAS[next].name+"」");return true;}
+ msg("附近没有存档点（红）或传送点（黄）");return false;}
+function collect(p){p.taken=true;sfx("pickup");burst(p.x,p.y,"#f3d27a",18);
+ if(p.kind==="weapon"){player.weapon=Math.max(player.weapon,p.idx);msg("⚔ 获得武器「"+WEAPONS[p.idx].name+"」攻击 "+WEAPONS[p.idx].atk);}
+ else if(p.kind==="armor"){player.armor=Math.max(player.armor,p.idx);msg("🛡 获得防具「"+ARMORS[p.idx].name+"」防御 "+ARMORS[p.idx].def);}
+ else if(p.kind==="soul"){if(!player.soulsGot.includes(p.idx))player.soulsGot.push(p.idx);player.soulIdx=p.idx;
+  msg("👻 获得攻击魂「"+ATTACK_SOULS[p.idx].name+"」Q 切换、K 释放");}
+ else if(p.kind==="ability"){if(!player.abilities.includes(p.idx))player.abilities.push(p.idx);
+  msg("✨ 获得辅助魂「"+ABILITIES.find(a=>a.id===p.idx).name+"」");}
+ else if(p.kind==="book"){state.bookGot[p.idx]=true;state.books=Object.keys(state.bookGot).length;
+  msg("📕 获得古书"+p.idx+"（"+state.books+"/3）"+(state.books>=3?"三本集齐，可进城主的房间！":""));}
+ else if(p.kind==="defsoul"){if(!player.defSouls.includes(p.idx))player.defSouls.push(p.idx);
+  player.maxHp+=8;player.hp+=8;msg("🛡 获得防御魂「"+DEF_SOULS[p.idx].name+"」"+DEF_SOULS[p.idx].stat);}
+ persist();updateHud();}
+function update(dt){if(state.screen!=="play")return;state.time+=dt;
+ if(state.msgT>0)state.msgT-=dt; if(state.shake>0)state.shake-=dt;
+ const A=AREAS[state.areaIdx],k=state.keys;
+ player.atkCd=Math.max(0,player.atkCd-dt);player.invuln=Math.max(0,player.invuln-dt);
+ player.swingT=Math.max(0,player.swingT-dt);
+ player.mp=clamp(player.mp+dt*2.2,0,player.maxMp);
+ player.crouch=!!k.down&&player.onGround;
+ const speed=player.crouch?0:255;
+ if(player.slideT>0){player.slideT-=dt;player.vx=player.facing*520;}
+ else if(k.left&&!k.right){player.vx=-speed;player.facing=-1;}
+ else if(k.right&&!k.left){player.vx=speed;player.facing=1;}
+ else player.vx=0;
+ if(k.jump&&!k._jumpHeld){k._jumpHeld=true;
+  if(player.onGround){player.vy=-640;player.onGround=false;player.jumps=1;sfx("jump");}
+  else if(player.abilities.includes("double")&&player.jumps<2){player.vy=-560;player.jumps=2;sfx("jump");burst(player.x+17,player.y+64,"#b07ae8",10);}}
+ if(!k.jump)k._jumpHeld=false;
+ const glide=player.abilities.includes("glide")&&k.jump&&player.vy>90;
+ player.vy+= (glide?260:1500)*dt; if(glide)player.vy=Math.min(player.vy,110);
+ const prevBottom=player.y+player.h;
+ player.x=clamp(player.x+player.vx*dt,10,A.len-60);player.y+=player.vy*dt;
+ player.onGround=false;
+ if(player.y+player.h>=GROUND){player.y=GROUND-player.h;player.vy=0;player.onGround=true;player.jumps=0;}
+ PLATFORMS.forEach(p=>{if(player.vy>=0&&prevBottom<=p.y+6&&player.y+player.h>=p.y&&
+   player.x+player.w>p.x&&player.x<p.x+p.w&&!k.down){player.y=p.y-player.h;player.vy=0;player.onGround=true;player.jumps=0;}});
+ // boss trigger / portal
+ if(!state.boss&&!state.portalOpen&&player.x>A.len-760){
+  if(A.needBooks&&state.books<3){player.x=A.len-760;if(state.msgT<=0)msg("📕 获得所有三本古书才能进入城主的房间（"+state.books+"/3）");}
+  else spawnBoss();}
+ if(state.portalOpen&&player.x>A.len-150){
+  if(state.areaIdx>=6){state.screen="win";showScreen("scrWin");persist();
+   setText("winInfo","达成率 "+completion()+"% · Lv"+player.lv+" · 击倒 "+state.kills+" 只怪物 · 金钱 "+player.gold+" · 用时 "+Math.round(state.time)+" 秒");}
+  else{enterArea(state.areaIdx+1);msg("🏰 进入「"+AREAS[state.areaIdx].name+"」");persist();return;}}
+ // pickups
+ state.pickups.forEach(p=>{if(!p.taken&&Math.abs(p.x-(player.x+17))<62&&Math.abs(p.y-(player.y+32))<140)collect(p);});
+ // enemies
+ state.enemies.forEach(e=>{if(e.dead)return;e.flash=Math.max(0,e.flash-dt);e.phase+=dt*3;
+  const dx=(player.x+17)-(e.x+e.w/2),dist=Math.abs(dx);
+  if(dist<560){e.x+=Math.sign(dx)*e.speed*dt*(e.fly?1:.85);
+   if(e.fly)e.y=e.baseY+Math.sin(e.phase)*26;}
+  e.atkCd-=dt;
+  if(e.shoot&&dist<520&&dist>110&&e.atkCd<=0){e.atkCd=2.1;
+   state.projectiles.push({x:e.x+e.w/2,y:e.y+22,vx:Math.sign(dx)*300,vy:e.shoot==="axe"?-200:0,
+    dmg:e.dmg,friendly:false,kind:e.shoot,life:2,grav:e.shoot==="axe"?560:0});}
+  if(Math.abs((e.x+e.w/2)-(player.x+17))<44&&Math.abs((e.y+e.h/2)-(player.y+32))<58)hurtPlayer(e.dmg);});
+ // boss AI
+ const b=state.boss;
+ if(b&&!b.dead){b.flash=Math.max(0,b.flash-dt);b.phase+=dt;
+  const dx=(player.x+17)-(b.x+b.w/2),enraged=b.hp<b.maxHp*.35;
+  b.x+=Math.sign(dx)*(enraged?78:52)*dt;b.x=clamp(b.x,A.len-820,A.len-140);
+  b.y=GROUND-b.h+Math.sin(b.phase*2)*8;
+  b.atkCd-=dt;
+  if(b.atkCd<=0){b.atkCd=enraged?1.25:1.9;const kind=state.rng();
+   if(kind<.55){for(let i=-1;i<=1;i++)state.projectiles.push({x:b.x+b.w/2,y:b.y+50,vx:Math.sign(dx)*340,vy:i*90,dmg:b.dmg,friendly:false,kind:"fire",life:2,grav:0});}
+   else if(kind<.8&&state.enemies.filter(e=>!e.dead).length<3){spawnEnemy(A.foes[state.rng()*A.foes.length|0],b.x-160);msg("「"+b.name+"」召唤了怪物！");}
+   else{b.x+=Math.sign(dx)*190;state.shake=.35;sfx("boss");}}
+  if(Math.abs((b.x+b.w/2)-(player.x+17))<70&&Math.abs((b.y+b.h/2)-(player.y+32))<95)hurtPlayer(b.dmg);}
+ // projectiles
+ state.projectiles.forEach(pr=>{pr.life-=dt;pr.vy+=(pr.grav||0)*dt;pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;
+  if(pr.y>GROUND)pr.life=0;
+  if(pr.friendly){state.enemies.concat(b&&!b.dead?[b]:[]).forEach(e=>{
+    if(!e.dead&&pr.life>0&&Math.abs(pr.x-(e.x+e.w/2))<e.w/2+12&&Math.abs(pr.y-(e.y+e.h/2))<e.h/2+12){damageEnemy(e,pr.dmg);pr.life=0;}});}
+  else if(pr.life>0&&Math.abs(pr.x-(player.x+17))<26&&Math.abs(pr.y-(player.y+32))<44){hurtPlayer(pr.dmg);pr.life=0;}});
+ state.projectiles=state.projectiles.filter(p=>p.life>0);
+ state.particles.forEach(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;});
+ state.particles=state.particles.filter(p=>p.life>0);
+ state.floats.forEach(f=>{f.life-=dt;f.y-=34*dt;});state.floats=state.floats.filter(f=>f.life>0);
+ state.camX=clamp(player.x-380,0,Math.max(0,A.len-960));
+ updateHud();}
+function slide(){if(state.screen!=="play"||!player.abilities.includes("slide")||!player.onGround)return false;
+ player.slideT=.32;sfx("swing");return true;}
+/* ===== 绘制 ===== */
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+function setText(id,t){const e=document.getElementById(id);if(e)e.textContent=t;}
+function showScreen(id){["scrTitle","scrHow","scrAbout","scrShop","scrPause","scrOver","scrWin"].forEach(s=>{
+ const e=document.getElementById(s);if(e&&e.classList)e.classList.toggle("on",s===id);});}
+function updateHud(){const A=AREAS[state.areaIdx];
+ setText("areaName","🏰 "+A.name+" "+(state.areaIdx+1)+"/7");
+ setText("hpTxt",Math.ceil(player.hp)+"/"+player.maxHp);
+ setText("lvTxt","Lv"+player.lv+" "+WEAPONS[player.weapon].name);
+ setText("goldTxt","💰"+player.gold+" 🧪"+(player.potions+player.bigPotions+player.meat));
+ setText("bookTxt","📕古书 "+state.books+"/3");
+ setText("soulTxt","魂："+ATTACK_SOULS[player.soulIdx].name);
+ const hp=document.querySelector("#hp i"),mp=document.querySelector("#mp i");
+ if(hp&&hp.style)hp.style.width=clamp(player.hp/player.maxHp*100,0,100)+"%";
+ if(mp&&mp.style)mp.style.width=clamp(player.mp/player.maxMp*100,0,100)+"%";
+ setText("btnMute",state.muted?"🔇 静音":"🔊 音效");}
+function draw(){const A=AREAS[state.areaIdx],cam=state.camX;
+ ctx.save();
+ if(state.shake>0)ctx.translate((Math.random()-.5)*10*state.shake*2,(Math.random()-.5)*8*state.shake*2);
+ const g=ctx.createLinearGradient(0,0,0,520);g.addColorStop(0,A.pal[0]);g.addColorStop(1,A.pal[1]);
+ ctx.fillStyle=g;ctx.fillRect(-20,-20,1000,560);
+ // moon + windows + pillars (parallax)
+ ctx.fillStyle="#f5eeda";ctx.beginPath();ctx.arc(830-(cam*.05%200),78,42,0,6.29);ctx.fill();
+ ctx.fillStyle=A.pal[0];ctx.beginPath();ctx.arc(812-(cam*.05%200),66,38,0,6.29);ctx.fill();
+ for(let i=0;i<8;i++){const x=((i*260-cam*.35)%1300+1300)%1300-160;
+  ctx.fillStyle="rgba(255,220,150,.14)";ctx.fillRect(x,60,86,250);
+  ctx.strokeStyle=A.pal[2];ctx.lineWidth=3;ctx.strokeRect(x,60,86,250);
+  ctx.beginPath();ctx.moveTo(x+43,60);ctx.lineTo(x+43,310);ctx.moveTo(x,185);ctx.lineTo(x+86,185);ctx.stroke();}
+ for(let i=0;i<10;i++){const x=((i*220-cam*.7)%1250+1250)%1250-140;
+  ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(x,40,34,400);ctx.fillStyle=A.pal[2];ctx.fillRect(x-4,40,42,12);}
+ // ground
+ ctx.fillStyle="#241632";ctx.fillRect(-20,GROUND,1000,100);
+ ctx.fillStyle=A.pal[2];ctx.fillRect(-20,GROUND,1000,4);
+ for(let x=-(cam%64);x<980;x+=64){ctx.strokeStyle="rgba(255,255,255,.08)";ctx.strokeRect(x,GROUND+8,60,34);}
+ // platforms
+ PLATFORMS.forEach(p=>{const x=p.x-cam;if(x<-220||x>1020)return;
+  ctx.fillStyle="#3a2650";ctx.fillRect(x,p.y,p.w,14);ctx.fillStyle=A.pal[2];ctx.fillRect(x,p.y,p.w,3);});
+ // save / teleport points
+ [[savePointX(),"#e74c3c","存档"],[""+teleportX(),"#f0c040","传送"]].forEach(function(arr){
+  const x=+arr[0]-cam;if(x<-80||x>1040)return;
+  ctx.fillStyle=arr[1];ctx.globalAlpha=.75+.25*Math.sin(state.time*4);
+  ctx.beginPath();ctx.arc(x,GROUND-52,17,0,6.29);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle="#fff";ctx.font="13px sans-serif";ctx.textAlign="center";ctx.fillText(arr[2],x,GROUND-82);});
+ // candles
+ state.candles.forEach(c=>{if(!c.alive)return;const x=c.x-cam;if(x<-40||x>1000)return;
+  ctx.fillStyle="#e8ddc8";ctx.fillRect(x-4,c.y,8,26);
+  ctx.fillStyle="#ffb347";ctx.beginPath();ctx.ellipse(x,c.y-8,5,9+Math.sin(state.time*9+c.x)*2,0,0,6.29);ctx.fill();});
+ // pickups
+ state.pickups.forEach(p=>{if(p.taken)return;const x=p.x-cam,y=p.y+Math.sin(state.time*3+p.x)*5;
+  if(x<-60||x>1020)return;ctx.font="26px sans-serif";ctx.textAlign="center";
+  ctx.fillText(p.kind==="book"?"📕":p.kind==="weapon"?"⚔️":p.kind==="armor"?"🛡️":"👻",x,y);
+  ctx.font="12px sans-serif";ctx.fillStyle="#ffe9b0";ctx.fillText(p.label,x,y-24);});
+ // portal
+ if(state.portalOpen){const x=A.len-110-cam;
+  ctx.strokeStyle="#b07ae8";ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(x,GROUND-80,36,78,0,0,6.29);ctx.stroke();
+  ctx.fillStyle="rgba(150,90,230,.35)";ctx.beginPath();ctx.ellipse(x,GROUND-80,32,74,0,0,6.29);ctx.fill();
+  ctx.fillStyle="#fff";ctx.font="14px sans-serif";ctx.textAlign="center";ctx.fillText("传送门 →",x,GROUND-175);}
+ // enemies
+ state.enemies.forEach(e=>{if(e.dead)return;const x=e.x-cam;if(x<-90||x>1050)return;
+  ctx.fillStyle=e.flash>0?"#fff":e.color;
+  ctx.beginPath();ctx.ellipse(x+e.w/2,e.y+e.h/2,e.w/2,e.h/2,0,0,6.29);ctx.fill();
+  ctx.fillStyle="#120a20";ctx.beginPath();
+  ctx.arc(x+e.w/2-8,e.y+20,4,0,6.29);ctx.arc(x+e.w/2+8,e.y+20,4,0,6.29);ctx.fill();
+  if(e.fly){ctx.fillStyle="rgba(255,255,255,.35)";
+   const f=Math.sin(e.phase*4)*12;ctx.beginPath();
+   ctx.ellipse(x-4,e.y+18,18,7,-.6+f*.02,0,6.29);ctx.ellipse(x+e.w+4,e.y+18,18,7,.6-f*.02,0,6.29);ctx.fill();}
+  ctx.fillStyle="#fff";ctx.font="12px sans-serif";ctx.textAlign="center";ctx.fillText(e.name,x+e.w/2,e.y-16);
+  ctx.fillStyle="#400";ctx.fillRect(x,e.y-12,e.w,5);ctx.fillStyle="#e74c3c";ctx.fillRect(x,e.y-12,e.w*clamp(e.hp/e.maxHp,0,1),5);});
+ // boss
+ const b=state.boss;
+ if(b&&!b.dead){const x=b.x-cam;
+  ctx.fillStyle=b.flash>0?"#fff":"#4a1030";ctx.beginPath();ctx.ellipse(x+b.w/2,b.y+b.h/2,b.w/2,b.h/2,0,0,6.29);ctx.fill();
+  ctx.strokeStyle="#f3d27a";ctx.lineWidth=4;ctx.stroke();
+  ctx.fillStyle="#ff3b3b";ctx.beginPath();ctx.arc(x+b.w/2-16,b.y+44,7,0,6.29);ctx.arc(x+b.w/2+16,b.y+44,7,0,6.29);ctx.fill();
+  ctx.fillStyle="#ffe9b0";ctx.font="bold 17px sans-serif";ctx.textAlign="center";ctx.fillText("👑 "+b.name,x+b.w/2,b.y-26);
+  ctx.fillStyle="#400";ctx.fillRect(180,16,600,16);ctx.fillStyle="#c0392b";
+  ctx.fillRect(180,16,600*clamp(b.hp/b.maxHp,0,1),16);ctx.strokeStyle="#c9a24b";ctx.strokeRect(180,16,600,16);}
+ // player 苍真
+ const px=player.x-cam,py=player.y;
+ if(!(player.invuln>0&&Math.floor(state.time*14)%2===0)){
+  ctx.save();ctx.translate(px+17,py+32);ctx.scale(player.facing,1);
+  ctx.fillStyle="#20243a";ctx.fillRect(-11,-6,22,38);           // coat
+  ctx.fillStyle="#6d1f2c";ctx.beginPath();ctx.moveTo(-11,-4);ctx.lineTo(-30,30);ctx.lineTo(-9,32);ctx.fill(); // cape
+  ctx.fillStyle="#f2d5b8";ctx.beginPath();ctx.arc(0,-20,12,0,6.29);ctx.fill(); // face
+  ctx.fillStyle="#e8e4da";ctx.beginPath();ctx.arc(-2,-27,12,3.4,6.1);ctx.fill(); // silver hair
+  ctx.fillRect(-14,-28,7,30);
+  const leg=player.onGround&&state.keys&&(state.keys.left||state.keys.right)?Math.sin(state.time*13)*9:0;
+  ctx.strokeStyle="#141824";ctx.lineWidth=7;ctx.beginPath();
+  ctx.moveTo(0,30);ctx.lineTo(leg,52);ctx.moveTo(0,30);ctx.lineTo(-leg,52);ctx.stroke();
+  // sword
+  ctx.save();ctx.translate(12,2);ctx.rotate(player.swingT>0?-1.9+(0.2-player.swingT)*9:-.5);
+  ctx.strokeStyle="#dfe8ff";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(52,0);ctx.stroke();
+  ctx.strokeStyle="#c9a24b";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(4,-8);ctx.lineTo(4,8);ctx.stroke();ctx.restore();
+  ctx.restore();}
+ // projectiles / particles / floats
+ state.projectiles.forEach(pr=>{ctx.font="20px sans-serif";ctx.textAlign="center";
+  ctx.fillText(pr.kind==="axe"?"🪓":pr.kind==="bone"?"🦴":pr.kind==="bolt"?"⚡":pr.kind==="arrow"?"➶":"🔥",pr.x-cam,pr.y);});
+ state.particles.forEach(p=>{ctx.globalAlpha=clamp(p.life,0,1);ctx.fillStyle=p.color;
+  ctx.fillRect(p.x-cam-3,p.y-3,6,6);ctx.globalAlpha=1;});
+ ctx.font="bold 15px sans-serif";ctx.textAlign="center";
+ state.floats.forEach(f=>{ctx.globalAlpha=clamp(f.life,0,1);ctx.fillStyle=f.color;ctx.fillText(f.t,f.x-cam,f.y);ctx.globalAlpha=1;});
+ if(state.msg&&state.msgT>0){ctx.fillStyle="rgba(10,5,22,.78)";ctx.fillRect(130,462,700,42);
+  ctx.strokeStyle="#c9a24b";ctx.strokeRect(130,462,700,42);
+  ctx.fillStyle="#ffe9b0";ctx.font="17px sans-serif";ctx.fillText(state.msg,480,489);}
+ ctx.restore();}
+let lastTs=0;
+function loop(ts){const dt=Math.min(.033,(ts-lastTs)/1000||.016);lastTs=ts;
+ update(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+/* ===== 输入与界面 ===== */
+function renderDiffs(){const row=document.getElementById("diffRow");if(!row)return;row.innerHTML="";
+ DIFFS.forEach((d,i)=>{const b=document.createElement("button");b.className="topbtn diff"+(state.diffSel===i?" sel":"");
+  b.textContent=d.name;b.onclick=()=>{state.diffSel=i;renderDiffs();};row.appendChild(b);});}
+function renderShop(){setText("shopGold","💰 金钱 "+player.gold+" · 血瓶"+player.potions+" 大血瓶"+player.bigPotions+" 魔法瓶"+player.mpPotions+" 肉"+player.meat);
+ const list=document.getElementById("shopList");if(!list)return;list.innerHTML="";
+ SHOP.forEach(it=>{const b=document.createElement("button");b.className="big";b.style.display="block";b.style.margin="6px auto";
+  b.textContent=it.name+" — "+it.price+"💰";b.onclick=()=>{if(!buy(it.id))msg("金钱不足");};list.appendChild(b);});}
+function openShop(){renderShop();state._prevScreen=state.screen;if(state.screen==="play")state.screen="shop";showScreen("scrShop");}
+function closeScreens(){if(state.screen==="shop"||state.screen==="pause")state.screen="play";
+ if(state.screen==="over"||state.screen==="win")state.screen="title";
+ showScreen(state.screen==="title"?"scrTitle":null);updateHud();}
+function togglePause(){if(state.screen==="play"){state.screen="pause";showScreen("scrPause");
+  setText("pauseInfo","🏰 "+AREAS[state.areaIdx].name+" · Lv"+player.lv+" · 达成率 "+completion()+"% · 古书 "+state.books+"/3 · 防御魂 "+player.defSouls.length+" · 辅助魂 "+player.abilities.length);}
+ else if(state.screen==="pause"){state.screen="play";showScreen(null);}}
+function toggleMute(){state.muted=!state.muted;persist();updateHud();}
+function bind(id,fn){const e=document.getElementById(id);if(e)e.onclick=fn;}
+bind("btnStart",()=>startGame(state.diffSel,Date.now()%100000000,false));
+bind("btnContinue",()=>{if(saveData)startGame(state.diffSel,Date.now()%100000000,true);else msg("暂无存档");});
+bind("btnHow",()=>showScreen("scrHow"));bind("btnAbout",()=>showScreen("scrAbout"));
+bind("btnPause",togglePause);bind("btnResume",togglePause);
+bind("btnMute",toggleMute);bind("btnShop",openShop);
+bind("btnQuit",()=>{state.screen="title";showScreen("scrTitle");});
+bind("btnRetry",()=>{player.hp=player.maxHp;player.mp=player.maxMp;player.dead=false;
+ enterArea(state.areaIdx);state.screen="play";showScreen(null);msg("🔴 从存档点继续");});
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=closeScreens);
+document.querySelectorAll("[data-k]").forEach(b=>{const k=b.getAttribute("data-k");
+ const on=e=>{e.preventDefault();state.keys[k]=true;};
+ const off=e=>{e.preventDefault();state.keys[k]=false;};
+ b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);
+ b.addEventListener("pointerleave",off);b.addEventListener("pointercancel",off);});
+document.querySelectorAll("[data-a]").forEach(b=>{const a=b.getAttribute("data-a");
+ b.addEventListener("pointerdown",e=>{e.preventDefault();
+  if(a==="attack")attack();else if(a==="soul")useSoul();
+  else if(a==="potion")usePotion();else if(a==="interact")interact();});});
+document.addEventListener("keydown",e=>{const k=e.key.toLowerCase();
+ if(k==="arrowleft"||k==="a"||k==="4")state.keys.left=true;
+ else if(k==="arrowright"||k==="d"||k==="6")state.keys.right=true;
+ else if(k==="arrowdown"||k==="s"||k==="8")state.keys.down=true;
+ else if(k==="arrowup"||k==="w"||k==="1"||k===" "){state.keys.jump=true;e.preventDefault();}
+ else if(k==="j"||k==="5")attack();
+ else if(k==="k"||k==="7")useSoul();
+ else if(k==="l"||k==="9")slide();
+ else if(k==="q")cycleSoul();
+ else if(k==="h")usePotion();
+ else if(k==="e"||k==="0")interact();
+ else if(k==="p"||k==="escape")togglePause();
+ else if(k==="m")toggleMute();});
+document.addEventListener("keyup",e=>{const k=e.key.toLowerCase();
+ if(k==="arrowleft"||k==="a"||k==="4")state.keys.left=false;
+ else if(k==="arrowright"||k==="d"||k==="6")state.keys.right=false;
+ else if(k==="arrowdown"||k==="s"||k==="8")state.keys.down=false;
+ else if(k==="arrowup"||k==="w"||k==="1"||k===" ")state.keys.jump=false;});
+renderDiffs();updateHud();draw();
+const __CV={state:state,player:player,AREAS:AREAS,WEAPONS:WEAPONS,ARMORS:ARMORS,
+ ATTACK_SOULS:ATTACK_SOULS,DEF_SOULS:DEF_SOULS,ABILITIES:ABILITIES,ETYPES:ETYPES,DIFFS:DIFFS,SHOP:SHOP,
+ SFX_NAMES:SFX_NAMES,startGame:startGame,enterArea:enterArea,update:update,attack:attack,useSoul:useSoul,
+ cycleSoul:cycleSoul,usePotion:usePotion,buy:buy,interact:interact,slide:slide,spawnEnemy:spawnEnemy,
+ spawnBoss:spawnBoss,damageEnemy:damageEnemy,hurtPlayer:hurtPlayer,completion:completion,
+ togglePause:togglePause,toggleMute:toggleMute,playerAtk:playerAtk,get save(){return saveData;}};
+if(typeof window!=="undefined")window.__CV=__CV;
+
+</script>
+</body></html>
