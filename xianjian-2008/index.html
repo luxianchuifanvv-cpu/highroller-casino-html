@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>仙剑奇侠传-2008 · HTML 复刻</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#101820;--panel:#1b2733;--panel2:#223242;--line:#3d5a73;--text:#f2ead8;--muted:#b9c4c9;--gold:#e8b04b;--red:#e4572e;--green:#57cc99;--blue:#4cc9f0}
+body{background:radial-gradient(800px 500px at 50% -10%,#274b63 0%,var(--bg) 60%);color:var(--text);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;min-height:100vh;padding:10px 8px 26px}
+.wrap{max-width:560px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 8px}
+h1{font-size:21px;letter-spacing:2px}h1 .gold{color:var(--gold)}
+.hbtns{display:flex;gap:6px}
+button{font:inherit;color:var(--text);background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;transition:transform .12s,border-color .12s}
+button:hover{border-color:var(--gold)}button:active{transform:scale(.96)}
+button:disabled{opacity:.45;cursor:default}
+.hbtns button{padding:8px 11px;font-size:14px;border-radius:10px}
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.45);background:#0b141c}
+canvas{display:block;width:100%;height:auto}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:6px;padding:8px 10px;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none}
+#hud .pill{background:rgba(8,16,24,.66);border:1px solid rgba(232,176,75,.4);border-radius:999px;padding:3px 10px}
+#log{margin-top:8px;background:rgba(16,26,36,.92);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.65;min-height:66px}
+#log b{color:var(--gold)}
+#party{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:7px;margin-top:8px}
+.mem{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.55}
+.mem.act{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.mem.dead{opacity:.45}.mem .nm{font-size:14.5px;font-weight:700}
+.bar{height:7px;background:#0b141c;border-radius:99px;overflow:hidden;margin:3px 0}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .35s}
+.hp i{background:linear-gradient(90deg,#2e9e6b,var(--green))}.mp i{background:linear-gradient(90deg,#2b7fb8,var(--blue))}
+#actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+#actions button{flex:1 1 30%;min-height:52px;font-size:15.5px;font-weight:600}
+#actions button.main{background:linear-gradient(165deg,#8a5a1d,#6e4513);border-color:var(--gold)}
+.pad{display:grid;grid-template-columns:72px 72px 72px;grid-template-rows:64px 64px 64px;gap:6px;justify-content:center;margin:12px auto 2px}
+.pad button{font-size:24px;border-radius:16px;padding:0}
+.pad .blank{visibility:hidden}
+.overlay{position:absolute;inset:0;background:rgba(6,12,18,.88);display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.overlay.on{display:flex}
+.card{max-width:440px;width:100%;background:linear-gradient(170deg,#24384c,#16222e);border:1px solid var(--gold);border-radius:18px;padding:22px 20px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.6);max-height:100%;overflow:auto}
+.card h2{font-size:26px;letter-spacing:3px;margin-bottom:6px}.card h2 .gold{color:var(--gold)}
+.card p{color:var(--muted);font-size:14px;line-height:1.75;margin:8px 0;text-align:left}
+.card p.c{text-align:center}
+.card .row{display:flex;gap:8px;margin-top:12px}.card .row button{flex:1;min-height:52px;font-size:16px;font-weight:700}
+.card .big{width:100%;min-height:56px;font-size:17px;font-weight:700;margin-top:10px;background:linear-gradient(165deg,#8a5a1d,#6e4513);border-color:var(--gold)}
+.diff button.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;color:var(--gold)}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:14px;line-height:1.8}
+@keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+.card{animation:pop .25s ease both}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>仙剑<span class="gold">奇侠传</span> · 2008</h1>
+<div class="hbtns">
+<button id="btnHelp" title="教程">教程</button>
+<button id="btnPause" title="暂停 (P)">⏸</button>
+<button id="btnMute" title="静音 (M)">🔊</button>
+</div>
+</header>
+<div class="stage">
+<canvas id="cv" width="528" height="396"></canvas>
+<div id="hud"><span class="pill" id="hudChapter">余杭镇</span><span class="pill" id="hudGold">金钱 0</span><span class="pill" id="hudDiff">一般</span></div>
+<div class="overlay on" id="ovTitle"><div class="card">
+<h2>仙剑<span class="gold">奇侠传</span></h2>
+<p class="c">御剑乘风来，除魔天地间。<br>李逍遥与灵儿、月如、阿奴，八章江湖路，决战拜月教主。</p>
+<div class="row diff" id="diffRow">
+<button data-diff="0">容易</button><button data-diff="1" class="sel">一般</button><button data-diff="2">困难</button>
+</div>
+<button class="big" id="btnStart">新的历程</button>
+<button class="big" id="btnContinue" style="display:none">读取进度</button>
+<div class="row"><button id="btnTutorial">游戏帮助</button><button id="btnAbout">关于</button></div>
+<p class="c" style="font-size:12px">回合制 RPG · 探索遇敌 · 仙术连携 · 自动存档</p>
+</div></div>
+<div class="overlay" id="ovInfo"><div class="card">
+<h2 id="infoTitle">游戏帮助</h2><div id="infoBody"></div>
+<button class="big" id="btnInfoClose">返回</button>
+</div></div>
+<div class="overlay" id="ovPause"><div class="card">
+<h2>暂停</h2><p class="c" id="pauseText">江湖暂歇。</p>
+<button class="big" id="btnResume">返回游戏</button>
+<div class="row"><button id="btnSaveQuit">储存进度</button><button id="btnToTitle">返回开始菜单</button></div>
+</div></div>
+<div class="overlay" id="ovEnd"><div class="card">
+<h2 id="endTitle">通关</h2><p class="c" id="endText"></p>
+<button class="big" id="btnAgain">再来一局</button>
+<div class="row"><button id="btnEndTitle">返回开始菜单</button></div>
+</div></div>
+</div>
+<div id="log">按任意键开始——选好难度，点「新的历程」。</div>
+<div id="party"></div>
+<div id="actions"></div>
+<div class="pad" id="pad">
+<span class="blank"></span><button data-k="up" aria-label="上">▲</button><span class="blank"></span>
+<button data-k="left" aria-label="左">◀</button><button data-k="ok" aria-label="确认">●</button><button data-k="right" aria-label="右">▶</button>
+<span class="blank"></span><button data-k="down" aria-label="下">▼</button><span class="blank"></span>
+</div>
+<footer>触屏方向键 / 键盘方向键 · 数字键 2/4/6/8 移动 · P 暂停 · M 静音<br>复刻自原版 JAR（softstarmobile《pal》）· 作者：豆包</footer>
+</div>
+<script>
+"use strict";
+/* ===== 数据（仙术/物品/武器/防具名单据原版 data.pak 实证） ===== */
+var DIFFS=[{name:"容易",hpMul:.75,atkMul:.7,expMul:1.2},{name:"一般",hpMul:1,atkMul:1,expMul:1},{name:"困难",hpMul:1.35,atkMul:1.3,expMul:1.35}];
+var WEAPONS=[{name:"木剑",atk:6},{name:"玄铁剑",atk:14},{name:"双龙剑",atk:24},{name:"龙泉剑",atk:36},{name:"七星剑",atk:50},{name:"太极剑",atk:66},{name:"无尘剑",atk:84},{name:"光剑",atk:105}];
+var ARMORS=[{name:"轻甲",def:3},{name:"藤甲",def:7},{name:"夜行隐衣",def:12},{name:"精铁战甲",def:18},{name:"青龙宝甲",def:25},{name:"朱雀战衣",def:33},{name:"四象战袍",def:42},{name:"凤凰羽毛",def:52}];
+var ITEMS=[
+{id:"gao",name:"糯米糕",price:30,desc:"体力+70",hp:70},
+{id:"cao",name:"止血草",price:80,desc:"体力+180",hp:180},
+{id:"yao",name:"金创药",price:200,desc:"体力+420",hp:420},
+{id:"dan",name:"还神丹",price:120,desc:"真气+45",mp:45},
+{id:"lian",name:"雪莲子",price:420,desc:"体力真气全满",full:true},
+{id:"lu",name:"天仙玉露",price:650,desc:"复活并全满",revive:true}];
+function sk(name,mp,power,all,lv,elem){return{name:name,mp:mp,power:power,all:!!all,lv:lv,elem:elem};}
+var HEROES=[
+{id:"xiaoyao",name:"李逍遥",title:"余杭小二 · 御剑少年",color:"#e8b04b",hp:150,mp:60,atk:22,def:10,spd:16,
+ skills:[sk("御剑术",8,1.7,false,1,"剑"),sk("铜钱镖",10,1.9,false,3,"金"),sk("万剑诀",18,1.5,true,7,"剑"),sk("乾坤一掷",22,2.6,false,11,"金"),sk("天剑",30,2.2,true,15,"剑"),sk("剑神",45,3.4,true,19,"剑")]},
+{id:"linger",name:"赵灵儿",title:"女娲后人 · 仙灵岛少女",color:"#7fd1ae",hp:125,mp:95,atk:17,def:9,spd:14,
+ skills:[sk("风咒",7,1.6,false,1,"风"),sk("冰咒",9,1.8,false,4,"冰"),sk("旋风咒",16,1.45,true,8,"风"),sk("玄冰咒",20,2.3,false,12,"冰"),sk("风卷残云",28,2.1,true,16,"风"),sk("风雪冰天",42,3.2,true,20,"冰")]},
+{id:"yueru",name:"林月如",title:"林家堡大小姐 · 刁蛮千金",color:"#ff8a5c",hp:140,mp:70,atk:24,def:11,spd:15,
+ skills:[sk("炎咒",8,1.7,false,1,"火"),sk("雷咒",10,1.9,false,5,"雷"),sk("三昧真火",18,1.55,true,9,"火"),sk("五雷咒",24,2.5,false,13,"雷"),sk("炎杀咒",30,2.3,true,17,"火"),sk("火神",44,3.3,true,21,"火")]},
+{id:"anu",name:"阿奴",title:"白苗族少女 · 蛊毒传人",color:"#c39bd3",hp:118,mp:88,atk:19,def:9,spd:17,
+ skills:[sk("三尸咒",8,1.7,false,1,"蛊"),sk("爆炸蛊",14,1.5,true,6,"蛊"),sk("三尸蛊毒",20,2.4,false,11,"蛊"),sk("狂雷",24,2.2,true,15,"雷"),sk("万蛊蚀天",36,2.9,true,19,"蛊"),sk("雷神",44,3.3,true,22,"雷")]}];
+var CHAPTERS=[
+{name:"余杭镇",place:"盛渔村客栈外",sky:"#2c5f7c",ground:"#3f7d5a",tile:"🌿",join:0,
+ story:"逍遥在余杭镇客栈帮工，苗人夜袭，婶婶中毒。为求紫金丹，他决定夜探仙灵岛。",
+ foes:[{name:"黑苗喽啰",hp:55,atk:13,def:3,exp:16,gold:22,emoji:"🥷"},{name:"野狼",hp:42,atk:15,def:1,exp:13,gold:8,emoji:"🐺"},{name:"毒蜂",hp:34,atk:12,def:0,exp:11,gold:6,emoji:"🐝"}],
+ boss:{name:"黑苗头领",hp:210,atk:19,def:6,exp:90,gold:160,emoji:"👹"},bossLine:"黑苗头领拦住去路：「小子，紫金丹不是你能碰的！」"},
+{name:"仙灵岛",place:"莲花池畔",sky:"#3a7ca5",ground:"#4a9e6b",tile:"🪷",join:1,
+ story:"岛上机关重重，逍遥与灵儿相遇。姥姥设下考验，要看他护人的决心。",
+ foes:[{name:"护岛石像",hp:85,atk:17,def:8,exp:24,gold:30,emoji:"🗿"},{name:"水妖",hp:66,atk:19,def:4,exp:26,gold:36,emoji:"🧜"},{name:"毒蛙",hp:58,atk:16,def:3,exp:21,gold:18,emoji:"🐸"}],
+ boss:{name:"姥姥的考验·石巨人",hp:360,atk:24,def:10,exp:150,gold:240,emoji:"🗿"},bossLine:"石巨人轰然起身——过不了这一关，就带不走灵儿！"},
+{name:"苏州城",place:"林家堡比武招亲",sky:"#7c5a2c",ground:"#8a7a4a",tile:"🏮",join:2,
+ story:"苏州城比武招亲，月如一鞭惊艳全场。打赢她，才能继续南下的路。",
+ foes:[{name:"江湖混混",hp:95,atk:22,def:7,exp:34,gold:55,emoji:"🦹"},{name:"恶犬",hp:74,atk:24,def:4,exp:30,gold:20,emoji:"🐕"},{name:"飞贼",hp:82,atk:25,def:6,exp:38,gold:80,emoji:"🗡️"}],
+ boss:{name:"林月如·试炼",hp:520,atk:30,def:13,exp:230,gold:380,emoji:"👩"},bossLine:"月如甩开长鞭：「想带灵儿走？先问过我的鞭子！」"},
+{name:"白河村",place:"僵尸出没的村落",sky:"#3d3d5c",ground:"#4a5d4a",tile:"🌾",join:-1,
+ story:"白河村夜夜有僵尸，韩医仙束手无策。村后乱葬岗，阴气冲天。",
+ foes:[{name:"僵尸",hp:140,atk:28,def:10,exp:48,gold:60,emoji:"🧟"},{name:"骷髅兵",hp:115,atk:30,def:8,exp:52,gold:70,emoji:"💀"},{name:"怨灵",hp:100,atk:33,def:5,exp:58,gold:90,emoji:"👻"}],
+ boss:{name:"僵尸王",hp:760,atk:37,def:16,exp:340,gold:520,emoji:"🧟"},bossLine:"棺材板轰然掀开，僵尸王仰天长啸！"},
+{name:"扬州城",place:"繁华街市",sky:"#8c6a3f",ground:"#7d8a5a",tile:"🏯",join:-1,
+ story:"扬州城女飞贼闹得满城风雨，官府悬赏。逍遥一行决定夜探衙门。",
+ foes:[{name:"衙役",hp:165,atk:34,def:14,exp:66,gold:95,emoji:"👮"},{name:"女飞贼",hp:140,atk:39,def:10,exp:78,gold:150,emoji:"🦸"},{name:"恶霸打手",hp:190,atk:36,def:13,exp:70,gold:110,emoji:"🥊"}],
+ boss:{name:"扬州恶霸·姬三娘",hp:1020,atk:44,def:20,exp:480,gold:760,emoji:"💃"},bossLine:"姬三娘冷笑：「江湖规矩，留下买路钱！」"},
+{name:"锁妖塔",place:"蜀山禁地",sky:"#4a2c5c",ground:"#5c4a6b",tile:"🗼",join:3,
+ story:"灵儿被锁入锁妖塔，逍遥与月如闯塔救人。阿奴在塔外接应，一同杀入。",
+ foes:[{name:"塔妖",hp:220,atk:42,def:18,exp:92,gold:130,emoji:"👺"},{name:"剑魂",hp:185,atk:47,def:14,exp:105,gold:160,emoji:"⚔️"},{name:"魔蝠",hp:160,atk:44,def:12,exp:88,gold:110,emoji:"🦇"}],
+ boss:{name:"镇狱明王",hp:1400,atk:52,def:25,exp:680,gold:1000,emoji:"🔥"},bossLine:"镇狱明王睁开双眼：「擅闯锁妖塔者，死！」"},
+{name:"南诏国",place:"大理城外",sky:"#2c6e63",ground:"#3f8a6b",tile:"🌺",join:-1,
+ story:"南诏国水患连年，拜月教蛊惑人心。圣姑指点：先破水魔兽的封印祭坛。",
+ foes:[{name:"拜月教徒",hp:265,atk:50,def:22,exp:125,gold:190,emoji:"🧙"},{name:"水妖将",hp:300,atk:53,def:20,exp:140,gold:220,emoji:"🐙"},{name:"蛊虫群",hp:210,atk:55,def:15,exp:118,gold:150,emoji:"🪲"}],
+ boss:{name:"水魔兽",hp:1900,atk:61,def:30,exp:950,gold:1400,emoji:"🐲"},bossLine:"湖水翻涌，水魔兽八首齐啸，天地变色！"},
+{name:"拜月祭坛",place:"最终决战",sky:"#1c1c3d",ground:"#3d2c4a",tile:"🌙",join:-1,
+ story:"拜月教主妄图以水魔兽之力灭世。逍遥握紧光剑——这一战，为所有人而战。",
+ foes:[{name:"拜月护法",hp:340,atk:60,def:27,exp:170,gold:280,emoji:"🧙"},{name:"魔化石像",hp:390,atk:58,def:32,exp:180,gold:300,emoji:"🗿"},{name:"夜叉",hp:310,atk:65,def:24,exp:190,gold:320,emoji:"👹"}],
+ boss:{name:"拜月教主",hp:2600,atk:72,def:36,exp:1600,gold:3000,emoji:"🌕"},bossLine:"拜月教主张开双臂：「来吧，让你们看看，什么是真正的力量！」"}];
+var SFX_NAMES=["move","encounter","swing","hit","skill","heal","hurt","die","win","levelup","coin","boss","clear","flee","select","save"];
+/* ===== 工具与状态 ===== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function $(id){return document.getElementById(id);}
+var SAVE_KEY="pal2008-save-v1";
+var state={screen:"title",diff:1,seed:1,rng:Math.random,chapter:0,party:[],gold:120,items:{},cleared:[],
+ x:1,y:4,steps:0,kills:0,battles:0,muted:false,paused:false,battle:null,menu:null,shake:0,particles:[],floats:[],log:[],chestTaken:{},turn:0};
+var MAP_W=12,MAP_H=9;
+function rng(){return state.rng();}
+function ri(a,b){return a+Math.floor(rng()*(b-a+1));}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+var AC=null;
+function beep(f,d,type,v){if(state.muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+ var o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;
+ g.gain.setValueAtTime(v||.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.15));
+ o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.15));}catch(e){}}
+function sfx(n){var m={move:[330,.06,"sine",.05],encounter:[196,.3,"sawtooth",.1],swing:[660,.09,"square",.07],hit:[180,.14,"square",.12],
+ skill:[880,.28,"triangle",.12],heal:[1046,.3,"sine",.1],hurt:[140,.2,"sawtooth",.12],die:[98,.45,"sawtooth",.12],
+ win:[784,.4,"triangle",.12],levelup:[1175,.45,"triangle",.13],coin:[1318,.16,"square",.08],boss:[110,.6,"sawtooth",.14],
+ clear:[1568,.6,"triangle",.13],flee:[440,.2,"sine",.08],select:[523,.08,"sine",.07],save:[988,.25,"sine",.09]}[n];
+ if(m)beep(m[0],m[1],m[2],m[3]);}
+function vibrate(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+function burst(x,y,color,n){for(var i=0;i<(n||14);i++)state.particles.push({x:x,y:y,vx:(Math.random()-.5)*5,vy:-Math.random()*4-1,life:26+Math.random()*18,color:color,r:2+Math.random()*3});}
+function floatText(x,y,text,color){state.floats.push({x:x,y:y,text:text,color:color||"#fff",life:46});}
+function log(msg){state.log.push(msg);if(state.log.length>4)state.log.shift();
+ var el=$("log");if(el)el.innerHTML=state.log.join("<br>");}
+function heroAtk(h){return h.atk+WEAPONS[state.chapter].atk;}
+function heroDef(h){return h.def+ARMORS[state.chapter].def;}
+function newHero(idx,lv){var b=HEROES[idx];var h={idx:idx,id:b.id,name:b.name,title:b.title,color:b.color,lv:lv||1,exp:0,
+ maxHp:b.hp,maxMp:b.mp,hp:b.hp,mp:b.mp,atk:b.atk,def:b.def,spd:b.spd,defending:false};
+ for(var i=1;i<h.lv;i++)levelStats(h);h.hp=h.maxHp;h.mp=h.maxMp;return h;}
+function levelStats(h){h.maxHp+=Math.round(16+h.idx*2);h.maxMp+=7;h.atk+=3;h.def+=2;h.spd+=1;}
+function expNeed(lv){return 40+lv*36;}
+function gainExp(h,amt){if(h.hp<=0)return;h.exp+=amt;var up=false;
+ while(h.exp>=expNeed(h.lv)){h.exp-=expNeed(h.lv);h.lv++;levelStats(h);h.hp=Math.min(h.maxHp,h.hp+40);h.mp=Math.min(h.maxMp,h.mp+16);up=true;}
+ if(up){log("<b>"+h.name+"</b> 升级到 "+h.lv+" 级！提升属性，体力与魔法增加。");sfx("levelup");}}
+function saveGame(){try{var data={diff:state.diff,chapter:state.chapter,gold:state.gold,items:state.items,cleared:state.cleared,
+ kills:state.kills,battles:state.battles,muted:state.muted,chestTaken:state.chestTaken,
+ party:state.party.map(function(h){return{idx:h.idx,lv:h.lv,exp:h.exp,hp:h.hp,mp:h.mp};})};
+ localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){}}
+function loadSave(){try{var s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
+function applySave(d){state.diff=d.diff;state.chapter=d.chapter;state.gold=d.gold;state.items=d.items||{};state.cleared=d.cleared||[];
+ state.kills=d.kills||0;state.battles=d.battles||0;state.muted=!!d.muted;state.chestTaken=d.chestTaken||{};
+ state.party=d.party.map(function(p){var h=newHero(p.idx,p.lv);h.exp=p.exp;h.hp=clamp(p.hp,1,h.maxHp);h.mp=clamp(p.mp,0,h.maxMp);return h;});}
+function startGame(diff,seed,fromSave){state.diff=diff;state.seed=seed||20261227;state.rng=mulberry32(state.seed);
+ state.screen="play";state.paused=false;state.battle=null;state.menu=null;state.log=[];state.particles=[];state.floats=[];
+ if(fromSave){var d=loadSave();if(d)applySave(d);}
+ else{state.chapter=0;state.gold=160;state.items={gao:3,cao:1,dan:1};state.cleared=[];state.kills=0;state.battles=0;state.chestTaken={};
+  state.party=[newHero(0,1)];}
+ enterChapter(state.chapter,true);
+ log("<b>"+CHAPTERS[state.chapter].name+"</b>："+CHAPTERS[state.chapter].story);
+ log("方向键移动探索，走到右侧⚔️挑战头目；🏠客栈休息、🛒商店买药、🎁宝箱有惊喜。");
+ hideOverlays();render();saveGame();}
+function enterChapter(ch,quiet){state.chapter=ch;state.x=1;state.y=4;state.steps=0;state.battle=null;state.menu=null;
+ var c=CHAPTERS[ch];
+ if(c.join>=0&&!state.party.some(function(h){return h.idx===c.join;})){
+  var lv=state.party.length?Math.max.apply(null,state.party.map(function(h){return h.lv;})):1;
+  var h=newHero(c.join,Math.max(1,lv));state.party.push(h);
+  if(!quiet)log("<b>"+h.name+"</b> 加入队伍！（"+h.title+"）");}
+ state.party.forEach(function(h){h.hp=Math.max(h.hp,Math.round(h.maxHp*.55));h.mp=Math.max(h.mp,Math.round(h.maxMp*.6));h.defending=false;});
+ if(!quiet){log("<b>第"+(ch+1)+"章 · "+c.name+"</b>："+c.story);
+  log("装备更新：武器「"+WEAPONS[ch].name+"」防具「"+ARMORS[ch].name+"」。");}}
+function tileAt(x,y){if(x===10&&y===4)return"boss";if(x===1&&y===1)return"inn";if(x===1&&y===7)return"shop";
+ if(x===6&&y===1&&!state.chestTaken[state.chapter])return"chest";return"grass";}
+function move(dx,dy){if(state.screen!=="play"||state.paused||state.battle||state.menu)return false;
+ var nx=clamp(state.x+dx,0,MAP_W-1),ny=clamp(state.y+dy,0,MAP_H-1);
+ if(nx===state.x&&ny===state.y)return false;
+ state.x=nx;state.y=ny;state.steps++;sfx("move");
+ var t=tileAt(nx,ny);
+ if(t==="boss"){startBattle(true);}
+ else if(t==="chest"){state.chestTaken[state.chapter]=true;var g=ri(120,260)+state.chapter*60;
+  state.gold+=g;state.items.cao=(state.items.cao||0)+1;log("🎁 打开宝箱：获得金钱 <b>"+g+"</b> 与止血草×1！");sfx("coin");burst(300,150,"#e8b04b",20);saveGame();}
+ else if(t==="inn"){log("🏠 客栈：点下方「客栈休息」可全恢复（"+innPrice()+" 金钱）。");}
+ else if(t==="shop"){log("🛒 商店：点下方「商店」买药品。");}
+ else if(rng()<.16){startBattle(false);}
+ render();return true;}
+function innPrice(){return 40+state.chapter*25;}
+function rest(){if(state.battle)return false;var p=innPrice();
+ if(state.gold<p){log("对不起，钱不够！客栈休息需 "+p+" 金钱。");return false;}
+ state.gold-=p;state.party.forEach(function(h){h.hp=h.maxHp;h.mp=h.maxMp;});
+ log("🏠 在客栈歇了一夜，全员体力真气全满。");sfx("heal");saveGame();render();return true;}
+function buyItem(id){var it=ITEMS.filter(function(i){return i.id===id;})[0];if(!it||state.battle)return false;
+ if(state.gold<it.price){log("对不起，钱不够！「"+it.name+"」需 "+it.price+" 金钱。");return false;}
+ state.gold-=it.price;state.items[id]=(state.items[id]||0)+1;
+ log("🛒 买下「"+it.name+"」（"+it.desc+"），剩余金钱 "+state.gold+"。");sfx("coin");saveGame();render();return true;}
+function applyItem(it,h){if(it.revive){h.hp=h.maxHp;h.mp=h.maxMp;return h.name+" 复活并全满！";}
+ if(h.hp<=0)return null;
+ if(it.full){h.hp=h.maxHp;h.mp=h.maxMp;return h.name+" 体力真气全满！";}
+ if(it.hp){h.hp=Math.min(h.maxHp,h.hp+it.hp);return h.name+" 体力回复 "+it.hp+"。";}
+ if(it.mp){h.mp=Math.min(h.maxMp,h.mp+it.mp);return h.name+" 真气回复 "+it.mp+"。";}return null;}
+function useItemExplore(id,targetIdx){if(state.battle)return false;
+ if(!(state.items[id]>0)){log("现在还没有这种物品。");return false;}
+ var it=ITEMS.filter(function(i){return i.id===id;})[0];
+ var h=state.party[targetIdx||0];if(!h)return false;
+ var r=applyItem(it,h);if(!r){log("该物品不能这样使用。");return false;}
+ state.items[id]--;log("💊 "+r);sfx("heal");saveGame();render();return true;}
+/* ===== 战斗 ===== */
+function makeFoe(base,isBoss){var d=DIFFS[state.diff];
+ return{name:base.name,emoji:base.emoji,boss:!!isBoss,maxHp:Math.round(base.hp*d.hpMul),hp:Math.round(base.hp*d.hpMul),
+ atk:Math.round(base.atk*d.atkMul),def:base.def,exp:base.exp,gold:base.gold};}
+function startBattle(isBoss){var c=CHAPTERS[state.chapter];var foes=[];
+ if(isBoss){foes=[makeFoe(c.boss,true)];log("⚔️ "+c.bossLine);sfx("boss");state.shake=10;}
+ else{var n=ri(1,Math.min(3,1+Math.floor(state.chapter/2)+1));
+  for(var i=0;i<n;i++)foes.push(makeFoe(c.foes[ri(0,c.foes.length-1)],false));
+  log("⚔️ 遭遇 "+foes.map(function(f){return f.name;}).join("、")+"！");sfx("encounter");}
+ state.battles++;state.battle={foes:foes,boss:!!isBoss,turn:0,round:1};
+ state.party.forEach(function(h){h.defending=false;});
+ advanceTurn();render();}
+function aliveParty(){return state.party.filter(function(h){return h.hp>0;});}
+function aliveFoes(){return state.battle?state.battle.foes.filter(function(f){return f.hp>0;}):[];}
+function currentHero(){if(!state.battle)return null;
+ while(state.battle.turn<state.party.length&&state.party[state.battle.turn].hp<=0)state.battle.turn++;
+ return state.battle.turn<state.party.length?state.party[state.battle.turn]:null;}
+function advanceTurn(){currentHero();}
+function heroSkills(h){return HEROES[h.idx].skills.filter(function(s){return h.lv>=s.lv;});}
+function dmgCalc(atk,def,power){var base=Math.max(4,(atk-def*.75)*power);return Math.max(1,Math.round(base*(0.88+rng()*0.28)));}
+function hitFoe(foe,dmg,color){foe.hp=Math.max(0,foe.hp-dmg);state.shake=Math.max(state.shake,5);vibrate(25);
+ var i=state.battle.foes.indexOf(foe);burst(360+i*70,150,color||"#e8b04b",16);
+ floatText(360+i*70,110,"-"+dmg,"#ffd166");
+ if(foe.hp<=0){state.kills++;log("💥 <b>"+foe.name+"</b> 被击倒！");sfx("die");burst(360+i*70,150,"#e4572e",26);}}
+function battleAction(type,idx){var b=state.battle;if(!b||state.paused)return false;
+ var h=currentHero();if(!h)return false;
+ var foes=aliveFoes();if(!foes.length)return false;
+ h.defending=false;
+ if(type==="attack"){var f=foes[0];var d=dmgCalc(heroAtk(h),f.def,1);
+  log("🗡️ <b>"+h.name+"</b> 挥剑攻向 "+f.name+"，造成 "+d+" 点伤害。");sfx("swing");hitFoe(f,d,h.color);}
+ else if(type==="skill"){var s=heroSkills(h)[idx];if(!s)return false;
+  if(h.mp<s.mp){log("魔法值不够，不能使用「"+s.name+"」。");return false;}
+  h.mp-=s.mp;sfx("skill");
+  if(s.all){log("✨ <b>"+h.name+"</b> 施展全体仙术「"+s.name+"」！");
+   foes.slice().forEach(function(f){var d=dmgCalc(heroAtk(h)+h.lv*2,f.def,s.power);hitFoe(f,d,"#4cc9f0");log("　"+f.name+" 受到 "+d+" 点"+s.elem+"系伤害。");});}
+  else{var f2=foes[0];var d2=dmgCalc(heroAtk(h)+h.lv*2,f2.def,s.power);
+   log("✨ <b>"+h.name+"</b> 施展「"+s.name+"」，"+f2.name+" 受到 "+d2+" 点"+s.elem+"系伤害。");hitFoe(f2,d2,"#4cc9f0");}}
+ else if(type==="item"){var it=ITEMS[idx];if(!it||!(state.items[it.id]>0)){log("现在还没有这种物品。");return false;}
+  var target=state.party.filter(function(p){return it.revive?p.hp<=0:(p.hp>0&&p.hp<p.maxHp*.75);})[0]||h;
+  var r=applyItem(it,target);if(!r){log("该物品不能这样使用。");return false;}
+  state.items[it.id]--;log("💊 <b>"+h.name+"</b> 使用「"+it.name+"」："+r);sfx("heal");burst(120,220,"#57cc99",16);}
+ else if(type==="defend"){h.defending=true;h.mp=Math.min(h.maxMp,h.mp+6);
+  log("🛡️ <b>"+h.name+"</b> 防御姿态，真气回复 6。");sfx("select");}
+ else if(type==="flee"){if(b.boss){log("头目战不能逃跑！");return false;}
+  if(rng()<.75){log("🏃 成功逃跑！");sfx("flee");state.battle=null;state.menu=null;saveGame();render();return true;}
+  log("🏃 没能逃掉！");}
+ else return false;
+ b.turn++;
+ if(aliveFoes().length===0){winBattle();render();return true;}
+ if(!currentHero()){enemyPhase();}
+ render();return true;}
+function enemyPhase(){var b=state.battle;if(!b)return;
+ aliveFoes().forEach(function(f){var targets=aliveParty();if(!targets.length)return;
+  var t=targets[ri(0,targets.length-1)];
+  var d=dmgCalc(f.atk,heroDef(t),1);if(t.defending)d=Math.max(1,Math.round(d*.4));
+  t.hp=Math.max(0,t.hp-d);state.shake=Math.max(state.shake,6);vibrate(40);
+  burst(110,220,"#e4572e",12);floatText(110,180,"-"+d,"#ff8a5c");
+  log("👹 "+f.name+" 攻击 <b>"+t.name+"</b>，造成 "+d+" 点伤害。");sfx("hurt");
+  if(t.hp<=0)log("💔 <b>"+t.name+"</b> 倒下了！");});
+ state.party.forEach(function(h){h.defending=false;});
+ if(aliveParty().length===0){loseBattle();return;}
+ b.turn=0;b.round++;advanceTurn();}
+function winBattle(){var b=state.battle;var exp=0,gold=0;
+ b.foes.forEach(function(f){exp+=f.exp;gold+=f.gold;});
+ exp=Math.round(exp*DIFFS[state.diff].expMul);state.gold+=gold;
+ log("🏆 战斗胜利！每人获得经验 "+exp+"，获得金钱 "+gold+"。");sfx("win");
+ state.party.forEach(function(h){gainExp(h,exp);});
+ var wasBoss=b.boss;state.battle=null;state.menu=null;
+ if(wasBoss){var ch=state.chapter;
+  if(state.cleared.indexOf(ch)<0)state.cleared.push(ch);
+  log("🎉 <b>"+CHAPTERS[ch].name+"</b> 头目击破！");
+  if(ch>=CHAPTERS.length-1){winGame();saveGame();return;}
+  state.party.forEach(function(h){h.lv+=1;levelStats(h);h.hp=Math.min(h.maxHp,h.hp+Math.round(h.maxHp*.5));h.mp=h.maxMp;});
+  log("全员等级+1，真气回满，前往下一章。");sfx("clear");
+  enterChapter(ch+1,false);}
+ saveGame();}
+function loseBattle(){state.battle=null;state.menu=null;sfx("die");state.shake=12;
+ log("💔 战斗失败……在客栈醒来，损失部分金钱，重新开始本章探索。");
+ state.gold=Math.max(0,state.gold-Math.round(state.gold*.15));
+ state.party.forEach(function(h){h.hp=h.maxHp;h.mp=h.maxMp;});
+ state.x=1;state.y=4;saveGame();render();}
+function winGame(){state.screen="win";sfx("clear");burst(264,180,"#e8b04b",60);
+ $("endTitle").innerHTML="御剑<span class='gold'>归来</span>";
+ $("endText").textContent="拜月教主倒下，水魔兽重归封印。逍遥与伙伴们望着南诏的朝阳——江湖路远，后会有期。共战斗 "+state.battles+" 场，击倒敌人 "+state.kills+" 个，难度「"+DIFFS[state.diff].name+"」。";
+ $("ovEnd").classList.add("on");}
+function completion(){return Math.round(state.cleared.length/CHAPTERS.length*100);}
+/* ===== 渲染 ===== */
+var cv=$("cv"),ctx=cv&&cv.getContext?cv.getContext("2d"):null;
+function hideOverlays(){["ovTitle","ovInfo","ovPause","ovEnd"].forEach(function(id){var e=$(id);if(e)e.classList.remove("on");});}
+function drawFigure(x,y,color,emoji,scale,dead){ctx.save();ctx.globalAlpha=dead?.35:1;
+ ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x,y+34*scale,20*scale,6*scale,0,0,7);ctx.fill();
+ var g=ctx.createLinearGradient(x,y-30*scale,x,y+34*scale);g.addColorStop(0,color);g.addColorStop(1,"#16222e");
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y-26*scale);ctx.lineTo(x+18*scale,y+34*scale);ctx.lineTo(x-18*scale,y+34*scale);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#f6d7b0";ctx.beginPath();ctx.arc(x,y-34*scale,11*scale,0,7);ctx.fill();
+ ctx.fillStyle="#2b2118";ctx.beginPath();ctx.arc(x,y-38*scale,11*scale,Math.PI,0);ctx.fill();
+ ctx.font=Math.round(20*scale)+"px serif";ctx.textAlign="center";ctx.fillText(emoji,x+20*scale,y-18*scale);
+ ctx.restore();}
+function draw(){if(!ctx)return;var c=CHAPTERS[state.chapter];
+ ctx.save();if(state.shake>0){ctx.translate((Math.random()-.5)*state.shake,(Math.random()-.5)*state.shake);state.shake*=.82;if(state.shake<.4)state.shake=0;}
+ var sky=ctx.createLinearGradient(0,0,0,396);sky.addColorStop(0,c.sky);sky.addColorStop(.55,c.ground);sky.addColorStop(1,"#14202a");
+ ctx.fillStyle=sky;ctx.fillRect(-14,-14,556,424);
+ ctx.fillStyle="rgba(255,244,214,.9)";ctx.beginPath();ctx.arc(462,52,26,0,7);ctx.fill();
+ ctx.fillStyle="rgba(255,255,255,.16)";
+ for(var i=0;i<5;i++){ctx.beginPath();ctx.ellipse(70+i*105,44+(i%2)*26,44,13,0,0,7);ctx.fill();}
+ if(state.battle){drawBattle(c);}else{drawMap(c);}
+ state.particles=state.particles.filter(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.16;p.life--;
+  ctx.globalAlpha=Math.max(0,p.life/40);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();return p.life>0;});
+ ctx.globalAlpha=1;ctx.textAlign="center";
+ state.floats=state.floats.filter(function(f){f.y-=1.1;f.life--;ctx.globalAlpha=Math.max(0,f.life/46);
+  ctx.font="bold 19px sans-serif";ctx.fillStyle=f.color;ctx.strokeStyle="rgba(0,0,0,.6)";ctx.lineWidth=3;
+  ctx.strokeText(f.text,f.x,f.y);ctx.fillText(f.text,f.x,f.y);return f.life>0;});
+ ctx.globalAlpha=1;ctx.restore();}
+function drawMap(c){var tw=44,th=40,ox=0,oy=18;
+ ctx.font="15px serif";ctx.textAlign="center";
+ for(var y=0;y<MAP_H;y++)for(var x=0;x<MAP_W;x++){
+  ctx.fillStyle=(x+y)%2?"rgba(255,255,255,.055)":"rgba(0,0,0,.07)";
+  ctx.fillRect(ox+x*tw+1,oy+y*th+1,tw-2,th-2);
+  var t=tileAt(x,y);
+  if(t==="boss")ctx.fillText("⚔️",ox+x*tw+22,oy+y*th+27);
+  else if(t==="inn")ctx.fillText("🏠",ox+x*tw+22,oy+y*th+27);
+  else if(t==="shop")ctx.fillText("🛒",ox+x*tw+22,oy+y*th+27);
+  else if(t==="chest")ctx.fillText("🎁",ox+x*tw+22,oy+y*th+27);
+  else if((x*7+y*13+state.chapter)%9===0)ctx.fillText(c.tile,ox+x*tw+22,oy+y*th+27);}
+ var px=ox+state.x*tw+22,py=oy+state.y*th+22;
+ ctx.strokeStyle="#e8b04b";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(px,py,19,0,7);ctx.stroke();
+ drawFigure(px,py+6,state.party[0]?state.party[0].color:"#e8b04b","🗡️",.62,false);
+ ctx.fillStyle="rgba(8,16,24,.72)";ctx.fillRect(10,368,508,22);
+ ctx.fillStyle="#f2ead8";ctx.font="13px sans-serif";ctx.textAlign="left";
+ ctx.fillText(c.name+" · "+c.place+"　队伍 "+state.party.length+" 人　已通 "+state.cleared.length+"/8 章",18,383);}
+function drawBattle(c){ctx.fillStyle="rgba(10,18,26,.45)";ctx.fillRect(0,250,528,146);
+ state.party.forEach(function(h,i){var x=78+i*62,y=252+(i%2)*36;
+  if(currentHero()===h){ctx.strokeStyle="#e8b04b";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y-6,42,0,7);ctx.stroke();}
+  drawFigure(x,y,h.color,["🗡️","🪷","🎀","🦋"][h.idx],1,h.hp<=0);
+  ctx.fillStyle="#fff";ctx.font="13px sans-serif";ctx.textAlign="center";ctx.fillText(h.name,x,y+56);});
+ state.battle.foes.forEach(function(f,i){var x=360+i*72,y=210+(i%2)*44;
+  ctx.font=(f.boss?64:48)+"px serif";ctx.textAlign="center";ctx.globalAlpha=f.hp>0?1:.3;
+  ctx.fillText(f.emoji,x,y);ctx.globalAlpha=1;
+  ctx.fillStyle="#fff";ctx.font="13px sans-serif";ctx.fillText(f.name,x,y+30);
+  ctx.fillStyle="#0b141c";ctx.fillRect(x-34,y+36,68,8);
+  ctx.fillStyle=f.boss?"#e4572e":"#57cc99";ctx.fillRect(x-34,y+36,68*clamp(f.hp/f.maxHp,0,1),8);});
+ ctx.fillStyle="rgba(8,16,24,.72)";ctx.fillRect(10,368,508,22);
+ ctx.fillStyle="#f2ead8";ctx.font="13px sans-serif";ctx.textAlign="left";
+ var h=currentHero();
+ ctx.fillText(state.battle.boss?"头目战":"遇敌战"+"　第 "+state.battle.round+" 回合"+(h?"　轮到 "+h.name+" 行动":""),18,383);}
+function render(){draw();
+ $("hudChapter").textContent="第"+(state.chapter+1)+"章 "+CHAPTERS[state.chapter].name;
+ $("hudGold").textContent="金钱 "+state.gold;
+ $("hudDiff").textContent=DIFFS[state.diff].name;
+ $("btnMute").textContent=state.muted?"🔇":"🔊";
+ var cur=currentHero();
+ $("party").innerHTML=state.party.map(function(h){
+  return "<div class='mem"+(cur===h?" act":"")+(h.hp<=0?" dead":"")+"'><span class='nm' style='color:"+h.color+"'>"+h.name+"</span> Lv"+h.lv+
+  "<div class='bar hp'><i style='width:"+clamp(h.hp/h.maxHp*100,0,100)+"%'></i></div>体力 "+Math.ceil(h.hp)+"/"+h.maxHp+
+  "<div class='bar mp'><i style='width:"+clamp(h.mp/h.maxMp*100,0,100)+"%'></i></div>真气 "+Math.floor(h.mp)+"/"+h.maxMp+
+  "<br>攻 "+heroAtk(h)+" 防 "+heroDef(h)+"</div>";}).join("");
+ renderActions();}
+function btn(label,fn,cls,dis){var b=document.createElement("button");b.textContent=label;if(cls)b.className=cls;
+ if(dis)b.disabled=true;b.onclick=function(){sfx("select");fn();};return b;}
+function renderActions(){var box=$("actions");if(!box)return;box.innerHTML="";
+ if(state.screen!=="play")return;
+ if(state.battle){var h=currentHero();if(!h)return;
+  if(state.menu==="skill"){heroSkills(h).forEach(function(s,i){
+    box.appendChild(btn(s.name+"（真气"+s.mp+(s.all?"·全体":"")+"）",function(){state.menu=null;battleAction("skill",i);},"",h.mp<s.mp));});
+   box.appendChild(btn("↩ 返回",function(){state.menu=null;render();}));return;}
+  if(state.menu==="item"){ITEMS.forEach(function(it,i){var n=state.items[it.id]||0;
+    box.appendChild(btn(it.name+"×"+n+" "+it.desc,function(){state.menu=null;battleAction("item",i);},"",n<=0));});
+   box.appendChild(btn("↩ 返回",function(){state.menu=null;render();}));return;}
+  box.appendChild(btn("🗡️ 攻击",function(){battleAction("attack");},"main"));
+  box.appendChild(btn("✨ 仙术",function(){state.menu="skill";render();}));
+  box.appendChild(btn("💊 物品",function(){state.menu="item";render();}));
+  box.appendChild(btn("🛡️ 防御",function(){battleAction("defend");}));
+  box.appendChild(btn("🏃 逃跑",function(){battleAction("flee");},"",state.battle.boss));
+  return;}
+ if(state.menu==="shop"){ITEMS.forEach(function(it){
+   box.appendChild(btn(it.name+" "+it.price+"金 "+it.desc+"（有"+(state.items[it.id]||0)+"）",function(){buyItem(it.id);},"",state.gold<it.price));});
+  box.appendChild(btn("↩ 离开商店",function(){state.menu=null;render();}));return;}
+ if(state.menu==="item"){ITEMS.forEach(function(it){var n=state.items[it.id]||0;
+   box.appendChild(btn(it.name+"×"+n+" "+it.desc,function(){
+     var t=state.party.filter(function(p){return it.revive?p.hp<=0:(p.hp>0&&p.hp<p.maxHp);})[0];
+     if(t)useItemExplore(it.id,state.party.indexOf(t));else log("没有需要使用的人。");render();},"",n<=0));});
+  box.appendChild(btn("↩ 返回",function(){state.menu=null;render();}));return;}
+ if(state.menu==="status"){log(state.party.map(function(h){return "<b>"+h.name+"</b> Lv"+h.lv+" "+h.title+"｜武器 "+WEAPONS[state.chapter].name+"｜防具 "+ARMORS[state.chapter].name+"｜仙术 "+heroSkills(h).map(function(s){return s.name;}).join("、");}).join("<br>"));
+  state.menu=null;}
+ box.appendChild(btn("⚔️ 前往头目",function(){log("走到地图右侧 ⚔️ 处挑战本章头目「"+CHAPTERS[state.chapter].boss.name+"」。");},"main"));
+ box.appendChild(btn("🏠 客栈休息 "+innPrice()+"金",function(){rest();}));
+ box.appendChild(btn("🛒 商店",function(){state.menu="shop";render();}));
+ box.appendChild(btn("💊 物品",function(){state.menu="item";render();}));
+ box.appendChild(btn("📜 状态/仙术",function(){state.menu="status";render();}));
+ box.appendChild(btn("💾 储存进度",function(){saveGame();log("储存成功。");sfx("save");}));}
+function loop(){draw();if(typeof requestAnimationFrame==="function")requestAnimationFrame(loop);}
+/* ===== 输入与界面 ===== */
+var TUTORIAL="<p>🎯 <b>目标</b>：走完八章——余杭镇、仙灵岛、苏州城、白河村、扬州城、锁妖塔、南诏国、拜月祭坛，击破每章头目，决战拜月教主。</p>"+
+"<p>🧭 <b>探索</b>：触屏方向键或键盘方向键 / 数字键 2上 4左 6右 8下 移动。草地可能遇敌；🏠客栈休息全恢复，🛒商店买药，🎁宝箱拿金钱，右侧⚔️是头目。</p>"+
+"<p>⚔️ <b>战斗</b>：回合制，队员依次行动——攻击、仙术（耗真气，有单体/全体）、物品、防御（减伤+回真气）、逃跑（头目战不可逃）。</p>"+
+"<p>✨ <b>仙术</b>：逍遥御剑术/万剑诀/剑神，灵儿风咒/冰咒/风雪冰天，月如炎咒/雷咒/火神，阿奴三尸咒/万蛊蚀天/雷神，升级解锁。</p>"+
+"<p>🗡️ <b>装备</b>：武器木剑→玄铁剑→双龙剑→龙泉剑→七星剑→太极剑→无尘剑→光剑，逐章自动更新；防具同理。</p>"+
+"<p>💾 自动存档，P 暂停，M 静音。打不过就回客栈休息、商店补药，或在草地练级。</p>";
+var ABOUT="<p>复刻自 Java 手机版《仙剑奇侠传-2008》（原版 JAR：MIDlet-Name pal，softstarmobile，大宇）。</p>"+
+"<p>仙术、物品、武器、防具名单据原版 data.pak 实证；菜单与属性口径据原版文案（角色/物品/仙术/装备/状态、体力/真气/攻击力/防御/身法/灵力）。</p>"+
+"<p>章节布局、敌人配置、剧情梗概与数值原创补齐，未照搬原版精灵与数据表，不冒充原版数据。</p>"+
+"<p>单文件 HTML，断网可玩，自动存档。作者：豆包。</p>";
+function showInfo(title,html){$("infoTitle").textContent=title;$("infoBody").innerHTML=html;$("ovInfo").classList.add("on");}
+function refreshContinue(){var d=loadSave();var b=$("btnContinue");
+ if(d&&d.party&&d.party.length){b.style.display="";b.textContent="读取进度（第"+(d.chapter+1)+"章 "+CHAPTERS[d.chapter].name+"）";}
+ else b.style.display="none";}
+function bindUI(){
+ document.querySelectorAll("#diffRow button").forEach(function(b){b.onclick=function(){
+  state.diff=+b.getAttribute("data-diff");
+  document.querySelectorAll("#diffRow button").forEach(function(x){x.classList.toggle("sel",x===b);});sfx("select");};});
+ $("btnStart").onclick=function(){startGame(state.diff,Date.now()%100000000,false);};
+ $("btnContinue").onclick=function(){var d=loadSave();startGame(d?d.diff:1,Date.now()%100000000,true);};
+ $("btnTutorial").onclick=function(){showInfo("游戏帮助",TUTORIAL);};
+ $("btnAbout").onclick=function(){showInfo("关于",ABOUT);};
+ $("btnHelp").onclick=function(){showInfo("游戏帮助",TUTORIAL);};
+ $("btnInfoClose").onclick=function(){$("ovInfo").classList.remove("on");};
+ $("btnPause").onclick=function(){if(state.screen!=="play")return;state.paused=true;
+  $("pauseText").textContent="第"+(state.chapter+1)+"章 "+CHAPTERS[state.chapter].name+" · 金钱 "+state.gold+" · 已通 "+state.cleared.length+"/8 章";
+  $("ovPause").classList.add("on");};
+ $("btnResume").onclick=function(){state.paused=false;$("ovPause").classList.remove("on");render();};
+ $("btnSaveQuit").onclick=function(){saveGame();log("储存成功。");sfx("save");state.paused=false;$("ovPause").classList.remove("on");render();};
+ $("btnToTitle").onclick=function(){saveGame();state.paused=false;state.screen="title";hideOverlays();$("ovTitle").classList.add("on");refreshContinue();render();};
+ $("btnAgain").onclick=function(){hideOverlays();startGame(state.diff,Date.now()%100000000,false);};
+ $("btnEndTitle").onclick=function(){state.screen="title";hideOverlays();$("ovTitle").classList.add("on");refreshContinue();render();};
+ $("btnMute").onclick=function(){state.muted=!state.muted;render();};
+ document.querySelectorAll("#pad button").forEach(function(b){b.onclick=function(){padKey(b.getAttribute("data-k"));};});
+ document.addEventListener("keydown",function(e){var k=(e.key||"").toLowerCase();
+  if(k==="arrowup"||k==="w"||k==="2")move(0,-1);
+  else if(k==="arrowdown"||k==="s"||k==="8")move(0,1);
+  else if(k==="arrowleft"||k==="a"||k==="4")move(-1,0);
+  else if(k==="arrowright"||k==="d"||k==="6")move(1,0);
+  else if(k==="1")move(-1,-1);else if(k==="3")move(1,-1);
+  else if(k==="7")move(-1,1);else if(k==="9")move(1,1);
+  else if(k==="p")$("btnPause").onclick();
+  else if(k==="m"){state.muted=!state.muted;render();}
+  else if(k===" "||k==="enter")padKey("ok");
+  if(k.indexOf("arrow")===0&&e.preventDefault)e.preventDefault();});}
+function padKey(k){if(k==="up")move(0,-1);else if(k==="down")move(0,1);
+ else if(k==="left")move(-1,0);else if(k==="right")move(1,0);
+ else if(k==="ok"){var t=tileAt(state.x,state.y);
+  if(t==="inn")rest();else if(t==="shop"){state.menu="shop";render();}
+  else log("当前位置："+CHAPTERS[state.chapter].name+"（"+state.x+","+state.y+"）。走到 ⚔️ 挑战头目。");}}
+bindUI();refreshContinue();
+state.party=[newHero(0,1)];render();
+if(typeof requestAnimationFrame==="function")requestAnimationFrame(loop);
+window.__PAL={state:state,CHAPTERS:CHAPTERS,HEROES:HEROES,WEAPONS:WEAPONS,ARMORS:ARMORS,ITEMS:ITEMS,DIFFS:DIFFS,
+ SFX_NAMES:SFX_NAMES,startGame:startGame,move:move,battleAction:battleAction,buyItem:buyItem,rest:rest,
+ useItemExplore:useItemExplore,heroSkills:heroSkills,currentHero:currentHero,aliveFoes:aliveFoes,
+ completion:completion,tileAt:tileAt,save:loadSave};
+</script>
+</body>
+</html>
