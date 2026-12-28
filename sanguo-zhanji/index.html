@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>三国战记 · 吕布传</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#160b08;color:#f5e6c8;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#wrap{max-width:980px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
+#hud{display:flex;gap:8px;align-items:center;padding:6px 10px;background:linear-gradient(180deg,#3a1408,#241005);font-size:13px;flex-wrap:wrap}
+#hud b{color:#ffd23f}.bar{width:150px;height:12px;background:#0008;border:1px solid #ffd23f88;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#c0392b,#e74c3c);transition:width .15s}
+.bar.rage{width:100px}.bar.rage i{background:linear-gradient(90deg,#f39c12,#ffd23f)}
+button{cursor:pointer;border:1px solid #ffd23f99;background:linear-gradient(180deg,#7b2d0e,#521c06);color:#ffe9b0;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:700;min-height:48px}
+button:active{transform:scale(.96)}button:disabled{opacity:.45}
+#stage{position:relative;flex:1;min-height:0}
+canvas{width:100%;height:100%;display:block;background:#2b1608}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,4,2,.72);z-index:20;padding:12px}
+.overlay.on{display:flex}
+.card{background:linear-gradient(180deg,#3d1a0a,#221005);border:2px solid #c9973f;border-radius:16px;padding:18px;max-width:640px;width:100%;max-height:92%;overflow:auto;box-shadow:0 12px 40px #000c;text-align:center}
+.card h1{margin:4px 0;font-size:34px;letter-spacing:6px;color:#ffd23f;text-shadow:0 3px 0 #7b2d0e}
+.card h2{color:#ffd23f;margin:6px 0}.card p{line-height:1.65;text-align:left}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.menu button{font-size:17px;padding:13px}
+.list{text-align:left}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #ffffff22}
+.row small{display:block;color:#d8b98a}.row button{min-height:48px;white-space:nowrap}
+#touch{display:flex;justify-content:space-between;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#1c0d05;gap:8px}
+.pad{display:grid;grid-template-columns:56px 56px 56px;grid-template-rows:52px 52px;gap:4px}
+.pad button,.acts button{padding:0;font-size:16px;border-radius:14px}
+.acts{display:grid;grid-template-columns:64px 64px 64px;grid-template-rows:52px 52px;gap:4px}
+.acts .big{background:linear-gradient(180deg,#b03a12,#7b1d05);font-size:20px}
+#toast{position:fixed;left:50%;bottom:150px;transform:translate(-50%,16px);background:linear-gradient(90deg,#7b2d0e,#b03a12);color:#fff;font-weight:700;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+select{background:#521c06;color:#ffe9b0;border:1px solid #ffd23f99;border-radius:8px;padding:10px;font-size:15px;min-height:48px}
+@media(max-width:560px){.card h1{font-size:26px}.bar{width:96px}.pad{grid-template-columns:50px 50px 50px}.acts{grid-template-columns:56px 56px 56px}}
+</style></head><body>
+<div id="wrap">
+<div id="hud"><b>三国战记</b><span id="hChap">吕布传</span><div class="bar"><i id="hHp" style="width:100%"></i></div><span id="hHpT"></span>
+<div class="bar rage"><i id="hRage" style="width:0%"></i></div><span id="hDan">霸气丹×0</span><span id="hRes"></span>
+<button id="btnPause" style="min-height:40px;padding:4px 12px">暂停</button><button id="btnMute" style="min-height:40px;padding:4px 12px">音效开</button></div>
+<div id="stage"><canvas id="cv" width="960" height="540"></canvas>
+
+<div class="overlay on" id="ovTitle"><div class="card">
+<div style="font-size:44px">🐎</div><h1>三国战记</h1><p style="text-align:center">人中吕布 · 马中赤兔<br>八章战役：董卓试炼 → 镇压反兵 → 虎牢关 → 常山劫粮 → 决裂董卓 → 猫鼠袁绍 → 佯攻曹操 → 决战曹操</p>
+<p style="text-align:center">难度 <select id="selDiff"><option value="0">简单</option><option value="1" selected>普通</option><option value="2">困难</option></select>
+<label><input type="checkbox" id="chkChallenge"> 任务挑战（更难、回报更大）</label></p>
+<div class="menu">
+<button id="btnStart">⚔️ 开始战役</button><button id="btnChapters">📜 选择章节</button>
+<button id="btnForge">🔨 打造装备</button><button id="btnShop">🏺 宝库兑换</button>
+<button id="btnTutorial">📖 教程</button><button id="btnAbout">ℹ️ 关于</button>
+</div><p id="titleInfo" style="text-align:center"></p></div></div>
+
+<div class="overlay" id="ovList"><div class="card"><h2 id="listTitle"></h2><div class="list" id="listBody"></div>
+<div class="menu"><button id="btnListBack">返回</button></div></div></div>
+
+<div class="overlay" id="ovText"><div class="card"><h2 id="textTitle"></h2><div id="textBody"></div>
+<div class="menu"><button id="btnTextBack">知道了</button></div></div></div>
+
+<div class="overlay" id="ovPause"><div class="card"><h2>⏸️ 已暂停</h2><p style="text-align:center">吕布按戟而立，敌军也不敢妄动。</p>
+<div class="menu"><button id="btnResume">继续战斗</button><button id="btnQuit">回主菜单</button></div></div></div>
+
+<div class="overlay" id="ovEnd"><div class="card"><h2 id="endTitle"></h2><div id="endBody"></div>
+<div class="menu"><button id="btnNext">下一章 →</button><button id="btnEndBack">回主菜单</button></div></div></div>
+</div>
+
+<div id="touch">
+<div class="pad"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
+<div class="acts"><button data-a="skill7">7 技能</button><button data-a="skill9">9 技能</button><button data-a="qimen">0 奇门</button>
+<button data-a="potion">* 喝药</button><button data-a="horse"># 赤兔</button><button class="big" data-a="attack">攻 5</button></div>
+</div></div><div id="toast"></div>
+<script>
+"use strict";
+/* ===== 原版实证数据（goods.bin / o.class / script） ===== */
+var WEAPONS=[["木戟",50,90,[["檀木",5]]],["铁戟",100,80,[["铁",5]]],["交刃戟",120,70,[["檀木",5],["铁",5]]],
+["削铁十字戟",160,50,[["钢",4]]],["旋风十字戟",200,40,[["精钢",4]]],["方天画戟",230,30,[["百炼钢",4]]],
+["鬼神戟",250,20,[["神铁",6]]],["飞将戟",300,15,[["玄铁",6]]],["大蛇相咬戟",330,10,[["神铁",6],["玄铁",6]]],
+["狮子天升戟",360,5,[["乌钢",3],["百年乌钢",2],["千年乌钢",1]]],["无双方天戟",500,0,[]]];
+var ARMORS=[["布衣",2,90,[["麻线",5]]],["毛衣",3,80,[["毛线",5]]],["皮袄",4,70,[["麻线",5],["毛线",5]]],
+["赤铁甲",5,50,[["赤铁",4]]],["青铜甲",6,40,[["青铜",4]]],["亮银甲",8,30,[["亮银",4]]],
+["黄金甲",9,20,[["黄金",6]]],["破军铠",12,15,[["白金",6]]],["霸王铠",15,10,[["黄金",6],["白金",6]]],
+["兽面连环铠",18,5,[["神钢",3],["百年神钢",2],["千年神钢",1]]],["龙魂皇极甲",30,0,[]]];
+var FOODS=[["包子",20,20],["咸鱼",50,45],["猪腿",90,80]];
+var SKILLS={foot7:{name:"白虎獠牙",cost:1,desc:"护体技能，不影响移动攻击"},
+foot9:{name:"朱雀烈焰",cost:2,desc:"放烈焰鸟攻击前方敌人"},
+horse7:{name:"青龙狂雷",cost:2,desc:"骑马技能，全屏雷电"},
+horse9:{name:"玄武流星",cost:2,desc:"骑马技能，落石流星雨"},
+qimen:{name:"奇门遁甲",cost:3,desc:"全屏秒杀，首领级人物除外"}};
+var CHAPTERS=[
+{name:"董卓试炼",sub:"义父考校武艺",hue:28,lv:2,waves:[4,5],boss:{name:"精英刀兵头目",hp:900,atk:14,kind:"chief"},intro:"董卓：消灭所有士兵，然后回来向我报告！"},
+{name:"镇压反兵",sub:"士兵造反，宝库兑换武勋",hue:200,lv:3,waves:[5,6,6],boss:{name:"刀兵头目",hp:1300,atk:17,kind:"chief"},intro:"任务官：那些士兵造反了，准备推翻董卓大人的政权！"},
+{name:"虎牢关战袁绍",sub:"貂蝉被送上战场",hue:0,lv:4,waves:[6,7],boss:{name:"袁绍",hp:1900,atk:19,kind:"yuanshao"},intro:"袁绍：你……就是吕布？吕布：正是！"},
+{name:"常山劫粮",sub:"截断袁绍粮草",hue:110,lv:5,waves:[6,7,7],boss:{name:"肥肥头目",hp:2300,atk:22,kind:"chief"},intro:"任务官：袁绍的粮草队会经过常山，杀掉押送粮草的肥肥头目！"},
+{name:"决裂董卓",sub:"貂蝉被带走",hue:265,lv:6,waves:[7,8],boss:{name:"董卓",hp:3000,atk:26,kind:"dongzhuo"},intro:"吕布：今天我要与董卓做个了断。貂蝉：奉先大人一定要小心。"},
+{name:"猫捉老鼠",sub:"袁绍恢复元气",hue:35,lv:7,waves:[7,8,8],boss:{name:"袁绍",hp:3500,atk:28,kind:"yuanshao"},intro:"吕布：猫捉老鼠的游戏我玩够了，今天送你上路吧。"},
+{name:"佯攻曹操",sub:"探曹操底细，直捣黄龙",hue:220,lv:8,waves:[8,8,9],boss:{name:"曹军精兵统领",hp:4100,atk:31,kind:"chief"},intro:"吕布：这次一定要摸清曹操的底细！"},
+{name:"决战曹操",sub:"扫平中原，统一北方",hue:340,lv:9,waves:[8,9],boss:{name:"曹操",hp:5200,atk:35,kind:"caocao"},intro:"曹操：你不是我的对手，吕布啊，你就觉悟吧。"}];
+var DIFFS=[{name:"简单",hp:.7,atk:.65,reward:.8},{name:"普通",hp:1,atk:1,reward:1},{name:"困难",hp:1.35,atk:1.3,reward:1.6}];
+var ACHIEVEMENTS=[["初露锋芒","通关第1章",50],["虎牢扬威","击败袁绍（第3章）",100],["劫粮功臣","通关常山劫粮",100],
+["诛除国贼","击败董卓",200],["天下无双","通关全部八章",500],["神兵利器","打造出方天画戟或更好",150],
+["奇门遁甲","施放一次奇门遁甲",100],["赤兔飞将","骑赤兔马通关一章",100],["挑战者","完成一次任务挑战",200],
+["天下第一","集齐无双方天戟与龙魂皇极甲",1000]];
+function rng(seed){var a=seed>>>0||1;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function newProfile(){return{lv:1,exp:0,gold:200,wuxun:0,weapon:0,armor:0,ownedW:[0],ownedA:[0],mats:{},foods:[3,1,0],
+horse:false,cleared:{},ratings:{},ach:{},skillLv:{foot7:1,foot9:1,horse7:1,horse9:1,qimen:1},skillUse:{},
+lingzhi:0,keys:[0,0,0],chests:[0,0,0],gift:false,challengeDone:false};}
+var MAT_BY_LV={2:["麻线","毛线","檀木","铁"],3:["麻线","毛线","檀木","铁"],4:["钢","精钢","百炼钢","赤铁","青铜","亮银"],
+5:["钢","精钢","百炼钢","赤铁","青铜","亮银"],6:["玄铁","神铁","黄金","白金"],7:["玄铁","神铁","黄金","白金"],
+8:["玄铁","神铁","黄金","白金"],9:["乌钢","百年乌钢","千年乌钢","百年神钢","千年神钢"]};
+function playerStats(p){return{maxHp:650+(p.lv-1)*90,atk:WEAPONS[p.weapon][1]*(1+(p.lv-1)*.06),def:ARMORS[p.armor][1]};}
+function createRun(p,chap,diff,challenge,seed){
+ var c=CHAPTERS[chap],d=DIFFS[diff],st=playerStats(p),r=rng(seed||12345);
+ var s={p:p,chap:chap,diff:diff,challenge:!!challenge,r:r,tick:0,time:0,wave:-1,enemies:[],drops:[],fx:[],
+ x:18,y:15,face:1,hp:st.maxHp,maxHp:st.maxHp,atk:st.atk,def:st.def,rage:0,dan:1,combo:0,comboT:0,
+ atkCd:0,hurtCd:0,shield:0,horseOn:false,horseAvail:p.horse||chap>=2,kills:0,goldGot:0,expGot:0,matsGot:{},
+ state:"fight",bossSpawned:false,usedQimen:false,rodeHorse:false,msg:"",msgT:0,shake:0,flash:0};
+ s.hpMul=d.hp*(challenge?1.45:1);s.atkMul=d.atk*(challenge?1.35:1);s.rewardMul=d.reward*(challenge?2:1);
+ nextWave(s);return s;}
+function spawnEnemy(s,kind,boss){
+ var c=CHAPTERS[s.chap],lv=c.lv+(boss?0:(s.r()<.3?1:0));
+ var e={x:78+s.r()*18,y:4+s.r()*22,face:-1,boss:!!boss,kind:kind,lv:lv,atkCd:20+s.r()*30,specialCd:150,
+ state:"chase",stT:0,vx:0,vy:0,flash:0};
+ if(boss){e.name=c.boss.name;e.maxHp=e.hp=Math.round(c.boss.hp*s.hpMul);e.atk=c.boss.atk*s.atkMul;e.kind=c.boss.kind;e.x=86;e.y=15;}
+ else{e.name=["刀兵","枪兵","弓兵","盾兵"][Math.floor(s.r()*4)];e.maxHp=e.hp=Math.round((150+lv*55)*s.hpMul);e.atk=(7+lv*2.2)*s.atkMul;}
+ s.enemies.push(e);return e;}
+function nextWave(s){s.wave++;var c=CHAPTERS[s.chap];
+ if(s.wave<c.waves.length){for(var i=0;i<c.waves[s.wave];i++)spawnEnemy(s,"soldier",false);s.msg="第"+(s.wave+1)+"波敌军来袭！";}
+ else if(!s.bossSpawned){s.bossSpawned=true;spawnEnemy(s,c.boss.kind,true);for(var j=0;j<3;j++)spawnEnemy(s,"soldier",false);s.msg="首领出现："+c.boss.name+"！";}
+ else{s.state="won";}
+ s.msgT=90;}
+function gainRage(s,n){s.rage+=n;while(s.rage>=100&&s.dan<5){s.rage-=100;s.dan++;s.msg="霸气凝成一颗霸气丹！";s.msgT=60;}if(s.dan>=5)s.rage=Math.min(s.rage,99);}
+function hurtPlayer(s,dmg,src){if(s.state!=="fight"||s.hurtCd>0)return false;
+ if(s.shield>0){s.fx.push({x:s.x,y:s.y,t:"獠牙护体!",c:"#7fd4ff",life:30});return false;}
+ var real=Math.max(1,Math.round(dmg-s.def*1.1));s.hp-=real;s.hurtCd=14;s.combo=0;s.shake=5;
+ s.fx.push({x:s.x,y:s.y,t:"-"+real,c:"#ff6b6b",life:34});gainRage(s,16);
+ if(s.p.lingzhi>0&&s.hp>0&&s.hp<s.maxHp*.7){var heal=Math.min(120,s.p.lingzhi,s.maxHp-s.hp);s.hp+=heal;s.p.lingzhi-=heal;
+  s.fx.push({x:s.x,y:s.y,t:"灵芝+"+Math.round(heal),c:"#8dff8d",life:40});}
+ if(s.hp<=0){s.hp=0;s.state="lost";}return true;}
+function damageEnemy(s,e,dmg,label){if(e.hp<=0)return;var crit=s.r()<.12;var real=Math.round(dmg*(crit?1.7:1));
+ e.hp-=real;e.flash=6;s.combo++;s.comboT=90;gainRage(s,7);
+ s.fx.push({x:e.x,y:e.y,t:(crit?"暴击 ":"")+"-"+real,c:crit?"#ffd23f":"#fff",life:30});
+ if(label)s.fx.push({x:e.x,y:e.y+4,t:label,c:"#ffb347",life:36});
+ if(e.hp<=0)killEnemy(s,e);}
+function killEnemy(s,e){s.kills++;var p=s.p;
+ var gold=Math.round((8+e.lv*4+s.r()*10)*s.rewardMul);s.goldGot+=gold;p.gold+=gold;
+ var exp=Math.round((14+e.lv*7)*s.rewardMul);s.expGot+=exp;gainExp(p,exp);
+ var pool=MAT_BY_LV[Math.min(9,e.lv)]||MAT_BY_LV[9];
+ if(s.r()<(e.boss?1:.42)){var m=pool[Math.floor(s.r()*pool.length)];p.mats[m]=(p.mats[m]||0)+1;s.matsGot[m]=(s.matsGot[m]||0)+1;
+  s.drops.push({x:e.x,y:e.y,t:m,c:"#ffe9b0",life:70});}
+ if(e.lv>=2&&s.r()<.07){var ci=e.lv>=8?2:(e.lv>=5?1:0);p.chests[ci]++;s.drops.push({x:e.x,y:e.y,t:["铜宝箱","银宝箱","金宝箱"][ci],c:"#ffd23f",life:80});}
+ if(e.boss){var w=Math.round(120*s.rewardMul);p.wuxun+=w;s.drops.push({x:e.x,y:e.y,t:"武勋+"+w,c:"#ffd23f",life:100});
+  if(s.r()<.6){s.dan=Math.min(5,s.dan+1);s.drops.push({x:e.x,y:e.y-3,t:"霸气丹+1",c:"#ffb347",life:90});}
+  if(s.r()<.5){p.foods[2]++;s.drops.push({x:e.x,y:e.y+3,t:"猪腿",c:"#8dff8d",life:90});}}
+ s.fx.push({x:e.x,y:e.y,t:"击破!",c:"#ffd23f",life:36});}
+function gainExp(p,n){p.exp+=n;while(p.exp>=p.lv*160){p.exp-=p.lv*160;p.lv++;}}
+function playerAttack(s){if(s.atkCd>0||s.state!=="fight")return false;s.atkCd=s.horseOn?13:16;
+ var range=s.horseOn?17:13,hit=false;
+ s.enemies.forEach(function(e){var dx=(e.x-s.x)*s.face,dy=Math.abs(e.y-s.y);
+  if(dx>-3&&dx<range&&dy<7){damageEnemy(s,e,s.atk*(s.horseOn?1.25:1)*(0.9+s.r()*0.25));hit=true;}});
+ if(hit)s.shake=Math.max(s.shake,2);return hit;}
+function skillKey(s,slot){return slot==="qimen"?"qimen":(s.horseOn?"horse":"foot")+slot;}
+function castSkill(s,slot){if(s.state!=="fight")return false;var key=skillKey(s,slot),sk=SKILLS[key];
+ if(s.dan<sk.cost){s.msg="霸气丹不足（需"+sk.cost+"颗）";s.msgT=60;return false;}
+ s.dan-=sk.cost;var lv=s.p.skillLv[key]||1;s.p.skillUse[key]=(s.p.skillUse[key]||0)+1;
+ if((s.p.skillUse[key])>=8&&lv<3){s.p.skillLv[key]=lv+1;s.msg=sk.name+"熟练度提升至"+(lv+1)+"级！";s.msgT=90;lv++;}
+ s.flash=slot==="qimen"?18:10;s.shake=slot==="qimen"?10:6;
+ if(key==="foot7"){s.shield=180+lv*90;s.msg="白虎獠牙护体！";s.msgT=70;}
+ else if(key==="qimen"){s.usedQimen=true;s.enemies.slice().forEach(function(e){
+   if(e.boss)damageEnemy(s,e,e.maxHp*.15,"奇门遁甲");else damageEnemy(s,e,99999,"奇门遁甲·秒杀");});}
+ else{var mul=key==="foot9"?1.6:(key==="horse7"?1.35:1.5);
+  s.enemies.slice().forEach(function(e){var inRange=key==="foot9"?((e.x-s.x)*s.face>-3&&(e.x-s.x)*s.face<34&&Math.abs(e.y-s.y)<10):true;
+   if(inRange)damageEnemy(s,e,s.atk*mul*(0.8+lv*0.35),sk.name);});}
+ s.enemies=s.enemies.filter(function(e){return e.hp>0;});
+ if(!s.enemies.length&&s.state==="fight")nextWave(s);return true;}
+function toggleHorse(s){if(!s.horseAvail){s.msg="尚未得到赤兔马（通关虎牢关后获得）";s.msgT=70;return false;}
+ s.horseOn=!s.horseOn;if(s.horseOn)s.rodeHorse=true;s.msg=s.horseOn?"上马！赤兔飞驰，攻击范围更广":"下马步战";s.msgT=60;return true;}
+function usePotion(s){for(var i=2;i>=0;i--){if(s.p.foods[i]>0&&s.hp<s.maxHp){s.p.foods[i]--;
+ var heal=Math.min(FOODS[i][1]*4,s.maxHp-s.hp);s.hp+=heal;s.fx.push({x:s.x,y:s.y,t:FOODS[i][0]+"+"+Math.round(heal),c:"#8dff8d",life:44});return true;}}
+ s.msg=s.hp>=s.maxHp?"体力已满":"没有药品了，去宝库兑换吧";s.msgT=60;return false;}
+function stepRun(s,input){if(s.state!=="fight")return s;s.tick++;s.time+=1/30;
+ if(s.atkCd>0)s.atkCd--;if(s.hurtCd>0)s.hurtCd--;if(s.shield>0)s.shield--;if(s.msgT>0)s.msgT--;
+ if(s.comboT>0){s.comboT--;if(!s.comboT)s.combo=0;}if(s.shake>0)s.shake--;if(s.flash>0)s.flash--;
+ var sp=s.horseOn?1.15:.72;
+ if(input.left){s.x-=sp;s.face=-1;}if(input.right){s.x+=sp;s.face=1;}
+ if(input.up)s.y-=sp*.62;if(input.down)s.y+=sp*.62;
+ s.x=Math.max(2,Math.min(98,s.x));s.y=Math.max(1,Math.min(29,s.y));
+ if(input.attack)playerAttack(s);
+ s.enemies.forEach(function(e){if(e.hp<=0)return;if(e.flash>0)e.flash--;
+  var dx=s.x-e.x,dy=s.y-e.y,dist=Math.hypot(dx,dy);e.face=dx>=0?1:-1;
+  if(e.stT>0){e.stT--;}
+  else if(e.boss&&e.kind==="yuanshao"&&--e.specialCd<=0){e.specialCd=260;e.state="suck";e.stT=55;
+   s.msg="袁绍吸取！向相反方向走！";s.msgT=70;}
+  else if(e.boss&&e.kind==="dongzhuo"&&--e.specialCd<=0){e.specialCd=230;e.state="bomb";e.stT=40;
+   s.fx.push({x:s.x,y:s.y,t:"董卓炸弹!",c:"#ff6b6b",life:40});
+   if(Math.hypot(s.x-e.x,s.y-e.y)<26)hurtPlayer(s,e.atk*2.1,"bomb");s.shake=8;}
+  else if(e.boss&&e.kind==="caocao"&&--e.specialCd<=0){e.specialCd=250;
+   if(s.r()<.5){e.state="rock";e.stT=45;s.fx.push({x:s.x,y:s.y,t:"曹操落石计!",c:"#ff6b6b",life:44});
+    if(s.r()<.75)hurtPlayer(s,e.atk*2.3,"rock");s.shake=8;}
+   else{e.state="taunt";e.stT=110;s.rage=Math.max(0,s.rage-60);if(s.dan>0&&s.r()<.5)s.dan--;
+    s.msg="曹操挑衅！霸气减少，但这是攻击他的最好时机！";s.msgT=90;}}
+  if(e.state==="suck"&&e.stT>0){s.x+=Math.sign(e.x-s.x)*.55;s.y+=Math.sign(e.y-s.y)*.3;}
+  else if(e.state==="taunt"&&e.stT>0){/* 挑衅中不攻击 */}
+  else if(dist>6.5){var es=e.boss?.34:.42;e.x+=dx/dist*es;e.y+=dy/dist*es*.7;}
+  else if(--e.atkCd<=0){e.atkCd=e.boss?52:64;if(Math.abs(dy)<6)hurtPlayer(s,e.atk*(0.85+s.r()*.3),"hit");}
+  if(e.stT<=0&&e.state!=="chase")e.state="chase";});
+ s.enemies=s.enemies.filter(function(e){return e.hp>0;});
+ s.fx.forEach(function(f){f.life--;f.y+=.08;});s.fx=s.fx.filter(function(f){return f.life>0;});
+ s.drops.forEach(function(f){f.life--;});s.drops=s.drops.filter(function(f){return f.life>0;});
+ if(!s.enemies.length&&s.state==="fight")nextWave(s);
+ return s;}
+function finishRun(s){var p=s.p,won=s.state==="won",rating="-",newAch=[];
+ if(won){var score=(s.hp/s.maxHp)*55+Math.max(0,30-s.time/14)+(s.challenge?15:0);
+  rating=score>=72?"S":(score>=52?"A":(score>=34?"B":"C"));
+  p.cleared[s.chap]=true;if(!p.ratings[s.chap]||rating<p.ratings[s.chap])p.ratings[s.chap]=rating;
+  if(s.chap>=2)p.horse=true;if(s.challenge)p.challengeDone=true;
+  var w=Math.round(80*s.rewardMul);p.wuxun+=w;s.wuxunGot=w;
+  if(s.chap===7&&p.weapon===10&&p.armor===10&&!p.gift){p.gift=true;s.gift=true;}}
+ var checks=[p.cleared[0],p.cleared[2],p.cleared[3],p.cleared[4],Object.keys(p.cleared).length>=8,
+  p.weapon>=5,s.usedQimen,s.rodeHorse&&won,p.challengeDone,p.weapon===10&&p.armor===10];
+ ACHIEVEMENTS.forEach(function(a,i){if(checks[i]&&!p.ach[i]){p.ach[i]=true;p.wuxun+=a[2];newAch.push(a[0]+"（武勋+"+a[2]+"）");}});
+ return{won:won,rating:rating,newAch:newAch};}
+function forge(p,kind,idx,r){var item=kind==="w"?WEAPONS[idx]:ARMORS[idx],owned=kind==="w"?p.ownedW:p.ownedA;
+ if(owned.indexOf(idx)>=0)return{ok:false,why:"已拥有"};
+ if(!item[3].length)return{ok:false,why:"神器无法合成，去宝库兑换"};
+ for(var i=0;i<item[3].length;i++)if((p.mats[item[3][i][0]]||0)<item[3][i][1])return{ok:false,why:"材料不足："+item[3][i][0]};
+ item[3].forEach(function(m){p.mats[m[0]]-=m[1];});
+ var roll=(r||Math.random)()*100;
+ if(roll<item[2]){owned.push(idx);if(kind==="w")p.weapon=idx;else p.armor=idx;return{ok:true,why:"打造成功！已装备"+item[0]};}
+ return{ok:false,why:"打造失败，材料损耗（成功率"+item[2]+"%）"};}
+var SHOP=[["包子（回体力）",20],["咸鱼（回体力）",45],["猪腿（回体力）",80],["灵芝（自动回复总量1000）",300],
+["铜钥匙",100],["银钥匙",250],["金钥匙",600],["升级宝典（直升1级）",400],["攻击宝典（武器攻击+10）",350],
+["防御宝典（防具防御+1）",350],["暴击宝典",350],["无双方天戟（攻500）",5000],["龙魂皇极甲（防30）",5000]];
+function buyShop(p,i){var price=SHOP[i][1];if(p.wuxun<price)return{ok:false,why:"武勋不足"};
+ if(i===11&&p.ownedW.indexOf(10)>=0)return{ok:false,why:"已拥有"};if(i===12&&p.ownedA.indexOf(10)>=0)return{ok:false,why:"已拥有"};
+ p.wuxun-=price;
+ if(i<3)p.foods[i]++;else if(i===3)p.lingzhi+=1000;else if(i<7)p.keys[i-4]++;
+ else if(i===7){p.lv++;}else if(i===8){WEAPONS[p.weapon][1]+=10;}else if(i===9){ARMORS[p.armor][1]+=1;}
+ else if(i===10){p.critBonus=(p.critBonus||0)+5;}
+ else if(i===11){p.ownedW.push(10);p.weapon=10;}else if(i===12){p.ownedA.push(10);p.armor=10;}
+ return{ok:true,why:"兑换成功："+SHOP[i][0]};}
+function openChest(p,i){if(p.chests[i]<=0)return{ok:false,why:"没有宝箱"};if(p.keys[i]<=0)return{ok:false,why:"没有对应钥匙"};
+ p.chests[i]--;p.keys[i]--;var gold=[150,450,1200][i],w=[60,180,500][i];p.gold+=gold;p.wuxun+=w;
+ return{ok:true,why:["铜","银","金"][i]+"宝箱开出：金币+"+gold+"，武勋+"+w};}
+function botInput(s){var inp={};if(!s.enemies.length)return inp;
+ var e=s.enemies.slice().sort(function(a,b){return Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y);})[0];
+ if(e.state==="suck"){inp[e.x>s.x?"left":"right"]=true;return inp;}
+ if(s.hp<s.maxHp*.45)usePotion(s);
+ if(s.dan>=3&&s.enemies.length>=4)castSkill(s,"qimen");
+ else if(s.dan>=2&&s.enemies.length>=3)castSkill(s,"9");
+ else if(s.dan>=1&&s.shield<=0&&s.enemies.length>=3)castSkill(s,"7");
+ var dx=e.x-s.x,dy=e.y-s.y;
+ if(Math.abs(dx)>7)inp[dx>0?"right":"left"]=true;else s.face=dx>=0?1:-1;
+ if(Math.abs(dy)>2.5)inp[dy>0?"down":"up"]=true;
+ if(Math.abs(dx)<=11&&Math.abs(dy)<=5)inp.attack=true;
+ return inp;}
+function botPlay(p,chap,diff,challenge,seed,maxTicks){var s=createRun(p,chap,diff,challenge,seed);
+ if(s.horseAvail&&!s.horseOn)toggleHorse(s);
+ var t=0;while(s.state==="fight"&&t<(maxTicks||30000)){stepRun(s,botInput(s));t++;}
+ return{s:s,ticks:t,result:finishRun(s)};}
+if(typeof module!=="undefined")module.exports={WEAPONS:WEAPONS,ARMORS:ARMORS,SKILLS:SKILLS,CHAPTERS:CHAPTERS,DIFFS:DIFFS,
+ACHIEVEMENTS:ACHIEVEMENTS,SHOP:SHOP,newProfile:newProfile,createRun:createRun,stepRun:stepRun,castSkill:castSkill,
+toggleHorse:toggleHorse,usePotion:usePotion,forge:forge,buyShop:buyShop,openChest:openChest,botPlay:botPlay,
+finishRun:finishRun,rng:rng,playerStats:playerStats,hurtPlayer:hurtPlayer,gainRage:gainRage};
+</script>
+<script>
+/* ===== 界面层 ===== */
+var $=function(id){return document.getElementById(id);};
+var profile;try{profile=JSON.parse(localStorage.getItem("sgzj-profile"))||newProfile();}catch(e){profile=newProfile();}
+["mats","cleared","ratings","ach","skillLv","skillUse"].forEach(function(k){if(!profile[k])profile[k]={};});
+if(!profile.foods)profile.foods=[3,1,0];if(!profile.keys)profile.keys=[0,0,0];if(!profile.chests)profile.chests=[0,0,0];
+function save(){try{localStorage.setItem("sgzj-profile",JSON.stringify(profile));}catch(e){}}
+var run=null,paused=false,muted=false,keys={},raf=null,lastT=0,acc=0;
+var AC=null;function beep(f,d,type){if(muted)return;try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();
+ if(AC.state==="suspended")AC.resume();var o=AC.createOscillator(),g=AC.createGain();o.type=type||"square";o.frequency.value=f;
+ g.gain.setValueAtTime(.06,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.12));
+ o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12));}catch(e){}}
+function sfx(n){var m={hit:[220,.07],skill:[660,.22,"sawtooth"],qimen:[110,.5,"sawtooth"],hurt:[140,.15],win:[880,.4,"triangle"],
+ lose:[98,.6,"triangle"],buy:[990,.15,"triangle"],forge:[520,.25,"triangle"],horse:[392,.18,"triangle"]};var a=m[n]||m.hit;beep(a[0],a[1],a[2]);
+ if(navigator.vibrate&&(n==="hurt"||n==="qimen"))navigator.vibrate(40);}
+function toast(t){var el=$("toast");el.textContent=t;el.className="on";clearTimeout(el._t);el._t=setTimeout(function(){el.className="";},2400);}
+function show(id){["ovTitle","ovList","ovText","ovPause","ovEnd"].forEach(function(x){$(x).className="overlay"+(x===id?" on":"");});}
+function titleInfo(){$("titleInfo").textContent="吕布 Lv."+profile.lv+" · "+WEAPONS[profile.weapon][0]+" · "+ARMORS[profile.armor][0]+
+ " · 金币"+profile.gold+" · 武勋"+profile.wuxun+" · 已通关"+Object.keys(profile.cleared).length+"/8章"+(profile.horse?" · 已得赤兔马":"");}
+function startChapter(chap){var diff=+$("selDiff").value,chal=$("chkChallenge").checked;
+ run=createRun(profile,chap,diff,chal,(Date.now()%100000)+chap*777);paused=false;show(null);
+ toast("第"+(chap+1)+"章《"+CHAPTERS[chap].name+"》 "+CHAPTERS[chap].intro);sfx("horse");save();}
+function endRun(){var r=finishRun(run);save();sfx(r.won?"win":"lose");
+ $("endTitle").textContent=r.won?"🏆 第"+(run.chap+1)+"章通关 · 评价 "+r.rating:"💀 吕布力竭倒下";
+ var mats=Object.keys(run.matsGot).map(function(k){return k+"×"+run.matsGot[k];}).join("、")||"无";
+ $("endBody").innerHTML="<p>"+(r.won?CHAPTERS[run.chap].name+"已破！":"胜败乃兵家常事，整顿装备再战。")+"</p><p>击破 "+run.kills+
+ " · 用时 "+run.time.toFixed(0)+"秒 · 金币+"+run.goldGot+" · 经验+"+run.expGot+(run.wuxunGot?" · 武勋+"+run.wuxunGot:"")+
+ "<br>材料掉落："+mats+(r.newAch.length?"<br>🏅 成就达成："+r.newAch.join("、"):"")+
+ (run.gift?"<br>💝 貂蝉的神秘礼物：『奉先大人，天下第一的你，今后也要陪小女子看遍这江山。』":"")+
+ (run.chap===7&&r.won?"<br>温侯吕布世无比，雄才四海夸英伟。游戏通关，仍可继续选择任务，完成未达成的心愿。":"")+"</p>";
+ $("btnNext").style.display=(r.won&&run.chap<7)?"":"none";show("ovEnd");titleInfo();}
+function drawFigure(ctx,x,y,scale,color,face,boss,horseOn,flash){
+ ctx.save();ctx.translate(x,y);ctx.scale(face*scale,scale);
+ if(horseOn){ctx.fillStyle="#8b1a1a";ctx.beginPath();ctx.ellipse(0,-16,30,13,0,0,7);ctx.fill();
+  ctx.fillRect(20,-34,18,10);ctx.fillRect(-26,-30,7,20);
+  ctx.strokeStyle="#5c0f0f";ctx.lineWidth=5;[-18,-6,10,20].forEach(function(lx){ctx.beginPath();ctx.moveTo(lx,-8);ctx.lineTo(lx+4,10);ctx.stroke();});
+  ctx.fillStyle="#ffd23f";ctx.fillRect(-12,-32,26,7);}
+ var base=horseOn?-30:0;
+ ctx.fillStyle=flash>0?"#fff":color;
+ ctx.beginPath();ctx.arc(0,base-52,10,0,7);ctx.fill();
+ ctx.fillRect(-9,base-44,18,30);
+ ctx.strokeStyle=flash>0?"#fff":color;ctx.lineWidth=6;
+ ctx.beginPath();ctx.moveTo(-4,base-14);ctx.lineTo(-10,base+12);ctx.moveTo(5,base-14);ctx.lineTo(12,base+12);ctx.stroke();
+ ctx.lineWidth=4;ctx.strokeStyle="#d9d9d9";
+ ctx.beginPath();ctx.moveTo(8,base-38);ctx.lineTo(38,base-24);ctx.stroke();
+ ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.moveTo(38,base-24);ctx.lineTo(30,base-32);ctx.lineTo(30,base-16);ctx.fill();
+ if(boss){ctx.fillStyle="#ffd23f";ctx.fillRect(-11,base-66,22,6);}
+ ctx.restore();}
+function draw(){var cv=$("cv"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+ var chap=run?run.chap:0,hue=CHAPTERS[chap].hue;
+ var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"hsl("+hue+",55%,22%)");g.addColorStop(.62,"hsl("+hue+",45%,30%)");g.addColorStop(1,"hsl("+(hue+20)+",50%,16%)");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="hsla("+hue+",60%,12%,.8)";
+ for(var i=0;i<7;i++){var bx=i*150+20,bh=70+((i*53+chap*31)%90);ctx.fillRect(bx,H*.62-bh,90,bh);
+  ctx.beginPath();ctx.moveTo(bx-8,H*.62-bh);ctx.lineTo(bx+45,H*.62-bh-26);ctx.lineTo(bx+98,H*.62-bh);ctx.fill();}
+ ctx.fillStyle="#0006";for(var j=0;j<26;j++)ctx.fillRect((j*173+chap*47)%W,H*.66+((j*89)%150),46,4);
+ ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.arc(W-90,74,30,0,7);ctx.fill();
+ if(!run){ctx.fillStyle="#fff";ctx.font="bold 30px sans-serif";ctx.textAlign="center";
+  ctx.fillText("人中吕布 · 马中赤兔",W/2,H*.55);return;}
+ ctx.save();if(run.shake>0)ctx.translate((Math.random()-.5)*run.shake*2,(Math.random()-.5)*run.shake*2);
+ var X=function(v){return v/100*W;},Y=function(v){return H*.48+v/30*H*.44;};
+ if(run.shield>0){ctx.strokeStyle="#7fd4ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(X(run.x),Y(run.y)-34,44,0,7);ctx.stroke();}
+ run.enemies.slice().sort(function(a,b){return a.y-b.y;}).forEach(function(e){
+  drawFigure(ctx,X(e.x),Y(e.y),e.boss?1.35:1,e.boss?"#6a1b9a":"#455a64",e.face,e.boss,false,e.flash);
+  ctx.fillStyle="#000a";ctx.fillRect(X(e.x)-26,Y(e.y)-(e.boss?108:78),52,7);
+  ctx.fillStyle=e.boss?"#e040fb":"#ef5350";ctx.fillRect(X(e.x)-26,Y(e.y)-(e.boss?108:78),52*Math.max(0,e.hp/e.maxHp),7);
+  if(e.boss){ctx.fillStyle="#fff";ctx.font="bold 15px sans-serif";ctx.textAlign="center";ctx.fillText(e.name,X(e.x),Y(e.y)-116);}});
+ drawFigure(ctx,X(run.x),Y(run.y),1.12,"#b71c1c",run.face,true,run.horseOn,run.hurtCd>8?1:0);
+ ctx.fillStyle="#ffd23f";ctx.font="bold 15px sans-serif";ctx.textAlign="center";ctx.fillText("吕布",X(run.x),Y(run.y)-(run.horseOn?118:92));
+ run.fx.forEach(function(f){ctx.fillStyle=f.c;ctx.font="bold 16px sans-serif";ctx.textAlign="center";ctx.fillText(f.t,X(f.x),Y(f.y)-66);});
+ run.drops.forEach(function(f){ctx.fillStyle=f.c;ctx.font="bold 14px sans-serif";ctx.textAlign="center";ctx.fillText("🎁"+f.t,X(f.x),Y(f.y)-20);});
+ if(run.flash>0){ctx.fillStyle="rgba(255,210,63,"+(run.flash/40)+")";ctx.fillRect(0,0,W,H);}
+ ctx.restore();
+ ctx.fillStyle="#fff";ctx.font="bold 18px sans-serif";ctx.textAlign="left";
+ ctx.fillText("第"+(run.chap+1)+"章《"+CHAPTERS[run.chap].name+"》"+(run.challenge?" · 任务挑战":"")+" · 敌军 "+run.enemies.length+" · 连击 "+run.combo,14,28);
+ if(run.msgT>0){ctx.textAlign="center";ctx.font="bold 21px sans-serif";ctx.fillStyle="#ffd23f";ctx.fillText(run.msg,W/2,58);}
+ /* 小地图：红点敌人、绿点自己 */
+ ctx.fillStyle="#000a";ctx.fillRect(W-134,44,120,52);ctx.strokeStyle="#ffd23f88";ctx.strokeRect(W-134,44,120,52);
+ ctx.fillStyle="#69f0ae";ctx.fillRect(W-134+run.x/100*116,44+run.y/30*46,5,5);
+ ctx.fillStyle="#ff5252";run.enemies.forEach(function(e){ctx.fillRect(W-134+e.x/100*116,44+e.y/30*46,e.boss?6:4,e.boss?6:4);});
+}
+function hud(){if(!run){$("hChap").textContent="吕布传";$("hRes").textContent="金币"+profile.gold+" 武勋"+profile.wuxun;return;}
+ $("hChap").textContent="第"+(run.chap+1)+"章 "+CHAPTERS[run.chap].name+(run.horseOn?" 🐎赤兔":"");
+ $("hHp").style.width=Math.max(0,run.hp/run.maxHp*100)+"%";$("hHpT").textContent=Math.ceil(run.hp)+"/"+run.maxHp;
+ $("hRage").style.width=run.rage+"%";$("hDan").textContent="霸气丹×"+run.dan;
+ $("hRes").textContent="金币"+profile.gold+" 武勋"+profile.wuxun+" 药"+profile.foods.reduce(function(a,b){return a+b;},0);}
+function loop(ts){raf=requestAnimationFrame(loop);var dt=Math.min(100,ts-(lastT||ts));lastT=ts;acc+=dt;
+ while(acc>=33){acc-=33;if(run&&!paused&&run.state==="fight"){
+   var before=run.enemies.length;
+   stepRun(run,{left:keys.left,right:keys.right,up:keys.up,down:keys.down,attack:keys.attack});
+   if(run.enemies.length<before)sfx("hit");
+   if(run.state!=="fight")endRun();}}
+ draw();hud();}
+function listScreen(title,html){$("listTitle").textContent=title;$("listBody").innerHTML=html;show("ovList");}
+function chapterList(){listScreen("📜 选择章节（评价 S/A/B/C）",CHAPTERS.map(function(c,i){
+ return '<div class="row"><div><b>第'+(i+1)+'章《'+c.name+'》</b> '+(profile.ratings[i]?"评价 "+profile.ratings[i]:"")+'<small>'+c.sub+' · 首领 '+c.boss.name+'</small></div><button data-chap="'+i+'">出战</button></div>';}).join("")+
+ '<div class="row"><div><b>🏅 成就</b><small>'+ACHIEVEMENTS.map(function(a,i){return (profile.ach[i]?"✅":"⬜")+a[0];}).join(" ")+'</small></div></div>');
+ document.querySelectorAll("[data-chap]").forEach(function(b){b.onclick=function(){startChapter(+b.dataset.chap);};});}
+function forgeList(){var mats=Object.keys(profile.mats).filter(function(k){return profile.mats[k]>0;}).map(function(k){return k+"×"+profile.mats[k];}).join("、")||"暂无材料，击败敌人掉落";
+ var rows=function(items,kind,owned,cur){return items.map(function(it,i){
+  var need=it[3].map(function(m){return m[0]+"×"+m[1]+"(有"+(profile.mats[m[0]]||0)+")";}).join("、")||"神器无法合成，宝库兑换";
+  var btn=owned.indexOf(i)>=0?(cur===i?'<button disabled>已装备</button>':'<button data-eq="'+kind+i+'">装备</button>'):
+   (it[3].length?'<button data-forge="'+kind+i+'">打造 '+it[2]+'%</button>':'<button disabled>宝库兑换</button>');
+  return '<div class="row"><div><b>'+it[0]+'</b> '+(kind==="w"?"攻击":"防御")+it[1]+'<small>'+need+'</small></div>'+btn+'</div>';}).join("");};
+ listScreen("🔨 打造装备（越好的装备成功率越低）",'<p>材料：'+mats+'</p><h3>武器</h3>'+rows(WEAPONS,"w",profile.ownedW,profile.weapon)+
+  '<h3>防具</h3>'+rows(ARMORS,"a",profile.ownedA,profile.armor));
+ document.querySelectorAll("[data-forge]").forEach(function(b){b.onclick=function(){var k=b.dataset.forge[0],i=+b.dataset.forge.slice(1);
+  var r=forge(profile,k,i);toast(r.why);sfx(r.ok?"forge":"hurt");save();titleInfo();forgeList();};});
+ document.querySelectorAll("[data-eq]").forEach(function(b){b.onclick=function(){var k=b.dataset.eq[0],i=+b.dataset.eq.slice(1);
+  if(k==="w")profile.weapon=i;else profile.armor=i;save();titleInfo();forgeList();toast("已装备");};});}
+function shopList(){listScreen("🏺 宝库（武勋 "+profile.wuxun+" · 金币 "+profile.gold+"）",
+ SHOP.map(function(it,i){return '<div class="row"><div><b>'+it[0]+'</b><small>武勋 '+it[1]+'</small></div><button data-buy="'+i+'">兑换</button></div>';}).join("")+
+ [0,1,2].map(function(i){return '<div class="row"><div><b>'+["铜","银","金"][i]+'宝箱 ×'+profile.chests[i]+'</b><small>钥匙 ×'+profile.keys[i]+'，开出上品/精品/极品</small></div><button data-chest="'+i+'">开启</button></div>';}).join("")+
+ '<p>小提示：完成挑战任务、完成成就、击败首领级人物都可以得到武勋。集齐无双方天戟与龙魂皇极甲，与貂蝉对话会有惊喜哦！</p>');
+ document.querySelectorAll("[data-buy]").forEach(function(b){b.onclick=function(){var r=buyShop(profile,+b.dataset.buy);
+  toast(r.why);sfx(r.ok?"buy":"hurt");save();titleInfo();shopList();};});
+ document.querySelectorAll("[data-chest]").forEach(function(b){b.onclick=function(){var r=openChest(profile,+b.dataset.chest);
+  toast(r.why);sfx(r.ok?"buy":"hurt");save();titleInfo();shopList();};});}
+function textScreen(t,html){$("textTitle").textContent=t;$("textBody").innerHTML=html;show("ovText");}
+$("btnStart").onclick=function(){var next=0;while(next<7&&profile.cleared[next])next++;startChapter(profile.cleared[7]?0:next);};
+$("btnChapters").onclick=chapterList;$("btnForge").onclick=forgeList;$("btnShop").onclick=shopList;
+$("btnListBack").onclick=function(){show("ovTitle");titleInfo();};
+$("btnTextBack").onclick=function(){show(run&&run.state==="fight"?null:"ovTitle");};
+$("btnTutorial").onclick=function(){textScreen("📖 教程","<p><b>走路</b>：方向键或 2/4/6/8（触屏方向键），按住一直走。<br><b>攻击</b>：5 键或 J，按住持续攻击。<br>"+
+"<b>技能</b>：7 键白虎獠牙（护体）/骑马青龙狂雷；9 键朱雀烈焰/骑马玄武流星；0 键奇门遁甲（全屏秒杀，首领除外）。施放消耗霸气丹，攻击或被攻击积攒霸气，满格成一颗丹；技能熟练度最高 3 级。<br>"+
+"<b>喝药</b>：* 键或 H。<b>上下马</b>：# 键或 M，赤兔马行动更快、攻击范围更广（通关虎牢关获得）。<br>"+
+"<b>任务</b>：1 键看当前任务。<b>地图</b>：3 键，红点敌人、绿点自己。<br>"+
+"<b>首领打法</b>：袁绍吸取你到身边时向相反方向走；董卓炸弹威力大要注意；曹操落石很疼不可贪刀，他挑衅时霸气减少、但那是攻击他的最好时机。<br>"+
+"击败敌人掉金币与材料，材料按敌人等级掉落；打造武器防具，宝库用武勋兑换宝物。任务挑战更难、回报更大。</p>");};
+$("btnAbout").onclick=function(){textScreen("ℹ️ 关于","<p>《三国战记》HTML 复刻，第 38 款。原版为大连斯芬克斯 2011 年 Java 手机游戏（jar 已验 MANIFEST.MF：MIDlet-Name 三国战记、Vendor sphinx、1.0）。</p>"+
+"<p>剧情八章、吕布/貂蝉/董卓/袁绍/曹操人物、步战与骑马双技能组（白虎獠牙/朱雀烈焰/青龙狂雷/玄武流星/奇门遁甲）、霸气丹、武器防具 11+11 的名称/攻击防御/合成材料与成功率、药品回血量、材料爆率等级、首领打法，均按原版 jar 剧情脚本与数据表实证复刻。</p>"+
+"<p>敌人配置、具体数值、宝库价格、经验曲线原版无明文，按通行口径原创补齐；人物为原创 Canvas 造型，未照搬原版贴图与数据表，不冒充原版数据。自动存档于本机浏览器。</p>");};
+$("btnPause").onclick=function(){if(run&&run.state==="fight"){paused=true;show("ovPause");}};
+$("btnResume").onclick=function(){paused=false;show(null);};
+$("btnQuit").onclick=function(){run=null;paused=false;show("ovTitle");titleInfo();};
+$("btnEndBack").onclick=function(){run=null;show("ovTitle");titleInfo();};
+$("btnNext").onclick=function(){if(run)startChapter(Math.min(7,run.chap+1));};
+$("btnMute").onclick=function(){muted=!muted;$("btnMute").textContent=muted?"音效关":"音效开";};
+function act(a){if(!run||paused||run.state!=="fight")return;
+ if(a==="attack")keys.attack=true;
+ else if(a==="skill7"){if(castSkill(run,"7"))sfx("skill");}
+ else if(a==="skill9"){if(castSkill(run,"9"))sfx("skill");}
+ else if(a==="qimen"){if(castSkill(run,"qimen"))sfx("qimen");}
+ else if(a==="potion")usePotion(run);
+ else if(a==="horse"){if(toggleHorse(run))sfx("horse");}
+ if(run.state!=="fight")endRun();}
+document.querySelectorAll("[data-k]").forEach(function(b){var k=b.dataset.k;
+ b.addEventListener("pointerdown",function(e){e.preventDefault();keys[k]=true;});
+ ["pointerup","pointerleave","pointercancel"].forEach(function(ev){b.addEventListener(ev,function(){keys[k]=false;});});});
+document.querySelectorAll("[data-a]").forEach(function(b){var a=b.dataset.a;
+ b.addEventListener("pointerdown",function(e){e.preventDefault();act(a);});
+ b.addEventListener("pointerup",function(){if(a==="attack")keys.attack=false;});});
+document.addEventListener("keydown",function(e){var k=e.key.toLowerCase();
+ var map={arrowleft:"left",a:"left","4":"left",arrowright:"right",d:"right","6":"right",arrowup:"up",w:"up","2":"up",
+ arrowdown:"down",s:"down","8":"down","5":"attack",j:"attack"," ":"attack"};
+ if(map[k]){keys[map[k]]=true;e.preventDefault();}
+ else if(k==="7"||k==="u")act("skill7");else if(k==="9"||k==="i")act("skill9");
+ else if(k==="0"||k==="o")act("qimen");else if(k==="*"||k==="h")act("potion");
+ else if(k==="#"||k==="m")act("horse");
+ else if(k==="1"&&run)toast("任务："+CHAPTERS[run.chap].name+" — "+CHAPTERS[run.chap].sub+"，击败首领 "+CHAPTERS[run.chap].boss.name);
+ else if(k==="3")toast("地图：红点敌人，绿点自己（右上角小地图）");
+ else if(k==="p"||k==="escape")$("btnPause").onclick();});
+document.addEventListener("keyup",function(e){var k=e.key.toLowerCase();
+ var map={arrowleft:"left",a:"left","4":"left",arrowright:"right",d:"right","6":"right",arrowup:"up",w:"up","2":"up",
+ arrowdown:"down",s:"down","8":"down","5":"attack",j:"attack"," ":"attack"};
+ if(map[k])keys[map[k]]=false;});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&run&&run.state==="fight"&&!paused){paused=true;show("ovPause");}});
+titleInfo();requestAnimationFrame(loop);
+</script></body></html>
