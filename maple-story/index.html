@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>冒险岛-奇幻之旅</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0b2a3a;color:#fff7e0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#wrap{max-width:980px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
+#hud{display:flex;gap:8px;align-items:center;padding:6px 10px;background:linear-gradient(180deg,#14532d,#0b3520);font-size:13px;flex-wrap:wrap}
+#hud b{color:#ffd23f;font-size:15px}.bar{width:170px;height:14px;background:#0009;border:1px solid #ffd23f;border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff5e3a,#ffb03a,#7ee787);transition:width .15s}
+.bar.boss{width:190px}.bar.boss i{background:linear-gradient(90deg,#c0392b,#ff6b6b)}
+button{cursor:pointer;border:1px solid #ffd23f99;background:linear-gradient(180deg,#1e7a46,#14532d);color:#fff7e0;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:700;min-height:48px}
+button:active{transform:scale(.96)}button:disabled{opacity:.45}
+#stage{position:relative;flex:1;min-height:0}
+canvas{width:100%;height:100%;display:block;background:#87ceeb}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,26,36,.74);z-index:20;padding:12px}
+.overlay.on{display:flex}
+.card{background:linear-gradient(180deg,#0f4c5c,#083344);border:2px solid #ffd23f;border-radius:16px;padding:18px;max-width:660px;width:100%;max-height:94%;overflow:auto;box-shadow:0 12px 40px #000c;text-align:center}
+.card h1{margin:4px 0;font-size:34px;letter-spacing:4px;color:#ffd23f;text-shadow:0 3px 0 #14532d}
+.card h2{color:#ffd23f;margin:6px 0}.card p{line-height:1.65;text-align:left}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.menu button{font-size:17px;padding:13px}
+.list{text-align:left}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #ffffff22}
+.row small{display:block;color:#bfe3c8}.row button{min-height:48px;white-space:nowrap}
+#touch{display:flex;justify-content:space-between;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#07271a;gap:8px}
+.pad{display:grid;grid-template-columns:58px 58px 58px;grid-template-rows:52px 52px;gap:4px}
+.pad button,.acts button{padding:0;font-size:15px;border-radius:14px;touch-action:none;user-select:none}
+.acts{display:grid;grid-template-columns:66px 66px 66px;grid-template-rows:52px 52px;gap:4px}
+.acts .big{background:linear-gradient(180deg,#e67e22,#b3540e);font-size:19px}
+#toast{position:fixed;left:50%;bottom:150px;transform:translate(-50%,16px);background:linear-gradient(90deg,#14532d,#1e7a46);color:#fff;font-weight:700;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+select{background:#14532d;color:#fff7e0;border:1px solid #ffd23f99;border-radius:8px;padding:10px;font-size:15px;min-height:48px}
+@media(max-width:560px){.card h1{font-size:25px}.bar{width:100px}.bar.boss{width:110px}.pad{grid-template-columns:50px 50px 50px}.acts{grid-template-columns:56px 56px 56px}}
+</style></head><body>
+<div id="wrap">
+<div id="hud"><b>🍌 冒险岛-奇幻之旅</b><span id="hLevel">荒岛</span>
+<span>体力</span><div class="bar"><i id="hVit" style="width:100%"></i></div><span id="hVitT"></span>
+<span id="hBossWrap" style="display:none">BOSS</span><div class="bar boss" id="hBossBar" style="display:none"><i id="hBoss" style="width:100%"></i></div>
+<span id="hInfo"></span>
+<button id="btnPause" style="min-height:40px;padding:4px 12px">⏸ 暂停</button>
+<button id="btnMute" style="min-height:40px;padding:4px 12px">🔊 音效开</button></div>
+<div id="stage"><canvas id="cv" width="960" height="540"></canvas>
+
+<div class="overlay on" id="ovTitle"><div class="card">
+<div style="font-size:44px">🏝️🍌</div><h1>冒险岛-奇幻之旅</h1>
+<p style="text-align:center">华娱无线 2004 · 横版跳跃闯关<br>荒岛 → 冰窟 → 海底 → 雪人 → 太阳岛 → 水晶洞 → 珊瑚海 → 蜗牛<br>体力一直在掉——吃水果，扔香蕉，冲到终点！</p>
+<p style="text-align:center">难度 <select id="selDiff"><option value="0">简单</option><option value="1" selected>普通</option><option value="2">困难</option></select></p>
+<div class="menu">
+<button id="btnStart">▶️ 开始冒险</button><button id="btnLevels">🗺️ 练习选关</button>
+<button id="btnEndless">♾️ 无尽荒岛</button><button id="btnAch">🏆 成就</button>
+<button id="btnTutorial">📖 教程</button><button id="btnAbout">ℹ️ 关于</button>
+</div><p id="titleInfo" style="text-align:center"></p></div></div>
+
+<div class="overlay" id="ovList"><div class="card"><h2 id="listTitle"></h2><div class="list" id="listBody"></div>
+<div class="menu"><button id="btnListBack">返回</button></div></div></div>
+
+<div class="overlay" id="ovText"><div class="card"><h2 id="textTitle"></h2><div id="textBody"></div>
+<div class="menu"><button id="btnTextBack">知道了</button></div></div></div>
+
+<div class="overlay" id="ovPause"><div class="card"><h2>⏸️ 已暂停</h2><p style="text-align:center">海风停了，体力也不掉了。歇口气再冲。</p>
+<div class="menu"><button id="btnResume">继续冒险</button><button id="btnRestart">重开本关</button>
+<button id="btnQuit">回主菜单</button></div></div></div>
+
+<div class="overlay" id="ovResult"><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div>
+<div class="menu"><button id="btnNext">下一关 →</button><button id="btnRetry">再来一次</button>
+<button id="btnResMenu">回主菜单</button></div></div></div>
+</div>
+
+<div id="touch">
+<div class="pad">
+<button data-k="left">◀ 4</button><button data-k="jump">⬆ 2跳</button><button data-k="right">6 ▶</button>
+<button data-k="down">⬇ 8蹲</button><button data-k="fjump">↗ 3前跳</button><button data-k="pause2">⏸</button>
+</div>
+<div class="acts">
+<button data-k="attack" class="big">🍌 5攻击</button><button data-k="jump" class="big">跳</button><button data-k="fjump">前跳</button>
+<button data-k="left">◀</button><button data-k="down">蹲</button><button data-k="right">▶</button>
+</div></div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ===== 冒险岛-奇幻之旅 HTML 复刻：逻辑核心（可被 node 测试直接加载） ===== */
+const TILE=48, ROWS=10, GROUND_Y=8; // 地面顶行（格），世界高 10 格
+const LEVELS=[
+ {name:'第一关 荒岛',theme:'island',width:64,boss:null,desc:'乌鸦、野猪、火堆，水果续命'},
+ {name:'第二关 冰窟',theme:'ice',width:64,boss:null,desc:'冰锥坠落，雪球滚滚'},
+ {name:'第三关 海底',theme:'sea',width:64,boss:null,desc:'不停游动，别沉入深海'},
+ {name:'第四关 雪人',theme:'ice',width:16,boss:'snowman',desc:'BOSS 雪人：躲雪球，扔香蕉'},
+ {name:'第五关 太阳岛',theme:'island',width:80,boss:null,desc:'更长的荒岛，藏宝更多'},
+ {name:'第六关 水晶洞',theme:'ice',width:80,boss:null,desc:'水晶洞里冰锥更密'},
+ {name:'第七关 珊瑚海',theme:'sea',width:64,boss:null,desc:'珊瑚丛中鱼群穿梭'},
+ {name:'第八关 蜗牛',theme:'island',width:16,boss:'snailking',desc:'BOSS 蜗牛王：缩壳冲撞，召小蜗牛'}];
+const FRUITS=[
+ {n:'苹果',e:'🍎',v:6,score:100},{n:'香蕉',e:'🍌',v:7,score:120},
+ {n:'葡萄',e:'🍇',v:8,score:150},{n:'樱桃',e:'🍒',v:9,score:200},
+ {n:'菠萝',e:'🍍',v:11,score:250},{n:'西瓜',e:'🍉',v:14,score:300}];
+const DIFFS=[
+ {n:'简单',drain:1.05,espeed:0.8,bossHp:0.75,lives:4,scoreMul:1},
+ {n:'普通',drain:1.45,espeed:1,bossHp:1,lives:3,scoreMul:1.5},
+ {n:'困难',drain:1.9,espeed:1.25,bossHp:1.4,lives:3,scoreMul:2.5}];
+const ENEMY_INFO={
+ boar:{n:'野猪',hp:2,score:200},crow:{n:'乌鸦',hp:1,score:150},
+ fire:{n:'火堆',hp:999,score:0},snail:{n:'蜗牛',hp:2,score:150},
+ snowball:{n:'雪球',hp:1,score:100},snowmanMini:{n:'小雪怪',hp:3,score:250},
+ icicle:{n:'冰锥',hp:999,score:0},fish:{n:'小鱼',hp:1,score:150},
+ octopus:{n:'章鱼',hp:2,score:250},jelly:{n:'水母',hp:1,score:200},
+ urchin:{n:'海胆',hp:999,score:0}};
+const ACHIEVEMENTS=[
+ {id:'first',n:'初登荒岛',d:'通关第一关'},{id:'boss1',n:'雪人克星',d:'击败雪人 BOSS'},
+ {id:'clear',n:'奇幻之旅',d:'八关全部通关'},{id:'fruit50',n:'水果大王',d:'累计吃 50 个水果'},
+ {id:'box5',n:'寻宝猎人',d:'累计找到 5 个隐藏宝箱'},{id:'surf',n:'踏浪而行',d:'踩上滑板'},
+ {id:'hard',n:'无畏冒险家',d:'困难难度通关任意 BOSS 关'},{id:'endless',n:'无尽奔跑',d:'无尽荒岛跑过 200 格'}];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function clamp(v,a,b){return v<a?a:v>b?b:v;}
+function newProfile(){return{unlocked:1,cleared:{},bestScore:0,totalFruits:0,totalBoxes:0,ach:{},muted:false,endlessBest:0};}
+function genLevel(levelIdx,diff,seed,mode){
+ const L=LEVELS[levelIdx],rng=mulberry32(seed*7919+levelIdx*104729+13);
+ const width=mode==='endless'?420:L.width;
+ const solids=new Set(),key=(x,y)=>x+','+y;
+ const gaps=new Set();
+ if(!L.boss&&L.theme!=='sea'){
+   let x=10;
+   while(x<width-8){ if(rng()<0.16){const gw=rng()<0.18?3:2;for(let i=0;i<gw;i++)gaps.add(x+i);x+=gw+5+Math.floor(rng()*5);}else x+=3+Math.floor(rng()*4);} }
+ for(let x=0;x<width;x++){ if(!gaps.has(x)){solids.add(key(x,GROUND_Y));solids.add(key(x,GROUND_Y+1));} }
+ // 浮空平台（海底关作珊瑚礁，同样可站）
+ const platforms=[];
+ if(!L.boss){let x=6;while(x<width-6){if(rng()<0.55){const py=rng()<0.5?4:5,pw=2+Math.floor(rng()*3);
+   let bad=false;for(let i=-3;i<=pw+2;i++)if(gaps.has(x+i))bad=true;
+   if(!bad){for(let i=0;i<pw;i++)solids.add(key(x+i,py));platforms.push({x:x,y:py,w:pw});}
+   x+=pw+4+Math.floor(rng()*5);}else x+=4;}}
+ if(L.boss){for(let x=0;x<width;x++){solids.add(key(x,GROUND_Y));solids.add(key(x,GROUND_Y+1));}
+   solids.add(key(3,6));solids.add(key(4,6));solids.add(key(11,6));solids.add(key(12,6));}
+ const groundAt=x=>solids.has(key(x,GROUND_Y));
+ const fruits=[],enemies=[],boxes=[],pickups=[];
+ const fruitAt=(tx,ty)=>{const f=FRUITS[Math.floor(rng()*FRUITS.length)];
+   fruits.push({x:tx*TILE+10,y:ty*TILE+8,w:28,h:28,kind:f,got:false,bob:rng()*6.28});};
+ if(!L.boss){
+   for(let x=5;x<width-3;x+=3){ if(rng()<0.72){const arc=rng()<0.4;
+     if(arc){fruitAt(x,6);fruitAt(x+1,5);fruitAt(x+2,6);}else fruitAt(x,rng()<0.5?7:6);} }
+   platforms.forEach(p=>{if(rng()<0.8)fruitAt(p.x+Math.floor(p.w/2),p.y-1);});
+   // 隐藏宝箱：悬在空中，跳起顶到显形
+   const nBox=mode==='endless'?10:3;
+   for(let i=0;i<nBox;i++){const bx=8+Math.floor(rng()*(width-16));
+     boxes.push({x:bx*TILE+6,y:5*TILE+6,w:36,h:36,found:false,opened:false});}
+   // 滑板
+   const sx=12+Math.floor(rng()*Math.max(4,width-24));
+   if(groundAt(sx))pickups.push({x:sx*TILE+6,y:GROUND_Y*TILE-34,w:36,h:30,kind:'surf',got:false});
+   // 敌人
+   const kinds=L.theme==='island'?['boar','crow','fire','snail']:
+               L.theme==='ice'?['snowball','snowmanMini','icicle','snowball']:
+               ['fish','octopus','jelly','urchin'];
+   let ex=9;
+   while(ex<width-5){ const kind=kinds[Math.floor(rng()*kinds.length)];
+     if(L.theme==='sea'){const ey=kind==='urchin'?GROUND_Y*TILE-30:(2.5+rng()*3.5)*TILE;
+       enemies.push(mkEnemy(kind,ex*TILE,ey,diff,rng));}
+     else if(kind==='crow'){enemies.push(mkEnemy(kind,ex*TILE,(5.6+rng()*0.7)*TILE,diff,rng));}
+     else if(kind==='icicle'){enemies.push(mkEnemy(kind,ex*TILE+8,0.4*TILE,diff,rng));}
+     else if(groundAt(ex)&&![ex-2,ex-1,ex+1,ex+2].some(gx=>gaps.has(gx))&&!platforms.some(pf=>ex>=pf.x-3&&ex<pf.x+pf.w+3)){enemies.push(mkEnemy(kind,ex*TILE,GROUND_Y*TILE-36,diff,rng));}
+     ex+=4+Math.floor(rng()*4)+(diff===2?-1:0); }
+ }else{
+   for(let i=0;i<5;i++)fruitAt(2+i*3,6);
+   boxes.push({x:7*TILE+6,y:5*TILE+6,w:36,h:36,found:false,opened:false});
+ }
+ return{width,solids,gaps,platforms,fruits,enemies,boxes,pickups,
+   checkpointX:(()=>{let cx=Math.floor(width/2);while(cx<width-4&&!groundAt(cx))cx++;return cx*TILE;})(),goalX:(width-2)*TILE};
+}
+function mkEnemy(kind,x,y,diff,rng){
+ const info=ENEMY_INFO[kind];
+ return{kind,x,y,w:kind==='fire'||kind==='urchin'?38:36,h:36,hp:info.hp,maxHp:info.hp,
+  dir:rng()<0.5?-1:1,t:rng()*6.28,baseX:x,baseY:y,vy:0,state:'idle',dead:false,
+  speed:(kind==='boar'?62:kind==='crow'?86:kind==='snowball'?120:kind==='snail'?26:
+         kind==='snowmanMini'?44:kind==='fish'?78:kind==='octopus'?40:kind==='jelly'?34:0)*DIFFS[diff].espeed};
+}
+function createRun(profile,levelIdx,diff,mode,seed){
+ mode=mode||'story';seed=seed==null?Math.floor(Math.random()*1e9):seed;
+ const g=genLevel(levelIdx,diff,seed,mode);
+ const L=LEVELS[levelIdx];
+ const s={profile,levelIdx,diff,mode,seed,L,theme:L.theme,width:g.width,solids:g.solids,
+  fruits:g.fruits,enemies:g.enemies,boxes:g.boxes,pickups:g.pickups,
+  checkpointX:g.checkpointX,goalX:g.goalX,checkpointOn:false,
+  time:0,score:0,lives:DIFFS[diff].lives,vitality:100,maxVitality:100,
+  fruitCount:0,boxCount:0,kills:0,cleared:false,over:false,overReason:'',
+  bullets:[],particles:[],msgs:[],cameraX:0,prev:{},shake:0,events:[],
+  player:{x:2*TILE,y:GROUND_Y*TILE-42,w:30,h:42,vx:0,vy:0,dir:1,onGround:false,
+          crouch:false,invuln:0,attackCd:0,surf:false,deadT:0,animT:0,coyote:0},
+  boss:null};
+ if(L.boss){const hp=Math.round((L.boss==='snowman'?26:34)*DIFFS[diff].bossHp);
+   s.boss={kind:L.boss,x:11*TILE,y:GROUND_Y*TILE-92,w:64,h:92,hp,maxHp:hp,dir:-1,t:0,
+     state:'idle',stateT:1.2,vy:0,vx:0,flash:0,dead:false};}
+ return s;
+}
+function solidAt(s,tx,ty){return s.solids.has(tx+','+ty);}
+function rectTiles(s,x,y,w,h){const x0=Math.floor(x/TILE),x1=Math.floor((x+w-1)/TILE),
+  y0=Math.floor(y/TILE),y1=Math.floor((y+h-1)/TILE),out=[];
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(solidAt(s,tx,ty))out.push([tx,ty]);return out;}
+function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+function msg(s,text,color){s.msgs.push({text,color:color||'#ffd23f',t:2.2});s.events.push(text);}
+function burst(s,x,y,color,n){for(let i=0;i<(n||12);i++){const a=Math.random()*6.28,v=60+Math.random()*180;
+  s.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,t:0.6+Math.random()*0.4,color});}}
+function hurtPlayer(s,cause){
+ const p=s.player;if(p.invuln>0||s.cleared||s.over)return false;
+ if(p.surf){p.surf=false;p.invuln=1.6;msg(s,'滑板替你挡了一下！','#7ee787');burst(s,p.x+15,p.y+20,'#4fc3f7',14);return true;}
+ s.lives--;s.shake=0.35;burst(s,p.x+15,p.y+20,'#ff6b6b',18);
+ if(s.lives<0){s.over=true;s.overReason=cause||'体力耗尽';msg(s,'游戏结束','#ff6b6b');return true;}
+ const rx=s.checkpointOn?s.checkpointX:2*TILE;
+ p.x=rx;p.y=(s.theme==='sea'?3:GROUND_Y-1)*TILE;p.vx=0;p.vy=0;p.invuln=2;
+ s.vitality=Math.max(s.vitality,65);msg(s,'哎呀！还剩 '+(s.lives+1)+' 条命','#ffb03a');return true;
+}
+function throwBanana(s){
+ const p=s.player;if(p.attackCd>0)return false;p.attackCd=0.30;
+ s.bullets.push({x:p.x+p.w/2+p.dir*16,y:p.y+12,w:20,h:20,vx:p.dir*480,vy:-205,spin:0,from:'player'});
+ return true;
+}
+function damageEnemy(s,e,dmg){
+ if(e.hp>=999)return false;e.hp-=dmg;burst(s,e.x+e.w/2,e.y+e.h/2,'#ffd23f',8);
+ if(e.hp<=0&&!e.dead){e.dead=true;s.kills++;const sc=Math.round(ENEMY_INFO[e.kind].score*DIFFS[s.diff].scoreMul);
+   s.score+=sc;msg(s,ENEMY_INFO[e.kind].n+' +'+sc);burst(s,e.x+e.w/2,e.y+e.h/2,'#7ee787',16);return true;}
+ return false;
+}
+function damageBoss(s,dmg){
+ const b=s.boss;if(!b||b.dead)return false;b.hp-=dmg;b.flash=0.15;
+ burst(s,b.x+b.w/2,b.y+30,'#ffd23f',10);
+ if(b.hp<=0){b.dead=true;s.score+=Math.round(3000*DIFFS[s.diff].scoreMul);
+   burst(s,b.x+b.w/2,b.y+b.h/2,'#ffd23f',46);s.shake=0.5;
+   msg(s,(b.kind==='snowman'?'雪人':'蜗牛王')+' 被打倒了！');clearLevel(s);}
+ return true;
+}
+function clearLevel(s){
+ if(s.cleared)return;s.cleared=true;
+ const bonus=Math.round(s.vitality*10*DIFFS[s.diff].scoreMul)+s.lives*200;
+ s.score+=bonus;s.clearBonus=bonus;msg(s,'过关! 体力奖励 +'+bonus);
+}
+function stepRun(s,input,dt){
+ if(s.cleared||s.over)return s;
+ input=input||{};const p=s.player,D=DIFFS[s.diff];
+ s.time+=dt;s.events.length=0;
+ const jumpEdge=input.jump&&!s.prev.jump, fjumpEdge=input.fjump&&!s.prev.fjump,
+       atkEdge=input.attack&&!s.prev.attack;
+ p.invuln=Math.max(0,p.invuln-dt);p.attackCd=Math.max(0,p.attackCd-dt);s.shake=Math.max(0,s.shake-dt);
+ // 体力消耗（BOSS 关减半）
+ s.vitality-=D.drain*(s.L.boss?0.5:1)*dt;
+ if(s.vitality<=0){s.vitality=0;hurtPlayer(s,'体力耗尽');if(!s.over)s.vitality=65;}
+ // 移动
+ const sea=s.theme==='sea';
+ const speed=(p.surf?345:262)*(sea?0.92:1);
+ p.crouch=!!input.down&&p.onGround&&!sea;
+ let move=0;if(input.left)move-=1;if(input.right)move+=1;
+ if(move!==0&&!p.crouch){p.dir=move;p.vx=move*speed;p.animT+=dt*(p.surf?14:11);}
+ else p.vx*=p.onGround?0.6:0.94;
+ if(sea){
+   p.vy+=520*dt;if(p.vy>185)p.vy=185;
+   if(jumpEdge||fjumpEdge){p.vy=-335;burst(s,p.x+15,p.y+42,'#b3e5fc',6);}
+ }else{
+   p.vy+=1850*dt;if(p.vy>920)p.vy=920;
+   if((p.onGround||p.coyote>0)&&jumpEdge){p.vy=-835;p.coyote=0;p.onGround=false;burst(s,p.x+15,p.y+42,'#ffffff',5);}
+   if((p.onGround||p.coyote>0)&&fjumpEdge){p.vy=-800;p.coyote=0;p.vx=p.dir*330;p.onGround=false;}
+ }
+ if(atkEdge)throwBanana(s);
+ // X 轴移动与碰撞
+ p.x+=p.vx*dt;
+ let hits=rectTiles(s,p.x,p.y,p.w,p.h);
+ for(const[tx,ty]of hits){ if(p.vx>0)p.x=tx*TILE-p.w-0.01;else if(p.vx<0)p.x=(tx+1)*TILE+0.01;p.vx=0; }
+ p.x=clamp(p.x,0,s.width*TILE-p.w);
+ // Y 轴
+ const prevBottom=p.y+p.h;p.y+=p.vy*dt;const wasGround=p.onGround;p.onGround=false;
+ hits=rectTiles(s,p.x,p.y,p.w,p.h);
+ for(const[tx,ty]of hits){
+   if(p.vy>=0&&prevBottom<=ty*TILE+14){p.y=ty*TILE-p.h;p.vy=0;p.onGround=true;}
+   else if(p.vy<0){p.y=(ty+1)*TILE+0.01;p.vy=0;
+     // 顶隐藏宝箱
+     for(const b of s.boxes)if(!b.found&&overlap(p,{x:b.x,y:b.y+b.h-6,w:b.w,h:12}))openBox(s,b);
+   }
+ }
+ if(sea&&p.y<8){p.y=8;p.vy=Math.max(p.vy,0);}
+ if(p.y>ROWS*TILE+80){hurtPlayer(s,'掉进深渊');}
+ // 检查点与终点
+ if(!s.checkpointOn&&!s.L.boss&&s.mode!=='endless'&&p.x>=s.checkpointX){
+   s.checkpointOn=true;msg(s,'🚩 检查点！','#7ee787');}
+ if(!s.L.boss&&s.mode!=='endless'&&p.x>=s.goalX)clearLevel(s);
+ if(s.mode==='endless')s.score=Math.max(s.score,Math.floor(p.x/TILE)*10);
+ // 水果
+ for(const f of s.fruits){if(!f.got&&overlap(p,f)){f.got=true;s.fruitCount++;
+   s.vitality=clamp(s.vitality+f.kind.v,0,s.maxVitality);
+   const sc=Math.round(f.kind.score*DIFFS[s.diff].scoreMul);s.score+=sc;
+   msg(s,f.kind.e+' '+f.kind.n+' 体力+'+f.kind.v);burst(s,f.x+14,f.y+14,'#ffb03a',8);}}
+ // 滑板
+ for(const pk of s.pickups){if(!pk.got&&overlap(p,pk)){pk.got=true;p.surf=true;
+   s.score+=500;msg(s,'🛹 踩上滑板！加速+挡伤','#4fc3f7');s.events.push('surf');}}
+ // 宝箱侧碰显形
+ for(const b of s.boxes)if(!b.found&&overlap(p,b))openBox(s,b);
+ // 香蕉
+ for(const b of s.bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=(b.from==='player'?455:0)*dt;b.spin+=dt*14;
+   if(b.from==='player'){
+     for(const e of s.enemies)if(!e.dead&&overlap(b,e)){damageEnemy(s,e,1);b.dead=true;break;}
+     if(!b.dead&&s.boss&&!s.boss.dead&&overlap(b,s.boss)){damageBoss(s,1);b.dead=true;}
+   }else if(overlap(b,p)){hurtPlayer(s,'被雪球砸中');b.dead=true;}
+   if(b.y>ROWS*TILE||b.x<0||b.x>s.width*TILE)b.dead=true;
+   if(rectTiles(s,b.x,b.y,b.w,b.h).length&&b.from==='player')b.dead=true;
+ }
+ s.bullets=s.bullets.filter(b=>!b.dead);
+ // 敌人
+ for(const e of s.enemies){if(e.dead)continue;e.t+=dt;
+   const dx=p.x-e.x;
+   switch(e.kind){
+    case 'boar':case 'snail':case 'snowmanMini':
+      e.x+=e.dir*e.speed*dt;
+      if(Math.abs(e.x-e.baseX)>110)e.dir*=-1;
+      if(e.kind==='boar'&&Math.abs(dx)<190&&Math.abs(p.y-e.y)<50)e.dir=dx>0?1:-1;
+      break;
+    case 'crow':e.x+=e.dir*e.speed*dt;e.y=e.baseY+Math.sin(e.t*3.2)*22;
+      if(Math.abs(e.x-e.baseX)>170)e.dir*=-1;break;
+    case 'snowball':e.x+=(dx>0?1:-1)*e.speed*dt;e.dir=dx>0?1:-1;break;
+    case 'icicle':
+      if(e.state==='idle'&&Math.abs(dx)<46&&p.y>e.y)e.state='fall';
+      if(e.state==='fall'){e.vy+=1500*dt;e.y+=e.vy*dt;
+        if(e.y>GROUND_Y*TILE-30){e.dead=true;burst(s,e.x+18,e.y+30,'#b3e5fc',10);}}
+      break;
+    case 'fish':e.x+=e.dir*e.speed*dt;e.y=e.baseY+Math.sin(e.t*2.6)*26;
+      if(Math.abs(e.x-e.baseX)>180)e.dir*=-1;break;
+    case 'octopus':e.y=e.baseY+Math.sin(e.t*1.8)*64;break;
+    case 'jelly':e.y=e.baseY+Math.sin(e.t*2.2)*40;e.x=e.baseX+Math.sin(e.t*0.9)*36;break;
+   }
+   if(overlap(p,e)){
+     const stomp=p.vy>240&&p.y+p.h-e.y<24&&e.hp<999;
+     if(stomp){damageEnemy(s,e,1);p.vy=sea?-300:-560;}
+     else hurtPlayer(s,'撞上'+ENEMY_INFO[e.kind].n);
+   }
+ }
+ // BOSS
+ if(s.boss&&!s.boss.dead)stepBoss(s,dt);
+ // 粒子与消息
+ for(const pt of s.particles){pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=520*dt;pt.t-=dt;}
+ s.particles=s.particles.filter(pt=>pt.t>0);
+ for(const m of s.msgs)m.t-=dt;s.msgs=s.msgs.filter(m=>m.t>0);
+ p.coyote=p.onGround?0.12:Math.max(0,p.coyote-dt);
+ s.cameraX=clamp(p.x-380,0,Math.max(0,s.width*TILE-960));
+ s.prev={...input};
+ return s;
+}
+function openBox(s,b){
+ if(b.found)return;b.found=true;b.opened=true;s.boxCount++;
+ s.vitality=clamp(s.vitality+30,0,s.maxVitality);s.score+=800;
+ msg(s,'🎁 隐藏宝箱！水果大餐 体力+30','#ffd23f');
+ burst(s,b.x+18,b.y+18,'#ffd23f',26);s.events.push('box');
+}
+function stepBoss(s,dt){
+ const b=s.boss,p=s.player;b.t+=dt;b.stateT-=dt;b.flash=Math.max(0,b.flash-dt);
+ const dx=p.x-b.x;b.dir=dx>0?1:-1;
+ if(b.kind==='snowman'){
+   if(b.state==='idle'){b.x+=b.dir*46*dt;
+     if(b.stateT<=0){b.state=Math.random()<0.62?'throw':'hop';b.stateT=b.state==='throw'?0.55:0.9;
+       if(b.state==='hop')b.vy=-560;}}
+   else if(b.state==='throw'){if(b.stateT<=0){b.state='idle';b.stateT=1.1+Math.random()*0.7;
+     const n=s.diff===2?2:1;
+     for(let i=0;i<n;i++)s.bullets.push({x:b.x+b.w/2,y:b.y+24,w:24,h:24,
+       vx:b.dir*(300+i*70),vy:-40-i*60,spin:0,from:'boss'});}}
+   else if(b.state==='hop'){b.x+=b.dir*150*dt;if(b.stateT<=0){b.state='idle';b.stateT=1.2;}}
+   b.vy+=1600*dt;b.y+=b.vy*dt;
+   const gy=GROUND_Y*TILE-b.h;if(b.y>=gy){b.y=gy;b.vy=0;}
+ }else{ // 蜗牛王
+   if(b.state==='idle'){b.x+=b.dir*34*dt;
+     if(b.stateT<=0){const r=Math.random();
+       if(r<0.5){b.state='warn';b.stateT=0.7;}
+       else if(r<0.8){b.state='summon';b.stateT=0.6;}
+       else{b.state='idle';b.stateT=1.4;}}}
+   else if(b.state==='warn'){if(b.stateT<=0){b.state='dash';b.stateT=1.15;b.vx=b.dir*430;
+     msg(s,'🐌 蜗牛王缩壳冲撞！跳起来躲！','#ffb03a');}}
+   else if(b.state==='dash'){b.x+=b.vx*dt;
+     if(b.x<1*TILE||b.x>14*TILE)b.vx*=-1;
+     if(b.stateT<=0){b.state='idle';b.stateT=1.5;}}
+   else if(b.state==='summon'){if(b.stateT<=0){b.state='idle';b.stateT=1.8;
+     if(s.enemies.filter(e=>!e.dead).length<3)
+       s.enemies.push(mkEnemy('snail',b.x+(b.dir>0?-50:80),GROUND_Y*TILE-36,s.diff,Math.random));}}
+   b.y=GROUND_Y*TILE-b.h;
+ }
+ b.x=clamp(b.x,TILE,14.4*TILE);
+ if(overlap(p,b)){
+   const stomp=p.vy>240&&p.y+p.h-b.y<30;
+   if(stomp){damageBoss(s,1);p.vy=-600;}
+   else hurtPlayer(s,'撞上 BOSS');
+ }
+}
+/* 自动玩家：演示与自玩验证共用 */
+function botInput(s){
+ const p=s.player,inp={left:false,right:false,jump:false,fjump:false,down:false,attack:false};
+ if(s.cleared||s.over)return inp;
+ const sea=s.theme==='sea';
+ // 躲 BOSS 雪球
+ for(const b of s.bullets)if(b.from==='boss'&&Math.abs(b.x-p.x)<150&&p.onGround){inp.down=true;inp.left=false;inp.right=false;}
+ if(s.boss&&!s.boss.dead){
+   const b=s.boss,dx=b.x-p.x,dist=Math.abs(dx);
+   p.dir=dx>0?1:-1;
+   if(b.kind==='snailking'&&b.state==='dash'){
+     if(p.onGround&&dist<300)inp.jump=true; if(dx>0)inp.left=true;else inp.right=true;
+   }else if(b.kind==='snowman'&&b.state==='hop'&&dist<240){
+     if(dx>0&&p.x>70)inp.left=true;else if(dx<0)inp.right=true;
+     if(p.attackCd<=0)inp.attack=true;
+   }else{
+     if(dist>300){if(dx>0)inp.right=true;else inp.left=true;}
+     else if(dist<170){if(dx>0&&p.x>70)inp.left=true;else if(dx<0&&p.x<s.width*TILE-110)inp.right=true;}
+     if(p.attackCd<=0)inp.attack=true;
+   }
+   for(const e of s.enemies)if(!e.dead&&Math.abs(e.x-p.x)<150&&Math.abs(e.y-p.y)<70&&p.attackCd<=0){p.dir=e.x>p.x?1:-1;inp.attack=true;}
+   return inp;
+ }
+ inp.right=true;
+ // 前方敌人：扔香蕉；太近就跳
+ for(const e of s.enemies){if(e.dead)continue;const dx=e.x-p.x,dy=e.y-p.y;
+   if(dx>10&&dx<265&&Math.abs(dy)<110&&e.hp<999){p.dir=1;if(p.attackCd<=0)inp.attack=true;}
+   if(e.kind==='crow'&&dx>-30&&dx<110&&p.onGround){inp.down=true;inp.right=false;}
+   else if(dx>0&&dx<(e.hp>=999?92:70)&&Math.abs(dy)<60&&p.onGround&&!sea)inp.fjump=true;
+   if(e.hp>=2&&e.hp<999&&dx>76&&dx<235&&Math.abs(dy)<72&&p.onGround)inp.right=false;
+   if(e.kind==='icicle'&&e.state==='fall'&&Math.abs(dx)<40)inp.right=true;
+ }
+ // 前方坑 / 高墙
+ if(!sea&&p.onGround){
+   const aheadTx=Math.floor((p.x+p.w+14)/TILE),footTy=Math.floor((p.y+p.h+6)/TILE);
+   const groundAhead=solidAt(s,aheadTx,footTy)||solidAt(s,aheadTx,footTy+1);
+   const wallAhead=solidAt(s,Math.floor((p.x+p.w+8)/TILE),Math.floor((p.y+10)/TILE));
+   if(!groundAhead||wallAhead)inp.fjump=true;
+ }
+ if(sea){
+   // 保持在中层水域，避开海胆层；前方有敌人已攻击
+   const targetY=4.6*TILE;
+   if(p.y>targetY)inp.jump=true;
+   for(const e of s.enemies)if(!e.dead&&e.x>p.x&&e.x-p.x<90&&Math.abs(e.y-p.y)<50&&p.y<6.5*TILE)inp.jump=true;
+ }
+ // 体力低时去吃近处水果（顺路即可，水果多在主路）
+ return inp;
+}
+function applyResult(profile,s){
+ profile.totalFruits+=s.fruitCount;profile.totalBoxes+=s.boxCount;
+ if(s.score>profile.bestScore)profile.bestScore=s.score;
+ if(s.mode==='endless')profile.endlessBest=Math.max(profile.endlessBest,Math.floor(s.player.x/TILE));
+ const got=[];
+ const grant=id=>{if(!profile.ach[id]){profile.ach[id]=true;got.push(id);}};
+ if(s.cleared&&s.mode!=='endless'){
+   profile.cleared[s.levelIdx]=true;
+   profile.unlocked=Math.max(profile.unlocked,Math.min(8,s.levelIdx+2));
+   if(s.levelIdx===0)grant('first');
+   if(s.levelIdx===3)grant('boss1');
+   if(s.levelIdx===7)grant('clear');
+   if(s.L.boss&&s.diff===2)grant('hard');
+ }
+ if(profile.totalFruits>=50)grant('fruit50');
+ if(profile.totalBoxes>=5)grant('box5');
+ if(s.player.surf||s.events.includes('surf'))grant('surf');
+ if(s.mode==='endless'&&s.player.x/TILE>=200)grant('endless');
+ return got;
+}
+if(typeof module!=='undefined'&&module.exports){
+ module.exports={TILE,ROWS,GROUND_Y,LEVELS,FRUITS,DIFFS,ENEMY_INFO,ACHIEVEMENTS,
+  newProfile,genLevel,createRun,stepRun,botInput,applyResult,solidAt,throwBanana,
+  damageEnemy,damageBoss,hurtPlayer,openBox,clearLevel,mkEnemy};
+}
+</script>
+<script>
+/* ===== 浏览器界面层 ===== */
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let profile=newProfile();
+try{const raw=localStorage.getItem('maple-story-profile-v1');
+ if(raw)profile=Object.assign(newProfile(),JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem('maple-story-profile-v1',JSON.stringify(profile));}catch(e){}}
+let run=null,paused=false,raf=null,lastTs=0,resultShown=false;
+const keys={};
+let audioCtx=null;
+function beep(freq,dur,type,vol){if(profile.muted)return;
+ try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type||'square';o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||0.05,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+(dur||0.12));
+  o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+(dur||0.12));}catch(e){}}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');
+ clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('on'),2400);}
+function show(id){document.querySelectorAll('.overlay').forEach(o=>o.classList.toggle('on',o.id===id));}
+function hideAll(){document.querySelectorAll('.overlay').forEach(o=>o.classList.remove('on'));}
+function titleInfo(){$('titleInfo').textContent=
+ '已解锁 '+profile.unlocked+'/8 关 · 最高分 '+profile.bestScore+
+ ' · 累计水果 '+profile.totalFruits+' · 隐藏宝箱 '+profile.totalBoxes+
+ ' · 无尽最远 '+profile.endlessBest+' 格';
+ $('btnMute').textContent=profile.muted?'🔇 音效关':'🔊 音效开';}
+function startRun(levelIdx,mode){
+ const diff=parseInt($('selDiff').value,10);
+ run=createRun(profile,levelIdx,diff,mode||'story');
+ paused=false;resultShown=false;hideAll();
+ toast(run.L.name+'：'+run.L.desc);beep(660,0.15,'square',0.06);
+ if(!raf){lastTs=performance.now();raf=requestAnimationFrame(loop);}
+ updateHud();
+}
+function currentInput(){return{left:!!keys.left,right:!!keys.right,jump:!!keys.jump,
+ fjump:!!keys.fjump,down:!!keys.down,attack:!!keys.attack};}
+function loop(ts){
+ raf=requestAnimationFrame(loop);
+ const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
+ if(run&&!paused&&!resultShown){
+   const before={cleared:run.cleared,over:run.over,fruit:run.fruitCount};
+   let acc=dt;const step=1/60;
+   while(acc>0){stepRun(run,currentInput(),Math.min(step,acc));acc-=step;
+     if(run.cleared||run.over)break;}
+   if(run.fruitCount>before.fruit)beep(880,0.09,'sine',0.05);
+   if((run.cleared||run.over)&&!before.cleared&&!before.over)onFinish();
+ }
+ draw();updateHud();
+}
+function onFinish(){
+ resultShown=true;
+ const got=applyResult(profile,run);save();
+ const achNames=got.map(id=>{const a=ACHIEVEMENTS.find(x=>x.id===id);return a?'🏆 '+a.n:'';}).join(' ');
+ if(run.mode==='endless'){
+   $('resTitle').textContent='♾️ 无尽荒岛结束';
+   $('resBody').innerHTML='<p style="text-align:center">跑了 '+Math.floor(run.player.x/TILE)+
+     ' 格（最远 '+profile.endlessBest+' 格）<br>得分 '+run.score+' · 水果 '+run.fruitCount+
+     ' · 击倒 '+run.kills+'<br>'+achNames+'</p>';
+   $('btnNext').style.display='none';
+ }else if(run.cleared){
+   $('resTitle').textContent=run.levelIdx===7?'🎉 通关，游戏结束':'🎉 过关!';
+   $('resBody').innerHTML='<p style="text-align:center">'+run.L.name+' 完成<br>得分 '+run.score+
+     '（含体力奖励 '+run.clearBonus+'）· 用时 '+run.time.toFixed(1)+' 秒<br>水果 '+run.fruitCount+
+     ' · 隐藏宝箱 '+run.boxCount+' · 击倒 '+run.kills+'<br>'+achNames+'</p>';
+   $('btnNext').style.display=run.levelIdx<7?'':'none';
+   beep(523,0.15);setTimeout(()=>beep(659,0.15),140);setTimeout(()=>beep(784,0.25),280);
+ }else{
+   $('resTitle').textContent='💀 游戏结束';
+   $('resBody').innerHTML='<p style="text-align:center">'+run.overReason+'<br>'+run.L.name+
+     ' · 得分 '+run.score+' · 水果 '+run.fruitCount+'<br>吃水果补体力，隐藏宝箱在空中，跳起来顶！</p>';
+   $('btnNext').style.display='none';beep(220,0.35,'sawtooth',0.05);
+ }
+ show('ovResult');titleInfo();
+}
+function updateHud(){
+ if(!run)return;
+ $('hLevel').textContent=run.mode==='endless'?'无尽荒岛':run.L.name;
+ $('hVit').style.width=Math.max(0,run.vitality)+'%';
+ $('hVitT').textContent=Math.ceil(run.vitality);
+ $('hInfo').textContent='❤️×'+(run.lives+1)+' 分 '+run.score+' 🍎'+run.fruitCount+
+   (run.player.surf?' 🛹':'')+' '+run.time.toFixed(0)+'s';
+ const bossOn=run.boss&&!run.boss.dead;
+ $('hBossWrap').style.display=bossOn?'':'none';
+ $('hBossBar').style.display=bossOn?'':'none';
+ if(bossOn)$('hBoss').style.width=Math.max(0,run.boss.hp/run.boss.maxHp*100)+'%';
+}
+/* ===== 绘制 ===== */
+const THEME={
+ island:{sky:['#7ec8f7','#c8f2ff'],far:'#5dbb7a',ground:'#8a5a2b',top:'#3fae4a',tile:'#a06a35'},
+ ice:{sky:['#a8d8f0','#e8f7ff'],far:'#cfeaf7',ground:'#7fb6d9',top:'#ffffff',tile:'#a5d3ee'},
+ sea:{sky:['#0b5e8a','#1288b8'],far:'#0e7aa8',ground:'#c2a15c',top:'#e0c078',tile:'#d4b06a'}};
+function draw(){
+ const W=cv.width,H=cv.height;
+ if(!run){ctx.fillStyle='#7ec8f7';ctx.fillRect(0,0,W,H);return;}
+ const th=THEME[run.theme],cam=run.cameraX+(run.shake>0?(Math.random()-0.5)*10:0);
+ const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,th.sky[0]);grad.addColorStop(1,th.sky[1]);
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ // 远景
+ ctx.fillStyle=th.far;ctx.globalAlpha=0.55;
+ for(let i=0;i<9;i++){const hx=((i*260-cam*0.3)%(W+320)+(W+320))%(W+320)-160;
+   if(run.theme==='sea'){ctx.beginPath();ctx.ellipse(hx,H-70,120,64,0,0,6.29);ctx.fill();}
+   else{ctx.beginPath();ctx.moveTo(hx-130,H-96);ctx.lineTo(hx,H-96-(run.theme==='ice'?190:130));
+     ctx.lineTo(hx+130,H-96);ctx.closePath();ctx.fill();}}
+ ctx.globalAlpha=1;
+ if(run.theme==='island'){ctx.fillStyle='#ffd93b';ctx.beginPath();ctx.arc(W-110,74,38,0,6.29);ctx.fill();}
+ if(run.theme==='sea'){ctx.fillStyle='rgba(255,255,255,.35)';
+   for(let i=0;i<26;i++){const bx=(i*173+run.time*26)%W,by=H-((i*97+run.time*44)%H);
+     ctx.beginPath();ctx.arc(bx,by,3+(i%4),0,6.29);ctx.fill();}}
+ const yOff=H-ROWS*TILE+18;
+ const tx0=Math.max(0,Math.floor(cam/TILE)),tx1=Math.min(run.width-1,tx0+22);
+ for(let ty=0;ty<ROWS;ty++)for(let tx=tx0;tx<=tx1;tx++){
+   if(!solidAt(run,tx,ty))continue;
+   const x=tx*TILE-cam,y=ty*TILE+yOff;
+   const isTop=!solidAt(run,tx,ty-1);
+   ctx.fillStyle=isTop?th.top:th.ground;ctx.fillRect(x,y,TILE,TILE);
+   ctx.fillStyle=th.tile;ctx.fillRect(x+3,y+(isTop?12:6),TILE-6,TILE-(isTop?16:12));
+   if(run.theme==='ice'&&isTop){ctx.fillStyle='#fff';ctx.fillRect(x,y,TILE,9);}
+   if(run.theme==='island'&&isTop){ctx.fillStyle='#2e8b3a';
+     for(let g=0;g<4;g++)ctx.fillRect(x+6+g*11,y-5,3,7);}
+ }
+ // 检查点旗与终点
+ if(!run.L.boss&&run.mode!=='endless'){
+   drawFlag(run.checkpointX-cam,GROUND_Y*TILE+yOff,run.checkpointOn?'#2ecc71':'#95a5a6','🚩');
+   drawFlag(run.goalX-cam,GROUND_Y*TILE+yOff,'#e74c3c','🏁');
+ }
+ // 水果
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const f of run.fruits){if(f.got)continue;const x=f.x-cam+14;
+   if(x<-40||x>W+40)continue;
+   const y=f.y+yOff+14+Math.sin(run.time*3+f.bob)*4;
+   ctx.font='26px serif';ctx.fillText(f.kind.e,x,y);}
+ for(const pk of run.pickups){if(pk.got)continue;
+   ctx.font='30px serif';ctx.fillText('🛹',pk.x-cam+18,pk.y+yOff+16);}
+ for(const b of run.boxes){if(!b.found)continue;
+   ctx.font='32px serif';ctx.fillText('🎁',b.x-cam+18,b.y+yOff+18);}
+ for(const e of run.enemies){if(e.dead)continue;drawEnemy(e,e.x-cam,yOff);}
+ if(run.boss&&!run.boss.dead)drawBoss(run.boss,run.boss.x-cam,yOff);
+ for(const b of run.bullets){ctx.save();ctx.translate(b.x-cam+10,b.y+yOff+10);
+   ctx.rotate(b.spin);ctx.font='22px serif';
+   ctx.fillText(b.from==='player'?'🍌':'⚪',0,0);ctx.restore();}
+ drawPlayer(run.player,run.player.x-cam,yOff);
+ for(const pt of run.particles){ctx.fillStyle=pt.color;ctx.globalAlpha=Math.min(1,pt.t*2);
+   ctx.beginPath();ctx.arc(pt.x-cam,pt.y+yOff,4,0,6.29);ctx.fill();}
+ ctx.globalAlpha=1;
+ // 消息
+ ctx.font='bold 20px sans-serif';
+ run.msgs.slice(-3).forEach((m,i)=>{ctx.fillStyle='rgba(0,0,0,.45)';
+   const w=ctx.measureText(m.text).width+22;
+   ctx.fillRect(W/2-w/2,44+i*32,w,27);ctx.fillStyle=m.color;
+   ctx.fillText(m.text,W/2,58+i*32);});
+ // 进度
+ if(run.mode!=='endless'&&!run.L.boss){ctx.fillStyle='rgba(0,0,0,.4)';
+   ctx.fillRect(14,H-24,W-28,10);ctx.fillStyle='#7ee787';
+   ctx.fillRect(14,H-24,(W-28)*clamp(run.player.x/run.goalX,0,1),10);}
+}
+function drawFlag(x,gy,color,emoji){ctx.fillStyle='#6b4423';ctx.fillRect(x,gy-92,5,92);
+ ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x+5,gy-92);ctx.lineTo(x+44,gy-78);
+ ctx.lineTo(x+5,gy-64);ctx.closePath();ctx.fill();
+ ctx.font='20px serif';ctx.fillText(emoji,x+22,gy-104);}
+function drawPlayer(p,x,yOff){
+ const y=p.y+yOff;ctx.save();
+ if(p.invuln>0&&Math.floor(run.time*12)%2===0)ctx.globalAlpha=0.4;
+ ctx.translate(x+p.w/2,y+p.h/2);ctx.scale(p.dir,1);
+ const runPh=p.onGround&&Math.abs(p.vx)>20?Math.sin(p.animT)*7:0;
+ const crouch=p.crouch?9:0;
+ ctx.translate(0,crouch);
+ // 腿
+ ctx.strokeStyle='#2255aa';ctx.lineWidth=7;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(-6+runPh,20);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(6-runPh,20);ctx.stroke();
+ // 身体
+ ctx.fillStyle='#ff7043';ctx.fillRect(-10,-12,20,22);
+ // 手臂
+ ctx.strokeStyle='#f2b183';ctx.lineWidth=6;
+ ctx.beginPath();ctx.moveTo(4,-6);ctx.lineTo(14,-runPh*0.6);ctx.stroke();
+ // 头
+ ctx.fillStyle='#f7c59f';ctx.beginPath();ctx.arc(2,-22,11,0,6.29);ctx.fill();
+ // 帽子
+ ctx.fillStyle='#e53935';ctx.beginPath();ctx.arc(2,-25,11,3.14,6.29);ctx.fill();
+ ctx.fillRect(6,-27,13,4);
+ ctx.fillStyle='#222';ctx.beginPath();ctx.arc(7,-21,1.8,0,6.29);ctx.fill();
+ ctx.restore();
+ if(p.surf){ctx.font='30px serif';ctx.fillText('🛹',x+p.w/2,y+p.h+4);}
+}
+function drawEnemy(e,x,yOff){
+ const y=e.y+yOff,cx=x+e.w/2,cy=y+e.h/2;ctx.save();ctx.translate(cx,cy);ctx.scale(e.dir||1,1);
+ ctx.font='32px serif';
+ const emoji={boar:'🐗',crow:'🐦‍⬛',fire:'🔥',snail:'🐌',snowball:'⚪',
+   snowmanMini:'⛄',fish:'🐠',octopus:'🐙',jelly:'🪼',urchin:'🦔'}[e.kind];
+ if(e.kind==='icicle'){ctx.fillStyle='rgba(180,230,255,.92)';
+   ctx.beginPath();ctx.moveTo(-11,-18);ctx.lineTo(11,-18);ctx.lineTo(0,20);ctx.closePath();ctx.fill();
+   if(e.state==='idle'){ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(-13,-24,26,4);}}
+ else ctx.fillText(emoji||'👾',0,2);
+ ctx.restore();
+ if(e.maxHp>1&&e.hp<e.maxHp&&e.hp<999){ctx.fillStyle='rgba(0,0,0,.5)';
+   ctx.fillRect(x,y-9,e.w,5);ctx.fillStyle='#ff6b6b';
+   ctx.fillRect(x,y-9,e.w*e.hp/e.maxHp,5);}
+}
+function drawBoss(b,x,yOff){
+ const y=b.y+yOff,cx=x+b.w/2;ctx.save();ctx.translate(cx,y+b.h/2);ctx.scale(b.dir,1);
+ if(b.flash>0)ctx.globalAlpha=0.55;
+ ctx.font='84px serif';ctx.fillText(b.kind==='snowman'?'⛄':'🐌',0,8);
+ ctx.restore();
+ if(b.kind==='snailking'&&b.state==='warn'){ctx.font='bold 30px sans-serif';
+   ctx.fillStyle='#ffb03a';ctx.fillText('❗',cx,y-16);}
+ ctx.font='bold 15px sans-serif';ctx.fillStyle='#fff';
+ ctx.fillText(b.kind==='snowman'?'雪人 BOSS':'蜗牛王 BOSS',cx,y-8);
+}
+/* ===== 输入 ===== */
+const KEYMAP={ArrowLeft:'left',KeyA:'left',Digit4:'left',Numpad4:'left',
+ ArrowRight:'right',KeyD:'right',Digit6:'right',Numpad6:'right',
+ ArrowUp:'jump',KeyW:'jump',Digit2:'jump',Numpad2:'jump',Space:'jump',
+ Digit3:'fjump',Numpad3:'fjump',KeyK:'fjump',
+ ArrowDown:'down',KeyS:'down',Digit8:'down',Numpad8:'down',
+ Digit5:'attack',Numpad5:'attack',KeyJ:'attack',KeyX:'attack'};
+addEventListener('keydown',e=>{
+ if(e.code==='KeyP'||e.code==='Escape'){togglePause();return;}
+ const k=KEYMAP[e.code];if(k){keys[k]=true;e.preventDefault();}
+});
+addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k){keys[k]=false;e.preventDefault();}});
+document.querySelectorAll('#touch button').forEach(btn=>{
+ const k=btn.dataset.k;
+ const on=e=>{e.preventDefault();
+   if(k==='pause2'){togglePause();return;}
+   keys[k]=true;if(k==='attack')beep(520,0.07,'square',0.04);};
+ const off=e=>{e.preventDefault();keys[k]=false;};
+ btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);
+ btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off);
+ btn.addEventListener('contextmenu',e=>e.preventDefault());
+});
+function togglePause(){
+ if(!run||run.cleared||run.over)return;
+ paused=!paused;if(paused)show('ovPause');else hideAll();
+}
+/* ===== 菜单 ===== */
+$('btnStart').onclick=()=>startRun(Math.min(profile.unlocked,8)-1,'story');
+$('btnEndless').onclick=()=>startRun(0,'endless');
+$('btnLevels').onclick=()=>{
+ $('listTitle').textContent='🗺️ 练习选关';
+ $('listBody').innerHTML=LEVELS.map((L,i)=>
+  '<div class="row"><div><b>'+L.name+'</b>'+(profile.cleared[i]?' ✅':'')+
+  '<small>'+L.desc+' · 原版宽 '+(L.boss?'8 格一屏竞技场':L.width+' 格')+'</small></div>'+
+  '<button data-lv="'+i+'" '+(i<profile.unlocked?'':'disabled')+'>'+(i<profile.unlocked?'出发':'🔒 未解锁')+'</button></div>').join('');
+ document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>startRun(parseInt(b.dataset.lv,10),'practice'));
+ show('ovList');};
+$('btnAch').onclick=()=>{
+ $('listTitle').textContent='🏆 成就';
+ $('listBody').innerHTML=ACHIEVEMENTS.map(a=>
+  '<div class="row"><div><b>'+(profile.ach[a.id]?'🏆':'🔒')+' '+a.n+'</b><small>'+a.d+'</small></div>'+
+  '<span>'+(profile.ach[a.id]?'已达成':'未达成')+'</span></div>').join('');
+ show('ovList');};
+$('btnListBack').onclick=()=>show('ovTitle');
+$('btnTutorial').onclick=()=>{
+ $('textTitle').textContent='📖 教程（原版按键）';
+ $('textBody').innerHTML=
+ '<p>🏃 <b>6 / →</b> 前进，<b>4 / ←</b> 后退（原版帮助明文）</p>'+
+ '<p>⬆ <b>2 / ↑</b> 竖直上跳，<b>↗ 3</b> 向前跳，<b>⬇ 8 / ↓</b> 下蹲躲乌鸦</p>'+
+ '<p>🍌 <b>5</b> 扔香蕉攻击：野猪、乌鸦、雪球、小雪怪、鱼、章鱼都能打；火堆、海胆、冰锥打不掉，跳过去或躲开</p>'+
+ '<p>🍎 <b>体力条一直在掉</b>：吃水果补体力，苹果+6、西瓜+14；空中藏着<b>隐藏宝箱</b>，跳起来顶到它得水果大餐（体力+30）</p>'+
+ '<p>🛹 踩到<b>滑板</b>加速，还能替你挡一次伤害；掉坑、撞怪、体力耗尽都会少一条命，在🚩检查点复活</p>'+
+ '<p>🌊 海底关：反复按跳往上游，不游就会沉；⛄ 雪人 BOSS 扔雪球，🐌 蜗牛王缩壳冲撞时跳起来躲</p>'+
+ '<p>手机用屏幕大按钮，电脑也可用方向键、空格跳、J 攻击、P 暂停。进度自动存档。</p>';
+ show('ovText');};
+$('btnAbout').onclick=()=>{
+ $('textTitle').textContent='ℹ️ 关于';
+ $('textBody').innerHTML=
+ '<p>复刻自华娱无线 2004 年诺基亚 S40 游戏《新浪-冒险岛之奇幻之旅》1.0（jar 已验 MANIFEST.MF；与网游《冒险岛 Online》无关，是借鉴 FC 冒险岛的横版闯关）。</p>'+
+ '<p><b>按原版实证复刻</b>：八关名与顺序（荒岛→冰窟→海底→雪人→太阳岛→水晶洞→珊瑚海→蜗牛）、非 BOSS 关宽度（64/64/64/80/80/64 格，源自原版地图文件解析）、原版按键（5 攻击扔香蕉、4/6 移动、2 竖直跳、3 向前跳、8 下蹲）、体力条+水果续命、隐藏宝箱、滑板、BOSS 血条。</p>'+
+ '<p><b>原创补齐（如实标注）</b>：敌人种类与数值、地形排布、体力消耗与水果回复量、BOSS 招式细节在原版混淆代码中无明文，按通行口径补齐；BOSS 关原版为一屏 8 格竞技场，HTML 版放宽到 16 格方便走位；三难度、练习选关、无尽荒岛、成就、检查点、踩头攻击为 HTML 版新增。未照搬原版贴图与地图数据，画面全部重绘。</p>';
+ show('ovText');};
+$('btnTextBack').onclick=()=>show('ovTitle');
+$('btnPause').onclick=togglePause;
+$('btnResume').onclick=()=>{paused=false;hideAll();};
+$('btnRestart').onclick=()=>{if(run)startRun(run.levelIdx,run.mode);};
+$('btnQuit').onclick=()=>{paused=false;run=null;show('ovTitle');titleInfo();draw();};
+$('btnNext').onclick=()=>{if(run&&run.levelIdx<7)startRun(run.levelIdx+1,'story');};
+$('btnRetry').onclick=()=>{if(run)startRun(run.levelIdx,run.mode);};
+$('btnResMenu').onclick=()=>{run=null;show('ovTitle');titleInfo();draw();};
+$('btnMute').onclick=()=>{profile.muted=!profile.muted;save();titleInfo();
+ toast(profile.muted?'音效已关':'音效已开');};
+titleInfo();draw();
+</script>
+</body></html>
