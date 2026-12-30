@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>热血野球高校-全国联赛篇</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0d2136;color:#fff7e0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#wrap{max-width:980px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
+#hud{display:flex;gap:8px;align-items:center;padding:6px 10px;background:linear-gradient(180deg,#7a1f1f,#4d1212);font-size:13px;flex-wrap:wrap}
+#hud b{color:#ffd23f;font-size:15px}.bar{width:130px;height:14px;background:#0009;border:1px solid #ffd23f;border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff5e3a,#ffb03a,#ffd23f);transition:width .2s}
+.bar.stam i{background:linear-gradient(90deg,#2e9e5b,#7ee787)}
+button{cursor:pointer;border:1px solid #ffd23f99;background:linear-gradient(180deg,#a83232,#6e1b1b);color:#fff7e0;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:700;min-height:48px}
+button:active{transform:scale(.96)}button:disabled{opacity:.45}
+button.sel{background:linear-gradient(180deg,#e67e22,#b3540e);outline:2px solid #ffd23f}
+#stage{position:relative;flex:1;min-height:0}
+canvas{width:100%;height:100%;display:block;background:#79b5d9}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,18,32,.78);z-index:20;padding:12px}
+.overlay.on{display:flex}
+.card{background:linear-gradient(180deg,#173a5c,#0d2136);border:2px solid #ffd23f;border-radius:16px;padding:18px;max-width:680px;width:100%;max-height:94%;overflow:auto;box-shadow:0 12px 40px #000c;text-align:center}
+.card h1{margin:4px 0;font-size:32px;letter-spacing:3px;color:#ffd23f;text-shadow:0 3px 0 #7a1f1f}
+.card h2{color:#ffd23f;margin:6px 0}.card p{line-height:1.65;text-align:left}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.menu button{font-size:16px;padding:13px}
+.list{text-align:left}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #ffffff22}
+.row small{display:block;color:#bcd7ea}.row button{min-height:48px;white-space:nowrap}
+#commentary{padding:7px 12px;background:#081627;font-size:15px;min-height:38px;display:flex;align-items:center;gap:8px}
+#commentary b{color:#ffd23f;white-space:nowrap}
+#controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0a1a2c}
+#controls button{min-width:64px;touch-action:manipulation;user-select:none}
+#controls .big{background:linear-gradient(180deg,#e67e22,#b3540e);font-size:20px;padding:12px 34px;border-radius:14px}
+#controls .grp{display:flex;gap:6px;align-items:center}
+#controls .lab{font-size:12px;color:#bcd7ea}
+#toast{position:fixed;left:50%;bottom:170px;transform:translate(-50%,16px);background:linear-gradient(90deg,#a83232,#e67e22);color:#fff;font-weight:700;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+select{background:#6e1b1b;color:#fff7e0;border:1px solid #ffd23f99;border-radius:8px;padding:10px;font-size:15px;min-height:48px}
+@media(max-width:560px){.card h1{font-size:24px}.bar{width:84px}#controls button{min-width:56px;padding:9px 8px}}
+</style></head><body>
+<div id="wrap">
+<div id="hud"><b>⚾ 热血野球高校</b><span id="hMatch">全国联赛</span><span id="hScore"></span>
+<span>热血</span><div class="bar"><i id="hSpirit" style="width:0%"></i></div><span id="hSpiritT"></span>
+<span>时彦体力</span><div class="bar stam"><i id="hStam" style="width:100%"></i></div>
+<span style="flex:1"></span><button id="btnMute" style="min-height:40px">🔊</button><button id="btnPause" style="min-height:40px">⏸ 暂停</button></div>
+<div id="stage"><canvas id="cv" width="960" height="540"></canvas>
+<div class="overlay on" id="ovTitle"><div class="card">
+<h1>⚾ 热血野球高校</h1><p style="text-align:center">全国联赛篇 · 川应高校第一次打进全国六强<br>队长赖时彦的魔球「音速球」，中心打者严泽太的热血一击——<br>一路打进决赛，迎战兄长严泽树与明星雷子霆的多摩高中！</p>
+<p id="titleInfo" style="text-align:center"></p>
+<div class="menu">
+<button id="btnCampaign">🏆 全国联赛</button><button id="btnExhibition">⚔️ 自由对战</button>
+<button id="btnPractice">🏏 打击练习</button><button id="btnTutorial">📖 教程</button>
+<button id="btnAch">🏅 成就</button><button id="btnAbout">ℹ️ 关于</button>
+</div>
+<p style="text-align:center">难度 <select id="selDiff"><option value="0">简单</option><option value="1" selected>普通</option><option value="2">困难</option></select></p>
+</div></div>
+<div class="overlay" id="ovStory"><div class="card"><h2 id="storyTitle"></h2><div id="storyBody" class="list"></div>
+<div class="menu"><button id="btnStartMatch">⚾ 开打！</button><button id="btnStoryBack">返回</button></div></div></div>
+<div class="overlay" id="ovPick"><div class="card"><h2 id="pickTitle">选择对手</h2><div id="pickList" class="list"></div>
+<div class="menu"><button id="btnPickBack">返回</button></div></div></div>
+<div class="overlay" id="ovTutorial"><div class="card"><h2>📖 教程</h2>
+<p><b>打击（下半局）：</b>先选策略——强攻（长打多、易三振）、巧打（均衡）、短打（推进垒包）。点「准备接球」后球会飞来，在球到达本垒的瞬间点「挥棒！」或按空格。时机越准打得越远：安打、二垒打、三垒打、全垒打！明显是坏球就别挥，放掉攒四坏保送。两好球后界外球不算三振。</p>
+<p><b>投球（上半局）：</b>你是队长赖时彦。选球种（直球快、曲球飘、滑球横移、魔球·音速球最强但耗热血与体力）再选落点（内角/外角/高/低，边角更难打但容易变坏球），点「投球！」。</p>
+<p><b>热血槽：</b>安打、三振、得分都会涨。打击时开「热血一击」（耗50）大幅提升击球质量；投球时魔球耗30热血。时彦体力随投球下降，体力低时球威变弱，省着用魔球。</p>
+<p><b>胜负：</b>每场6局（平局打延长局）。联赛共五场，赢下决赛多摩高中即全国冠军。键盘：空格挥棒/确认，1/2/3选策略或球种，P暂停，M静音。</p>
+<div class="menu"><button id="btnTutBack">知道了</button></div></div></div>
+<div class="overlay" id="ovAbout"><div class="card"><h2>ℹ️ 关于</h2>
+<p>复刻自 Java 经典《热血野球高校-全国联赛篇》（奥尔资讯 Auer，HLBaseball 1.30.02，240x320）。原版实证：川应高校全国联赛五场晋级之路，赖时彦的魔球音速球、严泽太与兄长严泽树（两次MVP王牌）、雷子霆的恩怨，六支球队，逐球解说文本库（好坏球/三振/四坏/安打分级/失误/满垒）。</p>
+<p>如实标注：每场6局为手机节奏简化（原版剧情为9局制）；除川应、多摩外四所对手校名为原创补齐；川应其余队员姓名、球员数值、打击策略、热血槽、练习与自由对战模式、成就均为原创补齐；赛前对话为剧情梗概简体改写，未照抄原版台词；未使用原版贴图与音乐。作者：豆包（第40款 · 封顶收官之作）。</p>
+<div class="menu"><button id="btnAboutBack">返回</button></div></div></div>
+<div class="overlay" id="ovAch"><div class="card"><h2>🏅 成就</h2><div id="achList" class="list"></div>
+<div class="menu"><button id="btnAchBack">返回</button></div></div></div>
+<div class="overlay" id="ovPause"><div class="card"><h2>⏸ 暂停</h2><p style="text-align:center">比赛已冻结，回来再战。</p>
+<div class="menu"><button id="btnResume">继续比赛</button><button id="btnQuit">回标题</button></div></div></div>
+<div class="overlay" id="ovResult"><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div>
+<div class="menu"><button id="btnResNext">继续</button><button id="btnResTitle">回标题</button></div></div></div>
+</div>
+<div id="commentary"><b>解说</b><span id="comText">欢迎来到全国联赛！</span></div>
+<div id="controls"></div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ===== 纯逻辑层（可被 node 测试抽取） ===== */
+function mulberry(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const DIFFS=[{name:'简单',opp:0.84,spd:0.88},{name:'普通',opp:1.0,spd:1.0},{name:'困难',opp:1.14,spd:1.13}];
+const INNINGS=6;
+const PLAYER_TEAM={school:'川应高校',color:'#c0392b',lineup:[
+ {name:'陈小虎',pos:'游击',con:66,pow:52,spd:78},{name:'林阿炮',pos:'二垒',con:63,pow:58,spd:70},
+ {name:'赖时彦',pos:'投手',con:62,pow:55,spd:64},{name:'严泽太',pos:'一垒',con:76,pow:84,spd:68},
+ {name:'周飞毛',pos:'中外野',con:64,pow:60,spd:86},{name:'吴大壮',pos:'捕手',con:58,pow:72,spd:48},
+ {name:'郑小旋',pos:'三垒',con:65,pow:57,spd:74},{name:'何铁牛',pos:'左外野',con:56,pow:70,spd:52},
+ {name:'孙快腿',pos:'右外野',con:60,pow:48,spd:90}],pitcher:{name:'赖时彦',pit:74}};
+const OPPONENTS=[
+ {school:'青岚高校',ace:'高坂',mate:'田村',tag:'初登全国舞台的对手，基本功扎实',color:'#2980b9',pow:58,con:60,pit:56,spd:60,
+  story:[['赖时彦','这是我们第一次打进全国联赛，大家不要松懈！'],['严泽太','能打到前六强的，绝不是容易应付的球。'],['赖时彦','保持平常水准，我们一定能赢！']]},
+ {school:'白杨高校',ace:'吴武雄',mate:'郝赤龙',tag:'力量型打线，粗壮手臂一挥定乾坤',color:'#e67e22',pow:70,con:56,pit:60,spd:50,
+  story:[['吴武雄','哈哈！免得被我们打爆，输得很难看！'],['郝赤龙','能进前五强就该偷笑了，早点收拾行李吧！'],['严泽太','时彦，把投球的手稍微压低……你能投出魔球。'],['赖时彦','好！等会儿就让他们见识音速球！']]},
+ {school:'白鹭高校',ace:'东焱马',mate:'薛胜人',tag:'认出泽太来历的强队，投打均衡',color:'#16a085',pow:66,con:68,pit:68,spd:66,
+  story:[['东焱马','你们有个人很眼熟……是不是有个兄弟在多摩？'],['薛胜人','我不会认错！那位投手强到我们连反攻机会都没有。'],['严泽太','我是不是你们认为的人，不重要。球场上见。']]},
+ {school:'苍蓝高校',ace:'蓝天狂',mate:'古斯皓',tag:'时彦的国中旧识，心理战高手',color:'#2c3e80',pow:69,con:67,pit:68,spd:62,
+  story:[['蓝天狂','国中青少棒那个暴投连连的投手，竟然是你？'],['古斯皓','你们能走到这，只能说是运气好。'],['赖时彦','现在的我绝不一样，最好别小看我！'],['严泽太','专心在比赛上，别中了他们的计。']]},
+ {school:'多摩高中',ace:'严泽树',mate:'雷子霆',tag:'全国第一强队：两次MVP王牌+明星打者',color:'#5b2c6f',pow:76,con:72,pit:79,spd:70,final:true,
+  story:[['雷子霆','真没想到你们能打进冠亚军。'],['严泽树','泽太，你是故意组这支球队来对付我们吗？'],['严泽太','我都走到这一步，不会轻言放弃，亲爱的哥哥。'],['赖时彦','不管什么原因，我都站在你这边！一起赢下这场！']]}];
+const PITCH_TYPES=[
+ {id:'fast',name:'直球',speed:1.0,eff:0.0,desc:'球速快'},
+ {id:'curve',name:'曲球',speed:0.78,eff:0.05,desc:'下坠飘忽'},
+ {id:'slider',name:'滑球',speed:0.88,eff:0.08,desc:'横向移动'},
+ {id:'magic',name:'魔球·音速球',speed:1.22,eff:0.22,desc:'耗30热血'}];
+const LOCS=[{id:'in',name:'内角',risk:0.10},{id:'out',name:'外角',risk:0.10},{id:'high',name:'高球',risk:0.14},{id:'low',name:'低球',risk:0.12},{id:'mid',name:'红中',risk:-0.16}];
+const STRATS=[{id:'power',name:'强攻',win:0.82,pow:0.14},{id:'contact',name:'巧打',win:1.12,pow:-0.04},{id:'bunt',name:'短打',win:1.35,pow:-0.3}];
+const ACHIEVEMENTS=[
+ {id:'firstwin',name:'全国首胜',desc:'赢下任意一场比赛'},
+ {id:'grandslam',name:'满贯炮',desc:'满垒时击出全垒打'},
+ {id:'shutout',name:'完封胜',desc:'整场不让对手得分并获胜'},
+ {id:'k10',name:'三振机器',desc:'单场投出10次三振'},
+ {id:'champion',name:'全国冠军',desc:'联赛决赛击败多摩高中'},
+ {id:'hardchamp',name:'地狱制霸',desc:'困难难度夺得全国冠军'},
+ {id:'hotshot',name:'热血一击',desc:'用热血一击击出全垒打'},
+ {id:'practice',name:'打击王',desc:'打击练习拿到800分'}];
+function newProfile(){return{unlocked:0,champions:0,ach:{},bestPractice:0,wins:0,muted:false,diff:1};}
+function oppLineup(o){const names=[o.ace,o.mate,'三棒','四棒','五棒','六棒','七棒','八棒','九棒'];
+ return names.map((n,i)=>({name:n,con:Math.round(o.con+(i===3?6:i===0?4:-i)),pow:Math.round(o.pow+(i===3?8:i===1?5:-i*1.2)),spd:Math.round(o.spd+((i*7)%13)-6)}));}
+function createMatch(profile,oppIdx,diff,mode,seed){
+ const opp=OPPONENTS[oppIdx];
+ return{oppIdx,diff,mode:mode||'campaign',rng:mulberry(seed||((Date.now()%100000)+oppIdx*7919)),
+  inning:1,half:'top',outs:0,bases:[false,false,false],balls:0,strikes:0,
+  scoreP:0,scoreO:0,lineP:[],lineO:[],halfRuns:0,
+  batP:0,batO:0,spirit:20,stamina:100,over:false,winner:null,
+  stats:{hitsP:0,hitsO:0,hrP:0,kP:0,kO:0,walksP:0,errors:0},
+  log:[],lastPlay:'',pitchCount:0};}
+function curBatter(s){return s.half==='bottom'?PLAYER_TEAM.lineup[s.batP%9]:oppLineup(OPPONENTS[s.oppIdx])[s.batO%9];}
+function say(s,t){s.log.push(t);if(s.log.length>60)s.log.shift();s.lastPlay=t;}
+function addSpirit(s,n){s.spirit=Math.max(0,Math.min(100,s.spirit+n));}
+function advanceRunners(s,n,extra){ // returns runs; batter handled by caller via bases set after
+ let runs=0;const b=s.bases.slice();const nb=[false,false,false];
+ for(let i=2;i>=0;i--){if(!b[i])continue;let dest=i+n+(extra&&i===0&&n===1?1:0);
+  if(dest>=3)runs++;else nb[dest]=true;}
+ s.bases=nb;return runs;}
+function scoreRuns(s,runs){if(runs<=0)return;s.halfRuns+=runs;
+ if(s.half==='bottom'){s.scoreP+=runs;addSpirit(s,runs*8);}else s.scoreO+=runs;}
+function endHalf(s){
+ if(s.half==='top'){s.lineO[s.inning-1]=s.halfRuns;
+  if(s.inning>=INNINGS&&s.scoreP>s.scoreO)return finish(s);
+  s.half='bottom';}
+ else{s.lineP[s.inning-1]=s.halfRuns;
+  if(s.inning>=INNINGS&&s.scoreP!==s.scoreO)return finish(s);
+  s.inning++;s.half='top';}
+ s.outs=0;s.bases=[false,false,false];s.balls=0;s.strikes=0;s.halfRuns=0;
+ say(s,'攻守交换，目前比数 川应 '+s.scoreP+'：'+s.scoreO+' '+OPPONENTS[s.oppIdx].school+'（'+s.inning+'局'+(s.half==='top'?'上':'下')+'）');}
+function finish(s){s.over=true;s.winner=s.scoreP>s.scoreO?'P':(s.scoreO>s.scoreP?'O':'D');
+ say(s,s.winner==='P'?'川应高校赢了这场比赛！':s.winner==='O'?'太遗憾了，川应高校遭到淘汰。':'平局收场。');}
+function checkWalkoff(s){if(s.half==='bottom'&&s.inning>=INNINGS&&s.scoreP>s.scoreO){s.lineP[s.inning-1]=s.halfRuns;finish(s);return true;}return false;}
+function registerOut(s,how){s.outs++;s.balls=0;s.strikes=0;
+ if(s.half==='bottom')s.batP++;else s.batO++;
+ if(s.outs>=3){say(s,how+' 三人出局，攻守交换。');endHalf(s);}else say(s,how);}
+function hitResult(s,n,label){ // n=1..4
+ const batter=curBatter(s);const wasLoaded=s.bases[0]&&s.bases[1]&&s.bases[2];
+ let runs;
+ if(n===4){runs=1+s.bases.filter(Boolean).length;s.bases=[false,false,false];}
+ else{runs=advanceRunners(s,n,batter.spd>=80&&s.rng()<0.5);s.bases[n-1]=true;}
+ scoreRuns(s,runs);
+ if(s.half==='bottom'){s.stats.hitsP++;if(n===4){s.stats.hrP++;if(wasLoaded)s.stats.grandslam=true;}addSpirit(s,6+n*3);s.batP++;}
+ else{s.stats.hitsO++;s.batO++;}
+ s.balls=0;s.strikes=0;
+ say(s,batter.name+' '+label+(runs>0?'！带回 '+runs+' 分':'')+'（川应 '+s.scoreP+'：'+s.scoreO+'）');
+ checkWalkoff(s);return{type:'hit',n,runs};}
+function walkResult(s){const batter=curBatter(s);let runs=0;const b=s.bases;
+ if(b[0]&&b[1]&&b[2])runs=1;
+ if(b[0]&&b[1])b[2]=true;if(b[0])b[1]=true;b[0]=true;
+ scoreRuns(s,runs);
+ if(s.half==='bottom'){s.stats.walksP++;s.batP++;addSpirit(s,4);}else s.batO++;
+ s.balls=0;s.strikes=0;say(s,batter.name+' 四坏保送上垒。');checkWalkoff(s);return{type:'walk',runs};}
+function strikeResult(s,looking){s.strikes++;
+ if(s.strikes>=3){const batter=curBatter(s);
+  if(s.half==='top'){s.stats.kP++;addSpirit(s,7);}else s.stats.kO++;
+  registerOut(s,batter.name+(looking?' 站着被三振！':' 挥棒落空，遭到三振！'));
+  return{type:'strikeout'};}
+ say(s,(looking?'好球！':'挥棒落空！')+' '+s.balls+'坏'+s.strikes+'好');return{type:'strike'};}
+function ballResult(s){s.balls++;
+ if(s.balls>=4)return walkResult(s);
+ say(s,'坏球。'+s.balls+'坏'+s.strikes+'好');return{type:'ball'};}
+/* 玩家打击：err -1(太早)..1(太晚)，0为完美；stratId；hot=热血一击 */
+function genPitch(s){const opp=OPPONENTS[s.oppIdx];const d=DIFFS[s.diff];
+ const magic=opp.final&&s.rng()<0.16*d.opp;
+ const type=magic?'magic':['fast','curve','slider'][Math.floor(s.rng()*3)];
+ const inZone=s.rng()<0.68;
+ const base=PITCH_TYPES.find(p=>p.id===type);
+ return{type,inZone,speed:base.speed*d.spd*(0.92+s.rng()*0.16),magic};}
+function swing(s,err,stratId,hot,pitch){const batter=curBatter(s);const opp=OPPONENTS[s.oppIdx];const d=DIFFS[s.diff];
+ const strat=STRATS.find(x=>x.id===stratId)||STRATS[1];
+ if(hot){if(s.spirit<50)hot=false;else addSpirit(s,-50);}
+ if(stratId==='bunt'){
+  const q=1-Math.abs(err)*1.1+(batter.con-60)/220;
+  if(q<0.25)return strikeResult(s,false);
+  if(s.outs<2&&(s.bases[0]||s.bases[1])&&s.rng()<0.75){const runs=advanceRunners(s,1,false);scoreRuns(s,runs);
+   registerOut(s,batter.name+' 成功牺牲短打，推进垒包。');checkWalkoff(s);return{type:'sacbunt',runs};}
+  if(s.rng()<0.45)return hitResult(s,1,'短打偷袭成功，一垒安打');
+  return registerOut(s,batter.name+' 短打被野手处理，出局。'),{type:'out'};}
+ let q=(1-Math.abs(err)*1.9/strat.win)-0.18+(batter.con-62)/180-(opp.pit+(d.opp-1)*26-62)/260+(hot?0.17:0);
+ if(pitch&&pitch.magic)q-=0.13; if(pitch&&!pitch.inZone)q-=0.16;
+ const roll=q+(s.rng()*0.30-0.15)+strat.pow*0.35;
+ if(roll>1.04)return hitResult(s,4,'轰出全垒打！！球飞出球场外！');
+ if(roll>0.96)return hitResult(s,s.rng()<0.4?3:2,'深远的长打！');
+ if(roll>0.86)return hitResult(s,2,'形成二垒安打！');
+ if(roll>0.72)return hitResult(s,1,'穿越内野，一垒安打');
+ if(roll>0.60){if(s.strikes<2||s.rng()<0.7){say(s,batter.name+' 打成界外球。');if(s.strikes<2)s.strikes++;return{type:'foul'};}
+  return registerOut(s,batter.name+' 界外飞球被接杀。'),{type:'out'};}
+ if(roll>0.44){const dp=s.bases[0]&&s.outs<2&&s.rng()<0.28;
+  if(dp){s.bases[0]=false;s.outs++;registerOut(s,batter.name+' 滚地球，双杀！');return{type:'dp'};}
+  if(s.rng()<0.07){s.stats.errors++;return hitResult(s,1,'野手失误！幸运上垒');}
+  return registerOut(s,batter.name+(s.rng()<0.5?' 滚地球被刺杀在一垒前。':' 高飞球被外野手接住。')),{type:'out'};}
+ return strikeResult(s,false);}
+function takePitch(s,pitch){return pitch.inZone?strikeResult(s,true):ballResult(s);}
+/* 玩家投球 */
+function playerPitch(s,typeId,locId){const opp=OPPONENTS[s.oppIdx];const d=DIFFS[s.diff];
+ const type=PITCH_TYPES.find(p=>p.id===typeId)||PITCH_TYPES[0];
+ const loc=LOCS.find(l=>l.id===locId)||LOCS[4];
+ if(typeId==='magic'){if(s.spirit<30){say(s,'热血不足，魔球投不出来！');return{type:'nosprit'};}
+  addSpirit(s,-30);s.stamina=Math.max(0,s.stamina-6);}
+ else s.stamina=Math.max(0,s.stamina-1.0);
+ s.pitchCount++;
+ const batter=curBatter(s);
+ const inZone=s.rng()<(0.86-loc.risk-(typeId==='magic'?0.05:0));
+ const stamAdj=s.stamina<35?-0.06:0;
+ const eff=type.eff+loc.risk*0.55+stamAdj+(PLAYER_TEAM.pitcher.pit-70)/300;
+ const swingP=inZone?0.82:0.34+(typeId==='curve'||typeId==='slider'?0.10:0);
+ if(s.rng()>swingP)return inZone?strikeResult(s,true):ballResult(s);
+ let q=0.75+(batter.con+(d.opp-1)*30-64)/160+(batter.pow+(d.opp-1)*24-66)/420-eff*1.05+(inZone?0:-0.18);
+ const roll=q+(s.rng()*0.34-0.17);
+ if(roll>1.04)return hitResult(s,4,'被轰出全垒打……');
+ if(roll>0.94)return hitResult(s,2,'被打出深远二垒安打');
+ if(roll>0.78)return hitResult(s,1,'被击出一垒安打');
+ if(roll>0.64){say(s,batter.name+' 打成界外球。');if(s.strikes<2)s.strikes++;return{type:'foul'};}
+ if(roll>0.46){const dp=s.bases[0]&&s.outs<2&&s.rng()<0.3;
+  if(dp){s.bases[0]=false;s.outs++;registerOut(s,batter.name+' 滚地球，双杀！');return{type:'dp'};}
+  if(s.rng()<0.06){s.stats.errors++;return hitResult(s,1,'守备失误，对方上垒');}
+  addSpirit(s,3);return registerOut(s,batter.name+(s.rng()<0.5?' 滚地球出局，守得漂亮！':' 高飞球被接杀！')),{type:'out'};}
+ return strikeResult(s,false);}
+function practiceSwing(err,stratId,rng){const strat=STRATS.find(x=>x.id===stratId)||STRATS[1];
+ const q=(1-Math.abs(err)*1.55/strat.win)+(rng()*0.3-0.15)+strat.pow*0.35;
+ if(q>1.02)return{label:'全垒打！',pts:200};if(q>0.93)return{label:'三垒打',pts:150};
+ if(q>0.80)return{label:'二垒打',pts:120};if(q>0.64)return{label:'一垒安打',pts:80};
+ if(q>0.52)return{label:'界外球',pts:20};if(q>0.38)return{label:'被接杀',pts:0};
+ return{label:'挥棒落空',pts:0};}
+function applyResult(profile,s){const got=[];
+ const unlock=id=>{if(!profile.ach[id]){profile.ach[id]=true;got.push(id);}};
+ if(s.winner==='P'){profile.wins++;unlock('firstwin');
+  if(s.scoreO===0)unlock('shutout');
+  if(s.stats.grandslam)unlock('grandslam');
+  if(s.stats.kP>=10)unlock('k10');
+  if(s.mode==='campaign'){profile.unlocked=Math.max(profile.unlocked,Math.min(4,s.oppIdx+1));
+   if(s.oppIdx===4){profile.champions++;unlock('champion');if(s.diff===2)unlock('hardchamp');}}}
+ return got;}
+if(typeof module!=='undefined'&&module.exports){
+ module.exports={DIFFS,INNINGS,PLAYER_TEAM,OPPONENTS,PITCH_TYPES,LOCS,STRATS,ACHIEVEMENTS,
+  newProfile,createMatch,curBatter,genPitch,swing,takePitch,playerPitch,practiceSwing,applyResult,mulberry};}
+</script>
+<script>
+'use strict';
+/* ===== 呈现层 ===== */
+const $=id=>document.getElementById(id);
+let profile=newProfile();
+try{const raw=localStorage.getItem('nekketsu-baseball-profile-v1');if(raw)profile=Object.assign(newProfile(),JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem('nekketsu-baseball-profile-v1',JSON.stringify(profile));}catch(e){}}
+let S=null,phase='title',paused=false,pitchAnim=null,selStrat='contact',selPitch='fast',selLoc='out',hotArmed=false;
+let practice=null,floaters=[],particles=[],shake=0,lastTs=0,banner='';
+/* 音效：WebAudio 合成 8 种 */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,t0,dur,type,vol,slide){const c=ac();if(!c||profile.muted)return;const o=c.createOscillator(),g=c.createGain();
+ o.type=type||'sine';o.frequency.setValueAtTime(f,c.currentTime+t0);
+ if(slide)o.frequency.exponentialRampToValueAtTime(slide,c.currentTime+t0+dur);
+ g.gain.setValueAtTime(vol||0.16,c.currentTime+t0);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+t0+dur);
+ o.connect(g).connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+dur+0.02);}
+function noise(t0,dur,vol,freq){const c=ac();if(!c||profile.muted)return;const n=c.createBufferSource();
+ const buf=c.createBuffer(1,c.sampleRate*dur,c.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+ n.buffer=buf;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=freq||1200;
+ const g=c.createGain();g.gain.value=vol||0.2;n.connect(f).connect(g).connect(c.destination);n.start(c.currentTime+t0);}
+const SFX={click:()=>tone(660,0,0.07,'square',0.08),
+ swing:()=>noise(0,0.16,0.22,2400),
+ hit:()=>{noise(0,0.08,0.35,900);tone(180,0,0.12,'triangle',0.25,90);},
+ homer:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,i*0.11,0.24,'triangle',0.2));noise(0.1,0.7,0.16,700);},
+ strike:()=>tone(220,0,0.18,'sawtooth',0.12,140),
+ ball:()=>tone(440,0,0.1,'sine',0.1),
+ cheer:()=>noise(0,0.8,0.18,650),
+ out:()=>{tone(392,0,0.14,'triangle',0.16);tone(311,0.14,0.2,'triangle',0.16);},
+ magic:()=>tone(300,0,0.4,'sawtooth',0.12,1600)};
+function vib(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+let toastTimer=null;
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),2200);}
+function show(id){['ovTitle','ovStory','ovPick','ovTutorial','ovAbout','ovAch','ovPause','ovResult']
+ .forEach(x=>$(x).classList.toggle('on',x===id));}
+function commentary(t){$('comText').textContent=t;}
+function floater(txt,color){floaters.push({txt,color:color||'#ffd23f',t:0});}
+function burst(x,y,color,n){for(let i=0;i<(n||26);i++)particles.push({x,y,vx:(Math.random()-0.5)*420,vy:-Math.random()*360-60,t:0,color});}
+function refreshTitle(){$('titleInfo').textContent='联赛进度：第 '+(profile.unlocked+1)+' 场'+(profile.champions?' · 已夺冠 '+profile.champions+' 次':'')+
+ ' · 胜场 '+profile.wins+' · 打击练习最佳 '+profile.bestPractice+' 分';
+ $('selDiff').value=String(profile.diff);$('btnMute').textContent=profile.muted?'🔇':'🔊';}
+function refreshHud(){if(!S){$('hScore').textContent='';return;}
+ const opp=OPPONENTS[S.oppIdx];
+ $('hMatch').textContent=(S.mode==='campaign'?'联赛第'+(S.oppIdx+1)+'场':'自由对战')+' vs '+opp.school;
+ $('hScore').textContent=S.inning+'局'+(S.half==='top'?'上':'下')+' 川应 '+S.scoreP+'：'+S.scoreO+' '+opp.school+
+  ' · '+S.outs+'出局 '+S.balls+'坏'+S.strikes+'好';
+ $('hSpirit').style.width=S.spirit+'%';$('hSpiritT').textContent=Math.round(S.spirit);
+ $('hStam').style.width=S.stamina+'%';}
+function controls(html){$('controls').innerHTML=html;
+ $('controls').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ac();onControl(b.dataset.act,b.dataset.val);}));}
+function battingControls(){const b=curBatter(S);
+ controls('<span class="grp"><span class="lab">策略</span>'+STRATS.map(x=>
+  '<button data-act="strat" data-val="'+x.id+'" class="'+(selStrat===x.id?'sel':'')+'">'+x.name+'</button>').join('')+'</span>'+
+  '<button class="big" data-act="ready">准备接球 ⚾</button>'+
+  '<button data-act="hot" class="'+(hotArmed?'sel':'')+'">🔥热血一击(50)</button>'+
+  '<span class="lab">打者 '+b.name+'（巧'+b.con+'/力'+b.pow+'）</span>');}
+function pitchingControls(){const b=curBatter(S);
+ controls('<span class="grp"><span class="lab">球种</span>'+PITCH_TYPES.map(x=>
+  '<button data-act="pitch" data-val="'+x.id+'" class="'+(selPitch===x.id?'sel':'')+'">'+x.name+'</button>').join('')+'</span>'+
+  '<span class="grp"><span class="lab">落点</span>'+LOCS.map(x=>
+  '<button data-act="loc" data-val="'+x.id+'" class="'+(selLoc===x.id?'sel':'')+'">'+x.name+'</button>').join('')+'</span>'+
+  '<button class="big" data-act="throw">投球！</button><span class="lab">对方打者 '+b.name+'</span>');}
+function swingControls(){controls('<button class="big" data-act="swing" style="font-size:26px;padding:16px 60px">挥棒！🏏</button>'+
+ '<span class="lab">球到本垒瞬间挥棒 · 不挥=放掉</span>');}
+function practiceControls(){controls('<span class="grp"><span class="lab">策略</span>'+STRATS.map(x=>
+ '<button data-act="pstrat" data-val="'+x.id+'" class="'+(selStrat===x.id?'sel':'')+'">'+x.name+'</button>').join('')+'</span>'+
+ '<button class="big" data-act="pready">下一球 ⚾</button><button data-act="pquit">结束练习</button>');}
+function startMatch(oppIdx,mode){S=createMatch(profile,oppIdx,profile.diff,mode);phase='match';paused=false;hotArmed=false;
+ show(null);banner='';commentary('比赛开始！川应高校 vs '+OPPONENTS[oppIdx].school+'，上半局先由时彦投球守备。');
+ refreshHud();pitchingControls();}
+function afterPlay(res){refreshHud();commentary(S.lastPlay);
+ if(res){if(res.type==='hit'&&res.n===4){SFX.homer();vib(120);shake=10;floater('全垒打！！','#ffd23f');burst(300,180,'#ffd23f',40);}
+  else if(res.type==='hit'){SFX.hit();SFX.cheer();vib(40);floater(res.n===1?'安打！':res.n===2?'二垒打！':'三垒打！','#7ee787');burst(300,220,'#7ee787',22);}
+  else if(res.type==='strikeout'){SFX.strike();floater('三振！','#ff6b6b');}
+  else if(res.type==='out'||res.type==='dp'){SFX.out();}
+  else if(res.type==='walk'){SFX.ball();floater('四坏保送','#9fd8ff');}
+  else if(res.type==='ball')SFX.ball();else if(res.type==='strike')SFX.strike();}
+ if(S.over)return endMatch();
+ if(S.half==='bottom')battingControls();else pitchingControls();}
+function endMatch(){phase='result';const opp=OPPONENTS[S.oppIdx];
+ const got=applyResult(profile,S);save();
+ $('resTitle').textContent=S.winner==='P'?(S.oppIdx===4&&S.mode==='campaign'?'🏆 全国冠军！！':'🎉 胜利！'):'😖 败北';
+ let line='<p style="text-align:center;font-size:20px">川应高校 '+S.scoreP+' ： '+S.scoreO+' '+opp.school+'</p>';
+ line+='<p style="text-align:center">安打 '+S.stats.hitsP+' · 全垒打 '+S.stats.hrP+' · 三振对方 '+S.stats.kP+' 次</p>';
+ if(S.winner==='P'&&S.mode==='campaign'&&S.oppIdx<4)line+='<p style="text-align:center">晋级！下一场对手：'+OPPONENTS[S.oppIdx+1].school+'</p>';
+ if(S.winner==='P'&&S.oppIdx===4&&S.mode==='campaign')line+='<p style="text-align:center">击败多摩高中，川应高校夺得全国冠军！<br>「走吧！我们的目标，可是世界冠军呢！」</p>';
+ if(got.length)line+='<p style="text-align:center">🏅 解锁成就：'+got.map(id=>ACHIEVEMENTS.find(a=>a.id===id).name).join('、')+'</p>';
+ $('resBody').innerHTML=line;
+ $('btnResNext').textContent=(S.mode==='campaign'&&S.winner==='P'&&S.oppIdx<4)?'下一场 →':'回标题';
+ show('ovResult');controls('');if(S.winner==='P'){SFX.homer();vib([80,60,120]);}}
+function throwBattingPitch(){const p=genPitch(S);pitchAnim={kind:'bat',t:0,dur:950/p.speed,pitch:p,swung:false};swingControls();}
+function resolveSwing(){if(!pitchAnim||pitchAnim.swung)return;pitchAnim.swung=true;
+ const prog=pitchAnim.t/pitchAnim.dur;const err=(prog-0.84)/0.30;SFX.swing();
+ const wasHot=hotArmed;hotArmed=false;const p=pitchAnim.pitch;pitchAnim=null;
+ const res=swing(S,Math.max(-1.2,Math.min(1.2,err)),selStrat,wasHot,p);
+ if(wasHot&&res.type==='hit'&&res.n===4&&!profile.ach.hotshot){profile.ach.hotshot=true;save();toast('🏅 成就解锁：热血一击');}
+ afterPlay(res);}
+function onControl(act,val){SFX.click();
+ if(act==='strat'){selStrat=val;battingControls();}
+ else if(act==='pstrat'){selStrat=val;practiceControls();}
+ else if(act==='hot'){hotArmed=!hotArmed;if(hotArmed&&S.spirit<50){hotArmed=false;toast('热血不足50，先攒气势！');}battingControls();}
+ else if(act==='ready')throwBattingPitch();
+ else if(act==='swing')resolveSwing();
+ else if(act==='pitch'){selPitch=val;pitchingControls();}
+ else if(act==='loc'){selLoc=val;pitchingControls();}
+ else if(act==='throw'){if(selPitch==='magic'){if(S.spirit<30){toast('热血不足30，魔球投不出来！');return;}SFX.magic();}
+  pitchAnim={kind:'pitch',t:0,dur:620};controls('<span class="lab">时彦投出'+PITCH_TYPES.find(p=>p.id===selPitch).name+'……</span>');}
+ else if(act==='pready'){practice.pitch={kind:'practice',t:0,dur:900/(0.9+Math.random()*0.35),swung:false};
+  pitchAnim=practice.pitch;controls('<button class="big" data-act="pswing" style="font-size:26px;padding:16px 60px">挥棒！🏏</button>');}
+ else if(act==='pswing'){if(!pitchAnim||pitchAnim.swung)return;pitchAnim.swung=true;SFX.swing();
+  const err=(pitchAnim.t/pitchAnim.dur-0.84)/0.30;pitchAnim=null;
+  const r=practiceSwing(Math.max(-1.2,Math.min(1.2,err)),selStrat,Math.random);
+  practice.score+=r.pts;practice.left--;commentary(r.label+' +'+r.pts+'分 · 总分 '+practice.score+' · 还剩 '+practice.left+' 球');
+  if(r.pts>=200){SFX.homer();floater('全垒打！','#ffd23f');burst(300,180,'#ffd23f',36);}else if(r.pts>0)SFX.hit();
+  practiceNext();}
+ else if(act==='pquit')endPractice();}
+function practiceNext(){if(practice.left<=0)return endPractice();practiceControls();}
+function endPractice(){const sc=practice.score;practice=null;phase='title';
+ if(sc>profile.bestPractice)profile.bestPractice=sc;
+ if(sc>=800&&!profile.ach.practice){profile.ach.practice=true;toast('🏅 成就解锁：打击王');}
+ save();refreshTitle();show('ovTitle');controls('');commentary('打击练习结束，得分 '+sc+'。');}
+function storyCard(oppIdx,mode){const o=OPPONENTS[oppIdx];
+ $('storyTitle').textContent=(mode==='campaign'?'全国联赛第'+(oppIdx+1)+'场':'自由对战')+' vs '+o.school;
+ $('storyBody').innerHTML='<p style="text-align:center">'+o.tag+'<br>核心：'+o.ace+' · '+o.mate+'</p>'+
+  o.story.map(x=>'<div class="row"><span><b>'+x[0]+'</b><small>「'+x[1]+'」</small></span></div>').join('');
+ $('btnStartMatch').onclick=()=>{SFX.click();startMatch(oppIdx,mode);};
+ show('ovStory');}
+function pickList(mode){$('pickTitle').textContent=mode==='campaign'?'全国联赛 · 选择场次':'自由对战 · 选择对手';
+ $('pickList').innerHTML=OPPONENTS.map((o,i)=>{
+  const locked=mode==='campaign'&&i>profile.unlocked;
+  return '<div class="row"><span><b>第'+(i+1)+'场 '+o.school+'</b><small>'+o.tag+'</small></span>'+
+  '<button data-i="'+i+'" '+(locked?'disabled':'')+'>'+(locked?'🔒 未解锁':'开打')+'</button></div>';}).join('');
+ $('pickList').querySelectorAll('button').forEach(b=>b.onclick=()=>{SFX.click();storyCard(+b.dataset.i,mode);});
+ show('ovPick');}
+/* 绘制 */
+const cv=$('cv'),ctx=cv.getContext('2d');
+function drawFigure(x,y,scale,color,pose){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(0,34,20,6,0,0,7);ctx.fill();
+ ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(0,-26,11,0,7);ctx.fill();
+ ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,-30,12,Math.PI,0);ctx.fill();ctx.fillRect(-12,-32,24,5);
+ ctx.fillStyle='#fff';ctx.fillRect(-10,-16,20,30);
+ ctx.fillStyle=color;ctx.fillRect(-10,-16,20,7);
+ ctx.strokeStyle='#f2c79b';ctx.lineWidth=6;ctx.lineCap='round';
+ ctx.beginPath();if(pose==='pitch'){ctx.moveTo(8,-10);ctx.lineTo(22,-30);}else if(pose==='swing'){ctx.moveTo(8,-10);ctx.lineTo(26,-2);}
+ else{ctx.moveTo(8,-10);ctx.lineTo(16,6);}ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-8,-10);ctx.lineTo(-16,4);ctx.stroke();
+ ctx.strokeStyle='#33475e';ctx.lineWidth=7;
+ ctx.beginPath();ctx.moveTo(-5,14);ctx.lineTo(-9,34);ctx.moveTo(5,14);ctx.lineTo(10,34);ctx.stroke();
+ if(pose==='bat'||pose==='swing'){ctx.strokeStyle='#b07a3f';ctx.lineWidth=5;ctx.beginPath();
+  ctx.moveTo(16,6);ctx.lineTo(pose==='swing'?44:30,pose==='swing'?-8:-26);ctx.stroke();}
+ ctx.restore();}
+function draw(ts){const dt=Math.min(50,ts-lastTs||16);lastTs=ts;
+ if(!paused){update(dt);}
+ ctx.save();if(shake>0){ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);shake*=0.85;if(shake<0.4)shake=0;}
+ /* 天空与看台 */
+ const sky=ctx.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#5aa7dd');sky.addColorStop(1,'#cfeaf7');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,960,540);
+ ctx.fillStyle='#274b6e';ctx.fillRect(0,86,960,74);
+ for(let i=0;i<260;i++){ctx.fillStyle=['#ffd23f','#ff8a5c','#9fd8ff','#fff','#7ee787'][i%5];
+  ctx.fillRect((i*37)%960,92+((i*53)%60),5,5);}
+ ctx.fillStyle='#1d3a57';ctx.fillRect(0,150,960,14);
+ ctx.fillStyle='#ffd23f';ctx.font='bold 20px sans-serif';ctx.textAlign='center';
+ ctx.fillText('全国联赛 · 热血野球高校',480,140);
+ /* 草地 */
+ const gr=ctx.createLinearGradient(0,164,0,540);gr.addColorStop(0,'#3f9e57');gr.addColorStop(1,'#2b7a40');
+ ctx.fillStyle=gr;ctx.fillRect(0,164,960,376);
+ for(let i=0;i<8;i++){ctx.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.05)';ctx.fillRect(i*120,164,120,376);}
+ /* 投打对决区（左） */
+ ctx.fillStyle='#c99a63';ctx.beginPath();ctx.ellipse(300,268,86,26,0,0,7);ctx.fill();
+ ctx.fillStyle='#c99a63';ctx.beginPath();ctx.ellipse(300,478,120,34,0,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;
+ ctx.strokeRect(258,428,84,74); /* 好球带 */
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(300,492);ctx.lineTo(316,506);ctx.lineTo(300,520);ctx.lineTo(284,506);ctx.closePath();ctx.fill();
+ const opp=S?OPPONENTS[S.oppIdx]:OPPONENTS[4];
+ const batting=S&&S.half==='bottom';
+ drawFigure(300,238,1.05,batting?opp.color:'#c0392b',pitchAnim?'pitch':'stand');
+ drawFigure(392,452,1.35,batting?'#c0392b':opp.color,pitchAnim&&pitchAnim.kind!=='pitch'?'bat':'stand');
+ ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';
+ ctx.fillText(batting?opp.ace+' 投球':'赖时彦 投球',300,196);
+ ctx.fillText(S?curBatter(S).name+' 打击':'',392,404);
+ /* 来球 */
+ if(pitchAnim){const p=Math.min(1,pitchAnim.t/pitchAnim.dur);
+  const bx=300+(pitchAnim.kind==='bat'&&pitchAnim.pitch&&!pitchAnim.pitch.inZone?52:0)*p;
+  const by=252+(465-252)*p*p;const r=4+13*p;
+  if(pitchAnim.kind==='bat'&&pitchAnim.pitch&&pitchAnim.pitch.magic){ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(bx,by-70);ctx.lineTo(bx,by);ctx.stroke();}
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(bx,by,r,0,7);ctx.fill();
+  ctx.strokeStyle='#c0392b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(bx,by,r*0.62,0.4,2.4);ctx.stroke();
+  /* 时机环 */
+  ctx.strokeStyle=p>0.74&&p<0.94?'#ffd23f':'rgba(255,255,255,.5)';ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(300,465,30*(1.6-p),0,7);ctx.stroke();}
+ /* 钻石垒包（右） */
+ const dx=772,dy=352;
+ ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(dx,dy+118);ctx.lineTo(dx+118,dy);ctx.lineTo(dx,dy-118);ctx.lineTo(dx-118,dy);ctx.closePath();ctx.stroke();
+ ctx.fillStyle='rgba(201,154,99,.55)';ctx.beginPath();ctx.moveTo(dx,dy+118);ctx.lineTo(dx+118,dy);ctx.lineTo(dx,dy-118);ctx.lineTo(dx-118,dy);ctx.closePath();ctx.fill();
+ const basePos=[[dx+118,dy],[dx,dy-118],[dx-118,dy],[dx,dy+118]];
+ basePos.forEach((bp,i)=>{const on=S&&i<3&&S.bases[i];
+  ctx.fillStyle=on?'#ffd23f':'#fff';ctx.save();ctx.translate(bp[0],bp[1]);ctx.rotate(Math.PI/4);
+  ctx.fillRect(-11,-11,22,22);ctx.restore();
+  if(on)drawFigure(bp[0],bp[1]-26,0.62,batting?'#c0392b':opp.color,'stand');});
+ ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText('垒包',dx,dy-140);
+ /* 记分牌 */
+ if(S){ctx.fillStyle='rgba(8,22,39,.88)';ctx.fillRect(636,178,292,86);
+  ctx.strokeStyle='#ffd23f';ctx.strokeRect(636,178,292,86);
+  ctx.fillStyle='#ffd23f';ctx.font='bold 17px sans-serif';ctx.textAlign='left';
+  ctx.fillText(S.inning+'局'+(S.half==='top'?'上':'下')+'  '+S.outs+'出局',652,204);
+  ctx.fillStyle='#fff';ctx.font='16px sans-serif';
+  ctx.fillText('川应高校  '+S.scoreP,652,230);ctx.fillText(opp.school+'  '+S.scoreO,652,254);
+  ctx.textAlign='right';ctx.fillStyle='#9fd8ff';
+  ctx.fillText(S.balls+'坏 '+S.strikes+'好',916,204);ctx.textAlign='center';}
+ /* 粒子与飘字 */
+ particles.forEach(p=>{ctx.fillStyle=p.color;ctx.globalAlpha=Math.max(0,1-p.t/900);
+  ctx.fillRect(p.x,p.y,6,6);});ctx.globalAlpha=1;
+ floaters.forEach((f,i)=>{ctx.font='bold 40px sans-serif';ctx.fillStyle=f.color;
+  ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=5;const y=300-f.t*0.09-i*6;
+  ctx.strokeText(f.txt,300,y);ctx.fillText(f.txt,300,y);});
+ ctx.restore();
+ requestAnimationFrame(draw);}
+function update(dt){floaters=floaters.filter(f=>(f.t+=dt)<1300);
+ particles=particles.filter(p=>{p.t+=dt;p.x+=p.vx*dt/1000;p.y+=p.vy*dt/1000;p.vy+=620*dt/1000;return p.t<900;});
+ if(pitchAnim){pitchAnim.t+=dt;
+  if(pitchAnim.t>=pitchAnim.dur){const pa=pitchAnim;pitchAnim=null;
+   if(pa.kind==='bat'){afterPlay(takePitch(S,pa.pitch));}
+   else if(pa.kind==='pitch'){afterPlay(playerPitch(S,selPitch,selLoc));}
+   else if(pa.kind==='practice'){practice.left--;commentary('放掉这球 · 总分 '+practice.score+' · 还剩 '+practice.left+' 球');practiceNext();}}}}
+/* 绑定 */
+$('btnCampaign').onclick=()=>{SFX.click();pickList('campaign');};
+$('btnExhibition').onclick=()=>{SFX.click();pickList('exhibition');};
+$('btnPractice').onclick=()=>{SFX.click();practice={left:10,score:0};phase='practice';S=null;show(null);
+ commentary('打击练习：10球，看准时机挥棒，全垒打200分！');practiceControls();};
+$('btnTutorial').onclick=()=>{SFX.click();show('ovTutorial');};
+$('btnAbout').onclick=()=>{SFX.click();show('ovAbout');};
+$('btnAch').onclick=()=>{SFX.click();
+ $('achList').innerHTML=ACHIEVEMENTS.map(a=>'<div class="row"><span><b>'+(profile.ach[a.id]?'🏅':'🔒')+' '+a.name+'</b><small>'+a.desc+'</small></span></div>').join('');
+ show('ovAch');};
+$('btnTutBack').onclick=$('btnAboutBack').onclick=$('btnAchBack').onclick=$('btnPickBack').onclick=
+ $('btnStoryBack').onclick=()=>{SFX.click();refreshTitle();show('ovTitle');};
+$('selDiff').onchange=e=>{profile.diff=+e.target.value;save();toast('难度：'+DIFFS[profile.diff].name);};
+$('btnMute').onclick=()=>{profile.muted=!profile.muted;save();refreshTitle();if(!profile.muted)SFX.click();};
+function setPause(v){if(phase!=='match'&&phase!=='practice')return;paused=v;show(v?'ovPause':null);}
+$('btnPause').onclick=()=>{SFX.click();setPause(true);};
+$('btnResume').onclick=()=>{SFX.click();setPause(false);};
+$('btnQuit').onclick=()=>{SFX.click();paused=false;phase='title';S=null;practice=null;pitchAnim=null;
+ controls('');refreshTitle();show('ovTitle');};
+$('btnResTitle').onclick=()=>{SFX.click();phase='title';refreshTitle();show('ovTitle');};
+$('btnResNext').onclick=()=>{SFX.click();
+ if(S&&S.mode==='campaign'&&S.winner==='P'&&S.oppIdx<4)storyCard(S.oppIdx+1,'campaign');
+ else{phase='title';refreshTitle();show('ovTitle');}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='match'||phase==='practice')&&!paused)setPause(true);});
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'){e.preventDefault();
+  if(pitchAnim&&pitchAnim.kind==='bat')resolveSwing();
+  else if(pitchAnim&&pitchAnim.kind==='practice')onControl('pswing');
+  else if(phase==='match'&&S&&S.half==='bottom'&&!pitchAnim)throwBattingPitch();}
+ else if(e.key==='p'||e.key==='P')setPause(!paused);
+ else if(e.key==='m'||e.key==='M')$('btnMute').onclick();
+ else if(['1','2','3'].includes(e.key)&&phase==='match'&&S&&S.half==='bottom'&&!pitchAnim){
+  selStrat=STRATS[+e.key-1].id;battingControls();}});
+refreshTitle();show('ovTitle');requestAnimationFrame(draw);
+</script>
+</body></html>
